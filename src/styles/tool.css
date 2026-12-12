@@ -393,6 +393,16 @@ details[open] > summary::after {
 .advanced[open] + #settings {
   display: none;
 }
+/* A kerf edit can invalidate a trim while the summary wraps onto two lines. */
+#settings {
+  display: grid;
+}
+#settings > span {
+  grid-area: 1 / 1;
+}
+#settings-warning:not([hidden]) + #settings-values {
+  visibility: hidden;
+}
 .hint,
 .note {
   font-size: 13px;

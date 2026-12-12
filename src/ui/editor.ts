@@ -140,9 +140,12 @@ export function editor(changed: (draft: Draft) => void) {
         ? stockCount + ' шт.'
         : '';
     const extra = ['start', 'end', 'threshold', 'limit'];
-    const hasError = issues.some((i) => extra.includes(i.field));
-    el('settings').textContent = hasError
-      ? 'Проверьте дополнительные параметры.'
+    const extraErrors = issues.filter((i) => extra.includes(i.field));
+    el('settings-warning').hidden = !extraErrors.length;
+    // A trim below the kerf is still a valid number. Keep its summary's natural
+    // height under the warning, but never render malformed input in the summary.
+    el('settings-values').textContent = extraErrors.some((i) => i.code !== 'trim')
+      ? ''
       : customSettings()
         ? `Торцовка ${draft.start} / ${draft.end} мм · Порог ${draft.threshold} мм · ${draft.limit ? 'Лимит ' + draft.limit + ' шт.' : 'Без лимита'} · ${modes[draft.mode]}`
         : 'Без торцовки · Порог 200 мм · Без лимита';

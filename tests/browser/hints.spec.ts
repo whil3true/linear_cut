@@ -305,3 +305,38 @@ test('dismissal lasts only for the current reason and submission reopens advance
   await placement(page);
   await expect(hint).toContainText('не меньше ширины');
 });
+
+test('closed trim summary keeps its height when a wider kerf invalidates the trim', async ({
+  tool: page,
+}) => {
+  await page.goto('./');
+  const summary = page.locator('#advanced summary');
+  const start = page.locator('#start');
+  const kerf = page.locator('#kerf');
+  await summary.click();
+  await start.fill('5');
+  await summary.click();
+  const geometry = () =>
+    page.evaluate(() =>
+      ['settings', 'warehouse', 'parts', 'calculate'].map((id) => {
+        const rect = document.getElementById(id)!.getBoundingClientRect();
+        return [+(rect.y + scrollY).toFixed(3), rect.height];
+      }),
+    );
+  for (const width of [360, 390, 768, 1280, 1920]) {
+    await page.setViewportSize({ width, height: 720 });
+    for (const scheme of ['light', 'dark']) {
+      await page.locator('#' + scheme).click();
+      await expect(page.getByText('Торцовка 5 / 0 мм', { exact: false })).toBeVisible();
+      const before = await geometry();
+      await kerf.fill('6');
+      await expect(start).toHaveAttribute('aria-invalid', 'true');
+      await expect(page.getByText('Проверьте дополнительные параметры.')).toBeVisible();
+      expect(await geometry()).toEqual(before);
+      await kerf.fill('3');
+      await expect(start).not.toHaveAttribute('aria-invalid');
+      await expect(page.getByText('Проверьте дополнительные параметры.')).toBeHidden();
+      expect(await geometry()).toEqual(before);
+    }
+  }
+});
