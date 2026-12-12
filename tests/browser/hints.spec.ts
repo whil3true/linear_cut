@@ -113,11 +113,29 @@ test('first error follows editor order, opens stock and names, no shift in rows 
   await part.fill('2000');
   const positions = () =>
     page.evaluate(() =>
-      Array.from(document.querySelectorAll('.part, .part .control, .actions, #calculate'), (node) => {
-        const box = node.getBoundingClientRect();
-        return [box.x, box.y + scrollY, box.height, box.width];
-      }),
+      Array.from(
+        document.querySelectorAll(
+          '#warehouse summary, #available, .part, .part .control, .actions, #calculate',
+        ),
+        (node) => {
+          if (!node.getClientRects().length) return null;
+          const box = node.getBoundingClientRect();
+          // Keep document coordinates independent of focus scrolling and float32 roundoff.
+          return [box.x, +(box.y + scrollY).toFixed(3), box.height, box.width];
+        },
+      ),
     );
+  await expect(page.locator('#available')).toHaveText('1 шт.');
+  for (const width of [360, 768, 1280, 1920, 390]) {
+    await page.setViewportSize({ width, height: 720 });
+    const valid = await positions();
+    await qty.fill('0');
+    await expect(page.locator('#available')).toHaveText('Есть ошибка');
+    expect(await positions()).toEqual(valid);
+    await qty.fill('1');
+    await expect(page.locator('#available')).toHaveText('1 шт.');
+    expect(await positions()).toEqual(valid);
+  }
   const initial = await positions();
   for (const field of [part, qty, length]) {
     await field.fill('-1');
