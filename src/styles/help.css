@@ -88,6 +88,36 @@ dialog[open] {
 #open-guide {
   margin-top: 12px;
 }
+/* Only the five-step guide reserves room for the largest example (CSV). */
+#help:has(#guide:not([hidden])) {
+  display: flex;
+  flex-direction: column;
+  height: min(35rem, 92dvh);
+  overflow: hidden;
+}
+#guide {
+  display: grid;
+  grid-template-rows: auto auto minmax(0, 1fr) auto;
+  flex: 1;
+  min-height: 0;
+}
+#help #guide-body :is(p, .illustration, #try-calc) {
+  font-size: 0.875rem;
+}
+#guide-body {
+  overflow: auto;
+  overscroll-behavior: contain;
+  margin-inline: -6px;
+  padding-inline: 6px;
+}
+#guide-body:focus-visible {
+  outline-offset: -2px;
+  outline-width: 2px;
+}
+#guide .actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
 #steps {
   display: block;
   width: 100%;
@@ -96,7 +126,7 @@ dialog[open] {
   margin-block: 16px;
 }
 #step-title {
-  font-size: 17px;
+  font-size: 1.0625rem;
   margin: 0;
 }
 #step-title:focus {
@@ -134,7 +164,12 @@ dialog[open] {
   border-radius: 5px;
 }
 .trim-demo {
-  background: linear-gradient(to right, var(--accent) 5%, var(--control) 5% 95%, var(--accent) 95%);
+  background: linear-gradient(
+    to right,
+    var(--trim-face) 5%,
+    var(--control) 5% 95%,
+    var(--trim-face) 95%
+  );
 }
 .part-demo {
   background: linear-gradient(to right, #efb547 calc(100% / 3), var(--border) 0);
@@ -196,6 +231,9 @@ dialog[open] {
   }
 }
 @media (max-width: 480px) {
+  #help:has(#guide:not([hidden])) {
+    height: min(37rem, 94dvh);
+  }
   dialog {
     padding: 14px;
     max-height: 94dvh;
@@ -214,5 +252,22 @@ dialog[open] {
   .sheet-sample th {
     padding-inline: 2px;
     font-size: 12px;
+  }
+}
+@media (max-height: 480px) {
+  #help:has(#guide:not([hidden])) {
+    padding-block: 8px;
+  }
+  #help:has(#guide:not([hidden])) .help-head {
+    margin-bottom: 2px;
+  }
+  #steps {
+    margin-block: 7px;
+  }
+  #guide .actions {
+    margin-top: 8px;
+  }
+  #guide-next {
+    padding-block: 8px;
   }
 }

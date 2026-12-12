@@ -7,8 +7,9 @@
   --border: #dcd9d2;
   --field: #f7f6f3;
   --accent: #eab044;
-  --trim-top: #ffd584;
-  --trim-side: #a76e13;
+  --trim-face: #bb514a;
+  --trim-top: #df8179;
+  --trim-side: #89332d;
   --strong: #855500;
   --rest: #e5e3dd;
   --shadow: 0 2px 6px #292b3008;
@@ -26,8 +27,9 @@
   --border: #484a50;
   --field: #191b1e;
   --accent: #efb547;
-  --trim-top: #ffda92;
-  --trim-side: #b27920;
+  --trim-face: #c95d55;
+  --trim-top: #eb938a;
+  --trim-side: #9e4039;
   --strong: #efb547;
   --rest: #50535a;
   --shadow: none;

@@ -72,7 +72,7 @@ export function help() {
       );
     }
     if (step === 4) previewExport();
-    dialog.scrollTop = 0;
+    el('guide-body').scrollTop = 0;
     heading.focus({ preventScroll: true });
   }
   function markOptions() {

@@ -53,6 +53,8 @@ for (const deviceScaleFactor of [1, 1.5, 2]) {
         expect(zero.side).toEqual([68, 72, 79, 255]);
         const left = await set('600', '0');
         expect(left.left).not.toEqual(zero.left);
+        expect(left.left).toEqual([187, 81, 74, 255]);
+        expect(left.topLeft).toEqual([223, 129, 121, 255]);
         expect(left.insideLeft).toEqual(left.left);
         expect(left.pastLeft).toEqual(zero.left);
         expect(left.topLeft).not.toEqual(zero.top);
@@ -63,6 +65,7 @@ for (const deviceScaleFactor of [1, 1.5, 2]) {
         expect(right.left).toEqual(zero.left);
         expect(right.topRight).toEqual(left.topLeft);
         expect(right.side).not.toEqual(zero.side);
+        expect(right.side).toEqual([137, 51, 45, 255]);
         expect(right.side).not.toEqual(right.right);
         const rapid = await page.evaluate(() => {
           const canvas = document.querySelector('canvas')!;
@@ -70,19 +73,37 @@ for (const deviceScaleFactor of [1, 1.5, 2]) {
           for (let i = 0; i < 20; i++) {
             document.getElementById(i % 2 ? 'light' : 'dark')!.click();
             const ctx = canvas.getContext('2d')!;
-            const p = ctx.getTransform().transformPoint({ x: 325, y: 40 });
+            const pixel = (x: number, y: number) => {
+              const p = ctx.getTransform().transformPoint({ x, y });
+              return Array.from(ctx.getImageData(p.x, p.y, 1, 1).data);
+            };
             const style = getComputedStyle(canvas.parentElement!);
             result.push([
               style.backgroundColor,
               style.transitionDuration,
               getComputedStyle(canvas).backgroundColor,
-              ctx.getImageData(p.x, p.y, 1, 1).data[0],
+              pixel(325, 40),
+              pixel(337, 21),
+              pixel(350, 36),
+              pixel(193, 72)[3],
             ]);
           }
           return result;
         });
         rapid.forEach((v, i) =>
-          expect(v).toEqual(['rgba(0, 0, 0, 0)', '0s', 'rgba(0, 0, 0, 0)', i % 2 ? 234 : 239]),
+          expect(v).toEqual([
+            'rgba(0, 0, 0, 0)',
+            '0s',
+            'rgba(0, 0, 0, 0)',
+            ...(i % 2
+              ? [right.right, right.topRight, right.side]
+              : [
+                  [201, 93, 85, 255],
+                  [235, 147, 138, 255],
+                  [158, 64, 57, 255],
+                ]),
+            0,
+          ]),
         );
         const tiny = await set('0', '3');
         expect(tiny.nearEnd).toEqual(zero.face);
@@ -92,3 +113,46 @@ for (const deviceScaleFactor of [1, 1.5, 2]) {
     });
   });
 }
+
+test('trim colours only the removed ends in the lesson, map and legend', async ({ tool: page }) => {
+  await page.goto('./');
+  await page.getByLabel('Длина детали 1', { exact: true }).fill('1200');
+  await page.locator('#advanced summary').click();
+  for (const [theme, red] of [
+    ['light', 'rgb(187, 81, 74)'],
+    ['dark', 'rgb(201, 93, 85)'],
+  ]) {
+    await page.locator('#' + theme).click();
+    await page.locator('[data-help=trim]').click();
+    await expect(page.locator('.trim-demo')).toHaveCSS(
+      'background-image',
+      new RegExp(red.replace(/[()]/g, '\\$&')),
+    );
+    await page.keyboard.press('Escape');
+    await page.locator('#end').fill('600');
+    await page.locator('#calculate').click();
+    await expect(page.locator('#map .trim')).toHaveCount(1);
+    for (const selector of ['#map .trim', '#legend .trim']) {
+      expect(
+        await page.locator(selector).evaluate((node) => getComputedStyle(node).backgroundImage),
+      ).toContain(red);
+    }
+    expect(
+      await page
+        .locator('#map .trim')
+        .evaluate(
+          (node) =>
+            node.getBoundingClientRect().width / node.parentElement!.getBoundingClientRect().width,
+        ),
+    ).toBeCloseTo(0.1);
+    const others = await page
+      .locator('#map .segment')
+      .evaluateAll((nodes) => nodes.map((node) => getComputedStyle(node).backgroundColor));
+    expect(others).toHaveLength(2);
+    expect(others).not.toContain(red);
+    await page.locator('#end').fill('0');
+    await page.locator('#calculate').click();
+    await expect(page.locator('#map .cutrow')).toHaveCount(1);
+    await expect(page.locator('#map .trim, #legend .trim')).toHaveCount(0);
+  }
+});

@@ -188,7 +188,7 @@
   color: var(--ink);
 }
 .trim {
-  background: repeating-linear-gradient(135deg, #545761 0 3px, #babdc3 3px 5px);
+  background: repeating-linear-gradient(135deg, var(--trim-face) 0 3px, var(--trim-top) 3px 5px);
 }
 .kerf {
   background: var(--cut);
@@ -324,6 +324,8 @@ caption {
     --ink: #191a1c;
     --muted: #303030;
     --field: #efefef;
+    --trim-face: #bb514a;
+    --trim-top: #df8179;
     --rest: #ddd;
     --border: #aaa;
   }

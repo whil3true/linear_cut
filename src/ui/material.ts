@@ -62,7 +62,7 @@ export function dimension() {
       [340 - right, right],
     ]) {
       if (!width) continue;
-      ctx.fillStyle = token('accent');
+      ctx.fillStyle = token('trim-face');
       ctx.fillRect(x, 30, width, 30);
       topFace(x, width, token('trim-top'));
     }
