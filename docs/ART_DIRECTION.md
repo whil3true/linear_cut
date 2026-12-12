@@ -76,3 +76,6 @@ Before indexed launch, evaluate Russian query intent and variants (линейн�
 - First-time test without explanation: user can enter stock, enter details, compute and identify the amount to buy and remaining material. Aim >=4/5 successful test participants if available; synthetic checks are not user research.
 - Theme parity, keyboard access, focus, numeric readability, print/CSV discoverability, error recovery and no paywalls.
 - No production code, analytics, ads, naming research or rendered prototype completed by this document. Solver last-cut convention remains a separate approval item; do not infer acceptance from these UI requirements.
+
+## Raster graphics production workflow — owner-approved (2026-12-12)
+Use only raster image assets for UI graphics, icons, logos and illustrations. No SVG or vector graphics in production. Reserve named slots for future raster images, document actual pixel/CSS sizes and theme needs during implementation, then use Work for a ZIP of assets and owner-managed manual upload. Codex integrates in a separate reviewed PR. Dynamic proportional previews and cutting maps remain data-driven using HTML/CSS or raster Canvas. Full workflow: [ASSET_PIPELINE.md](ASSET_PIPELINE.md). Historical HTML prototype remains a design reference; any vector elements in it are not approved for production.
