@@ -3,8 +3,8 @@
 ## Очередь
 
 0. Владелец проверяет требования и согласовывает визуальный прототип.
-1. Codex создаёт доменную модель и тесты, затем solver и независимый verify. Отдельный PR.
-2. UI, импорт из таблицы, диаграмма, печать, экспорт, хранение. Отдельный PR.
+1. Codex создаёт доменную модель и тесты, затем solver и независимый verify. Внутренний шлюз: математические тесты должны пройти перед UI.
+2. UI, импорт из таблицы, диаграмма, печать, экспорт, хранение. Продолжение того же автономного задания, с контрольными коммитами и PR в dev.
 3. Сравнительные наборы, проверка доступности и mobile/desktop на слабом ПК, тесты реальных браузеров и сборка. Проверить реальные или публичные примеры отдельно от искусственных. Записать ограничения и результаты.
 4. GitHub Actions и Pages; проверить пути, статус CI, URL, robots/sitemap/canonical, отсутствие ошибок. Владелец подтверждает публичный релиз и подключение аналитики. Рекламу отдельно после проверки правил и модерации.
 5. Не ждать окупаемости для второго пилота; после стабильной публикации и первичного теста перейти к раскладке плитки.
@@ -22,4 +22,6 @@
 Зафиксировать одинаковые параметры и политику резов, пять ведомостей разной сложности; время ввода, число ручных исправлений, купленные хлысты, расход склада, отходы, остатки, результат печати. Если конкурент использует другую политику пропила, не сравнивать цифры без нормализации. Ссылки и даты, скриншоты по необходимости отдельно от текстовых файлов. Не выдавать синтетический benchmark за рыночное доказательство.
 
 ## Production gate update — 2026-12-12
-Owner approved UX v2, HTML visual reference and MVP mathematical model. After documentation PR merge and explicit task start, Codex implements domain/parser/solver/verifier/tests only in first PR. UI and asset manifest follow separate solver review; raster assets are integrated later through ASSET_PIPELINE.md. Naming/SEO gate, actual validation and production publication remain pending.
+Owner approved UX v2, HTML visual reference and MVP mathematical model. After documentation PR merge and explicit task start, Codex implements the entire functional MVP in one autonomous task. Domain/parser/solver/verifier/tests are the first internal gate, then UI and asset manifest without separate owner review. Raster assets are generated and integrated later through ASSET_PIPELINE.md. Naming/SEO gate, actual validation and production publication remain pending.
+
+Autonomous MVP gate (owner-approved 2026-12-12): steps 1–3 and CI/build preparation from step 4 may be completed in one task. No live deployment, production indexing, final naming, analytics or ads. Prepare release workflow with explicit manual gate, not automatic publication. Independent audit and owner review remain required before release.
