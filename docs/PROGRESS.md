@@ -23,3 +23,10 @@ Next: create/initialize repository, review draft requirements, confirm cut conve
 - Owner selected Graphite & Amber for light/dark themes and approved portfolio-wide reuse of technology and templates with individual visual identities.
 - ART_DIRECTION.md v0.3 records the selected direction and starting color tokens; final desktop/mobile mockups, contrast validation and solver convention still pending.
 - No production code, deployment, branding research or external spending performed. Next: review full mockups and cut model, then scoped Codex implementation.
+
+## 2026-12-12 — visual-first UX v2 approval
+
+- Owner reported PR #2 merged; updated ART_DIRECTION.md verified in dev.
+- Owner approved UX v2: simple visual calculator-helper, less spreadsheet-like UI, interactive proportional previews and cutting map, progressive disclosure, purposeful visualization without decorative excess.
+- ART_DIRECTION.md v0.4 records structural UX, interaction and accessibility checks, a consistent numerical reference example, and the reusable portfolio principle.
+- No production code, rendered final mockups, contrast tests, deployment or spending performed. Solver cut/trim convention remains unapproved. Next: review cut model and complete visual review before scoped Codex work.
