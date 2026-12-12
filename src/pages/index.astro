@@ -88,7 +88,8 @@ import {modes} from '../domain/project.ts';
           <p id="reference" class="hint"></p>
           <Rows list="parts"/>
         </section>
-        <p id="feedback" role="alert"></p>
+        <div id="feedback" class="sr-only" role="alert"></div>
+        <div id="field-status" class="sr-only" role="status"></div>
         <button class="primary" type="submit" id="calculate">Рассчитать раскрой <span aria-hidden="true">→</span></button>
         <button type="button" id="cancel" hidden>Отменить расчёт</button>
         <div class="project">
@@ -123,8 +124,9 @@ import {modes} from '../domain/project.ts';
     </select>
     <label class="check"><input type="checkbox" id="heading"/> Пропустить заголовок в первой строке</label>
     <label for="paste-text">Вставьте ячейки из буфера обмена</label>
-    <div class="control clipboard-text"><textarea id="paste-text" rows="3" placeholder="2500&#9;2&#9;Стойка" autofocus></textarea></div>
-    <p class="error" id="paste-error" role="alert"></p>
+    <div class="control clipboard-text"><textarea id="paste-text" aria-describedby="paste-error" rows="3" placeholder="2500&#9;2&#9;Стойка" autofocus></textarea></div>
+    <p id="paste-error" hidden></p>
+    <div id="import-status" class="sr-only" role="status"></div>
     <p class="hint">Сверьте предпросмотр перед добавлением.</p>
     <div class="review" tabindex="0" role="region" aria-label="Предпросмотр импорта"></div>
     <div class="actions">

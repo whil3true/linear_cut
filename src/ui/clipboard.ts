@@ -1,14 +1,12 @@
 import { LIMIT } from '../domain/project.ts';
-import { create, el } from './dom.ts';
+import { el } from './dom.ts';
+import { pasteHint } from './fieldHint.ts';
 
 type TextField = HTMLInputElement | HTMLTextAreaElement;
 let pending = 0;
-const note = create('small', 'paste-note');
-note.setAttribute('role', 'status');
 
 export function cancelPaste() {
   pending++;
-  note.remove();
 }
 
 // One template for fixed fields, dynamic rows and the TSV dialog. Never read on focus.
@@ -22,11 +20,9 @@ export function pasteButton(field: TextField, title: string, oversized?: () => v
     const request = pending;
     const valid = () => request === pending && button.isConnected && document.activeElement === button;
     const hint = (text: string) => {
-      const area = field instanceof HTMLTextAreaElement ? el('paste-error') : el(field.id + '-error');
-      area.before(note);
-      note.textContent = text;
       field.focus();
       field.select();
+      pasteHint(field, text);
     };
     let text: string;
     try {

@@ -224,20 +224,17 @@ dialog {
 .fields {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  grid-template-rows: auto auto auto;
+  grid-template-rows: auto auto;
   column-gap: 12px;
 }
 .field {
   display: grid;
-  grid-row: span 3;
+  grid-row: span 2;
   grid-template-rows: subgrid;
   min-width: 0;
 }
 .field-title {
   align-self: end;
-}
-.field .messages {
-  grid-row: 3;
 }
 label {
   display: block;
@@ -303,7 +300,6 @@ select:focus {
   place-items: center;
   color: var(--muted);
   width: 38px;
-  font-size: 18px;
   transition: none;
   -webkit-tap-highlight-color: transparent;
 }
@@ -312,14 +308,38 @@ select:focus {
 }
 .paste-button .slot {
   width: var(--w);
-  line-height: 1;
-  font-weight: 600;
+  font:
+    bold 18px/1 'DejaVu Sans',
+    Arial,
+    sans-serif;
+  text-decoration: underline 1.5px;
+  text-decoration-skip-ink: none;
+  text-underline-offset: 1px;
 }
-.paste-note {
-  display: block;
-  font-size: 13px;
-  margin-top: 5px;
+.field-tip {
+  position: fixed;
+  z-index: 2;
+  width: max-content;
+  max-width: calc(100vw - 14px);
+  padding: 8px 11px;
+  font-size: 0.8125rem;
+  font-weight: 550;
+  line-height: 1.4;
+  color: var(--error);
+  background: var(--surface);
+  border: 1px solid currentColor;
+  border-radius: 9px;
+  box-shadow: 0 3px 12px #10111524;
+  pointer-events: none;
+  overflow: auto;
+}
+.field-tip.paste-note {
   color: var(--strong);
+}
+@media print {
+  .field-tip {
+    display: none;
+  }
 }
 @media (forced-colors: active) {
   .control:has([aria-invalid='true']) {
@@ -358,9 +378,6 @@ summary::after {
 }
 details[open] > summary::after {
   content: '−';
-}
-.field .error {
-  margin-top: 1px;
 }
 .advanced {
   margin-top: 6px;
@@ -508,23 +525,11 @@ details[open] > summary::after {
   display: block;
   border-radius: 5px;
 }
-.part .messages {
-  align-self: start;
-}
-.length-note {
-  grid-area: 4/1;
-}
-.qty-note {
-  grid-area: 4/2;
-}
 .label {
-  grid-area: 5/1/6/-1;
+  grid-area: 4/1/5/-1;
   margin-block: 4px;
 }
-.label-note {
-  grid-area: 6/1/7/-1;
-}
-.rows:not(.names) .label:not(:has([aria-invalid])) {
+.rows:not(.names) .label {
   display: none;
 }
 .actions {
@@ -562,8 +567,7 @@ details[open] > summary::after {
 .project p {
   flex-basis: 100%;
 }
-.error,
-#feedback {
+.error {
   color: var(--error);
   font-size: 13px;
   display: block;
@@ -714,6 +718,7 @@ textarea {
 .long-list.names .part {
   contain-intrinsic-block-size: auto 150px;
 }
+.sr-only,
 .skip:not(:focus) {
   position: absolute;
   width: 1px;

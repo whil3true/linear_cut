@@ -90,6 +90,7 @@ for (const scheme of ['light', 'dark'] as const) {
         await next.click();
         await next.click();
         await expect(open).toBeFocused();
+        await expect(page.locator('#help')).toBeHidden();
       }
       expect(await saved()).toBe(original);
       expect(workers).toBe(0);
@@ -302,6 +303,7 @@ for (const theme of ['light', 'dark']) {
       }
       await page.keyboard.press('Escape');
       await expect(page.locator('[data-help=material]')).toBeFocused();
+      await expect(page.locator('#help')).toBeHidden();
     },
   );
 }

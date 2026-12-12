@@ -137,28 +137,20 @@ for (const width of [360, 390, 768, 1280, 1920]) {
     await page.locator('#advanced summary').click();
     const geometry = () =>
       page.evaluate(() => {
-        const rect = (id: string) => document.getElementById(id)!.getBoundingClientRect();
+        const box = (el: Element) => {
+          const { x, y, width, height } = el.getBoundingClientRect();
+          return [x, y + window.scrollY, width, height];
+        };
         return [
-          ['standard', 'kerf'],
-          ['start', 'end'],
-          ['threshold', 'limit'],
-        ].map(([a, b]) => {
-          const top = rect(a).top;
-          const next = document
-            .querySelector(
-              a === 'standard' ? '#advanced summary' : a === 'start' ? '#threshold' : '#mode',
-            )!
-            .getBoundingClientRect();
-          const errors = [a, b].map((id) => rect(id + '-error')).filter((e) => e.height > 0);
-          return {
-            delta: top - rect(b).top,
-            fits: errors.every((e) => e.top >= rect(a).bottom && e.bottom <= next.top),
-          };
-        });
+          ...document.querySelectorAll('.field .control'),
+          ...document.querySelectorAll('#advanced summary, #mode, #warehouse, .order, #calculate'),
+        ].map(box);
       });
+    const initial = await geometry();
+    for (const i of [0, 2, 4]) expect(initial[i][1]).toBe(initial[i + 1][1]);
     const check = async () => {
       await page.evaluate(() => new Promise(requestAnimationFrame));
-      expect(await geometry()).toEqual(Array(3).fill({ delta: 0, fits: true }));
+      expect(await geometry()).toEqual(initial);
       await noOverflow(page);
     };
     for (const theme of ['light', 'dark']) {
@@ -176,20 +168,25 @@ for (const width of [360, 390, 768, 1280, 1920]) {
       const after = await control.boundingBox();
       expect([after!.width, after!.height]).toEqual([before!.width, before!.height]);
       await left.fill('0');
-      await expect(page.locator('#standard-error')).toBeVisible();
+      await expect(left).toHaveAccessibleDescription(/один знак/);
+      await expect(page.locator('.field-tip')).toBeVisible();
       await check();
       await page.locator('#kerf').fill('3,55');
       await page.locator('#start').fill('-1');
       await page.locator('#limit').fill('-1');
-      await expect(page.locator('.field .error:visible')).toHaveCount(4);
+      await expect(page.locator('.field [aria-invalid=true]')).toHaveCount(4);
+      await expect(page.locator('.field-tip')).toHaveCount(1);
+      await expect(page.locator('.field-tip')).toContainText('целое');
       await check();
       await left.fill('6000');
-      await expect(page.locator('#standard-error')).toBeHidden();
+      await expect(page.locator('#standard-error')).toBeEmpty();
+      await expect(page.locator('.field-tip')).toHaveCount(0);
       await check();
       await page.locator('#kerf').fill('3');
       await page.locator('#start').fill('0');
       await page.locator('#limit').fill('');
-      await expect(page.locator('.field .error:visible')).toHaveCount(0);
+      await expect(page.locator('.field [aria-invalid]')).toHaveCount(0);
+      await expect(page.locator('.field-tip')).toHaveCount(0);
       await check();
     }
   });
@@ -252,7 +249,11 @@ test('paste stays transparent and centred inside all controls even during activa
               const icon = button.querySelector('[data-slot=paste]')!.getBoundingClientRect();
               const box = button.getBoundingClientRect();
               const style = getComputedStyle(button);
-              const input = parent.querySelector('input,textarea')!.getBoundingClientRect();
+              const field = parent.querySelector('input,textarea')!;
+              const input = field.getBoundingClientRect();
+              const textEnd = input.right - parseFloat(getComputedStyle(field).paddingRight);
+              // Adjacent flex item edges differ by ~0.00002px in Firefox.
+              const epsilon = 0.001;
               const suffix = parent.querySelector('.suffix')?.getBoundingClientRect();
               return (
                 button.ariaLabel?.startsWith('Вставить') &&
@@ -268,8 +269,11 @@ test('paste stays transparent and centred inside all controls even during activa
                 Math.abs(icon.top + icon.bottom - rect.top - rect.bottom) < 1 &&
                 Math.abs(icon.left + icon.right - box.left - box.right) < 1 &&
                 input.width > 0 &&
-                input.right <= box.left &&
-                (!suffix || (input.right <= suffix.left && suffix.right <= box.left))
+                input.right <= box.left + epsilon &&
+                (!suffix ||
+                  (textEnd + 2 < suffix.left &&
+                    input.right <= suffix.left + epsilon &&
+                    suffix.right <= box.left + epsilon))
               );
             }),
           ),

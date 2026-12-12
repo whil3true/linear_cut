@@ -141,7 +141,9 @@ test('500 rows: reveal the final error, navigate back, correct a total over the 
   await page.locator('#calculate').click();
   await expect(last).toBeFocused();
   await expect(last).toBeInViewport({ ratio: 0.99 });
-  await expect(page.locator('[id="p500.length-error"]')).toBeInViewport();
+  await expect(last).toHaveAccessibleDescription(/один знак/);
+  await expect(page.locator('.field-tip')).toBeInViewport({ ratio: 0.99 });
+  await expect(page.locator('.field-tip')).toContainText('один знак');
   await last.fill('3499');
   await page.getByLabel('Количество детали 500', { exact: true }).fill('21');
   await page.locator('#calculate').click();

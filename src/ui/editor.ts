@@ -14,6 +14,7 @@ import { tooLong } from '../solver/solve.ts';
 import { el, input, create, button, colour, dot, mm } from './dom.ts';
 import { dimension } from './material.ts';
 import { cancelPaste, pasteButton } from './clipboard.ts';
+import { refreshHint, setError } from './fieldHint.ts';
 import { importer } from './paste.ts';
 
 const fields = ['standard', 'kerf', 'start', 'end', 'threshold', 'limit'] as const;
@@ -25,12 +26,16 @@ type Line = Row<string>;
 function focusField(field: HTMLElement) {
   field.focus();
   const list = field.closest('.long-list');
-  if (!list) return;
   requestAnimationFrame(() => {
     if (document.activeElement !== field) return;
     const { top, bottom } = field.getBoundingClientRect();
-    const bounds = list.getBoundingClientRect();
-    if (top < Math.max(0, bounds.top) || bottom > Math.min(innerHeight, bounds.bottom))
+    const bounds = list?.getBoundingClientRect();
+    const viewport = window.visualViewport;
+    const edge = viewport?.offsetTop ?? 0;
+    if (
+      top < Math.max(edge, bounds?.top ?? 0) ||
+      bottom > Math.min(edge + (viewport?.height ?? innerHeight), bounds?.bottom ?? innerHeight)
+    )
       field.scrollIntoView({ block: 'center' });
   });
 }
@@ -68,8 +73,7 @@ export function editor(changed: (draft: Draft) => void) {
       ? tooLong(parsed.project).map((id) => ({
           field: id + '.length',
           code: 'length',
-          message:
-            'Не помещается с учётом пропила, торцовок и доступных заготовок. Проверьте длину или склад.',
+          message: 'Не помещается с учётом пропила и торцовок. Проверьте длину или склад.',
         }))
       : parsed.issues.filter(({ field, code }) => {
           if (code === 'empty') return submit;
@@ -77,20 +81,22 @@ export function editor(changed: (draft: Draft) => void) {
           return !!input(field).value || touched.has(field.split('.')[0]);
         });
     const invalid = new Set(issues.map((issue) => issue.field));
-    for (const id of errors) {
-      if (invalid.has(id)) continue;
-      const notice = document.getElementById(id + '-error');
-      if (notice) notice.textContent = '';
-      document.getElementById(id)?.removeAttribute('aria-invalid');
+    function update(id: string, message: string) {
+      if (id === 'parts' || id === 'stock') {
+        const note = el(id + '-error');
+        if (note.textContent !== message) note.textContent = message;
+      } else {
+        const field = document.getElementById(id);
+        if (field) setError(field, message);
+      }
     }
+    for (const id of errors) if (!invalid.has(id)) update(id, '');
     errors = invalid;
-    for (const { field, message } of issues) {
-      const note = el(field + '-error');
-      if (note.textContent !== message) note.textContent = message;
-      if (field !== 'parts' && field !== 'stock') el(field).setAttribute('aria-invalid', 'true');
-    }
+    for (const { field, message } of issues) update(field, message);
     if (submit && issues.length) {
-      const id = issues[0].field;
+      // The parser visits parts before stock and quantities before lengths.
+      // Follow the editor's visual and keyboard order instead.
+      const id = el('editor').querySelector('[aria-invalid="true"]')?.id ?? issues[0].field;
       if (['start', 'end', 'threshold', 'limit', 'mode'].includes(id)) advanced.open = true;
       if (id === 'stock' || /^s\d/.test(id)) warehouse.open = true;
       if (id.endsWith('.label')) {
@@ -111,8 +117,8 @@ export function editor(changed: (draft: Draft) => void) {
     const stockScale = Math.max(length ?? 0, ...stockLengths);
     const reference = Math.max(quantityOf(draft.limit, true) === 0 ? 0 : (length ?? 0), ...stockLengths);
     el('reference').textContent =
-      reference && (reference !== length || draft.stock.length > 0)
-        ? 'Общая шкала деталей — ' + mm(reference)
+      draft.stock.length > 0
+        ? 'Общая шкала деталей — ' + (reference ? mm(reference) : 'нет материала')
         : '';
     for (const list of lists) {
       for (const row of draft[list]) {
@@ -145,6 +151,7 @@ export function editor(changed: (draft: Draft) => void) {
       (draft.mode === 'economy'
         ? 'уменьшаем потери, расход склада и отдаём приоритет длинным остаткам.'
         : 'бережём склад, отдаём приоритет длинным остаткам и уменьшаем потери.');
+    refreshHint(submit);
     return parsed.ok ? parsed.project : null;
   }
 
@@ -250,12 +257,8 @@ export function editor(changed: (draft: Draft) => void) {
       for (const node of [length, count, label]) {
         const note = create('small', 'error');
         note.id = node.id + '-error';
-        const box = create(
-          'div',
-          'messages ' + (node === length ? 'length-note' : node === count ? 'qty-note' : 'label-note'),
-        );
-        box.append(note);
-        root.append(box);
+        note.hidden = true;
+        root.append(note);
       }
       fragment.append(root);
     }

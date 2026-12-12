@@ -89,7 +89,7 @@ dialog[open] {
   margin-top: 12px;
 }
 /* Only the five-step guide reserves room for the largest example (CSV). */
-#help:has(#guide:not([hidden])) {
+#help[open]:has(#guide:not([hidden])) {
   display: flex;
   flex-direction: column;
   height: min(35rem, 92dvh);
@@ -231,7 +231,7 @@ dialog[open] {
   }
 }
 @media (max-width: 480px) {
-  #help:has(#guide:not([hidden])) {
+  #help[open]:has(#guide:not([hidden])) {
     height: min(37rem, 94dvh);
   }
   dialog {
@@ -255,10 +255,10 @@ dialog[open] {
   }
 }
 @media (max-height: 480px) {
-  #help:has(#guide:not([hidden])) {
+  #help[open]:has(#guide:not([hidden])) {
     padding-block: 8px;
   }
-  #help:has(#guide:not([hidden])) .help-head {
+  #help[open]:has(#guide:not([hidden])) .help-head {
     margin-bottom: 2px;
   }
   #steps {

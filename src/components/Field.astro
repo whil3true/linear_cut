@@ -13,5 +13,5 @@ const {id,title,value,count}=Astro.props;
       aria-describedby={id+'-error'} autocomplete="off" />
     <span class="suffix">{count?'шт.':'мм'}</span>
   </div>
-  <div class="messages"><small class="error" id={id+'-error'}></small></div>
+  <small class="error" id={id+'-error'} hidden></small>
 </div>
