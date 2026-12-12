@@ -7,3 +7,5 @@ Work in small reviewable stages on feature branches targeting dev. Before commit
 First task after owner approves requirements: implement pure TypeScript domain model, parser, solver and independent verifier with tests from SOLVER_SPEC. Document any proposed model change before implementation. UI stage follows separate review and visual concept approval. Do not automatically merge PRs.
 
 Read docs/ART_DIRECTION.md for owner-approved UX constraints; do not treat proposed palettes or naming as approved. Do not start production UI until visual concept review.
+
+Follow approved UX Concept v2 in docs/ART_DIRECTION.md: visual-first, progressive disclosure, interactive proportional previews, verified cutting-map data, precise input and accessible alternatives. Do not copy inconsistent numbers from generated mockups; use the documented reference example and solver tests. Final mockup review and solver convention approval remain separate gates.
