@@ -10,12 +10,16 @@ export function preview(
   existing: Row<string>[],
   labelFirst = false,
   skipHeader = false,
+  reserved?: Row<string>,
 ): Preview {
   const rows: Row<string>[] = [];
   const errors: string[] = [];
   if (text.length > LIMIT.paste)
     return { rows, errors: ['Слишком много текста. Вставьте до 100 000 знаков.'] };
-  const allocate = idSequence(existing, list === 'parts' ? 'p' : 's');
+  const allocate = idSequence(
+    reserved ? [...existing, reserved] : existing,
+    list === 'parts' ? 'p' : 's',
+  );
   const lines = text.split(/\r\n?|\n/);
   let count = existing.reduce((n, r) => n + (quantityOf(r.quantity) ?? 0), 0);
   for (const [index, line] of lines.entries()) {

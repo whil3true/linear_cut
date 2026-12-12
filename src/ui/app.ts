@@ -1,7 +1,8 @@
-import { defaults, demo, type Draft } from '../domain/project.ts';
+import { emptyForm, demo, type Draft } from '../domain/project.ts';
 import { restore, save } from '../io/storage.ts';
 import type { Outcome } from '../solver/solve.ts';
 import { el } from './dom.ts';
+import { confirmReplacement } from './confirmation.ts';
 import { editor } from './editor.ts';
 import { material } from './material.ts';
 import { resultView } from './result.ts';
@@ -12,6 +13,7 @@ let worker: Worker | undefined;
 let timer: number | undefined;
 let stale = false;
 let dirty = false;
+let attempted = false;
 const view = resultView();
 const form = editor(changed);
 const calculate = el<HTMLButtonElement>('calculate');
@@ -41,7 +43,8 @@ function changed(draft: Draft) {
   dirty = true;
   el('sample').hidden = true;
   if (worker) finish();
-  if (!stale) view.state('Данные изменились', 'Обновите раскрой, чтобы получить актуальную карту.');
+  if (attempted && !stale)
+    view.state('Данные изменились', 'Обновите раскрой, чтобы получить актуальную карту.');
   stale = true;
   persist(draft);
 }
@@ -84,6 +87,7 @@ function failure() {
   view.state('Не удалось рассчитать', 'Проверьте поддержку Web Workers и перезагрузите страницу.');
 }
 function run(user = true) {
+  attempted = true;
   finish();
   el('feedback').textContent = '';
   const project = form.validate(user);
@@ -116,33 +120,24 @@ function run(user = true) {
 }
 
 function replace(example: boolean) {
-  if (
-    (dirty || incompatible || !example) &&
-    !confirm(
-      example
-        ? 'Заменить текущий проект примером?'
-        : 'Очистить форму и удалить проект из этого браузера?',
-    )
-  )
-    return;
   finish();
   dirty = false;
+  attempted = false;
   stale = false;
   el('sample').hidden = !example;
   el('feedback').textContent = '';
   status.textContent = '';
-  form.load(example ? demo() : defaults());
+  form.load(example ? demo() : emptyForm());
   if (!example) {
     incompatible = false;
     persist(null);
     view.state('Добавьте детали', 'Задайте длину и количество или вставьте список из Excel.');
-    el('parts-add').focus();
   } else {
     if (incompatible)
       status.textContent =
         'Формат проекта не поддерживается. Очистите проект, чтобы включить сохранение.';
     else persist(null);
-    run();
+    run(false);
   }
 }
 
@@ -155,23 +150,26 @@ cancel.onclick = () => {
   completed({ status: 'cancelled' }, false);
   calculate.focus();
 };
-el('example').onclick = () => replace(true);
-el('reset').onclick = () => replace(false);
+el('example').onclick = () => {
+  if (dirty || incompatible) confirmReplacement(true, () => replace(true));
+  else replace(true);
+};
+el('reset').onclick = () => confirmReplacement(false, () => replace(false));
 if (incompatible) {
-  form.load(defaults());
+  form.load(emptyForm());
   status.textContent = 'Не удалось прочитать проект. Сохранение отключено до очистки проекта.';
   view.state('Добавьте детали', 'Предыдущий проект не перезаписан.');
 } else if (saved && typeof saved === 'object') {
   form.load(saved);
   dirty = true;
   status.textContent = 'Проект восстановлен из этого браузера.';
-  run(false);
+  if (saved.parts.length && saved.parts.every((row) => row.length !== '')) run(false);
+  else view.state('Добавьте детали', 'Заполните длину и количество или вставьте список из Excel.');
 } else {
-  form.load(demo());
-  el('sample').hidden = false;
+  form.load(emptyForm());
   status.textContent =
     saved === 'unavailable'
       ? 'Локальное сохранение недоступно.'
       : 'Изменения сохраняются в этом браузере.';
-  run(false);
+  view.state('Добавьте детали', 'Задайте длину и количество или вставьте список из Excel.');
 }

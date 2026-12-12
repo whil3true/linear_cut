@@ -45,6 +45,10 @@ export function defaults(): Draft {
   };
 }
 
+export function emptyForm(): Draft {
+  return { ...defaults(), parts: [{ id: 'p1', length: '', quantity: '1', label: '' }] };
+}
+
 export function demo(): Draft {
   return {
     ...defaults(),

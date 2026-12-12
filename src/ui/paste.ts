@@ -28,10 +28,15 @@ export function importer() {
     raw.value = '';
     review.replaceChildren();
   };
-  return (list: List, existing: Row<string>[], add: (rows: Row<string>[]) => void) => {
+  return (
+    list: List,
+    existing: Row<string>[],
+    add: (rows: Row<string>[]) => void,
+    reserved?: Row<string>,
+  ) => {
     el('import-title').textContent = list === 'parts' ? 'Детали из Excel' : 'Остатки из Excel';
     const read = () =>
-      preview(raw.value, list, existing, layout.value === 'first', input('heading').checked);
+      preview(raw.value, list, existing, layout.value === 'first', input('heading').checked, reserved);
     const refresh = () => {
       const { rows, errors } = read();
       apply.disabled = !!errors.length;

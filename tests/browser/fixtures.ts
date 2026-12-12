@@ -23,6 +23,7 @@ export { expect };
 
 export async function opened(page: Page) {
   await page.goto('./');
+  await page.locator('#example').click();
   await expect(page.locator('#status')).toHaveText('Ваш раскрой готов');
 }
 export async function noOverflow(page: Page) {
@@ -31,7 +32,10 @@ export async function noOverflow(page: Page) {
   ).toBeLessThanOrEqual(0);
 }
 export async function reset(page: Page) {
-  page.once('dialog', (dialog) => dialog.accept());
   await page.locator('#reset').click();
-  await expect(page.locator('#parts .part')).toHaveCount(0);
+  await expect(page.locator('#keep')).toBeFocused();
+  await page.locator('#replace').click();
+  await expect(page.locator('#reset')).toBeFocused();
+  await expect(page.locator('#parts .part')).toHaveCount(1);
+  await expect(page.getByLabel('Длина детали 1', { exact: true })).toHaveValue('');
 }

@@ -27,6 +27,7 @@ export function editor(changed: (draft: Draft) => void) {
   const select = el<HTMLSelectElement>('mode');
   const names = { stock: false, parts: false };
   const removed: Partial<Record<List, { row: Line; index: number }>> = {};
+  const touched = new Set<string>();
   let errors = new Set<string>();
   const customSettings = () =>
     draft.mode !== 'economy' ||
@@ -36,6 +37,9 @@ export function editor(changed: (draft: Draft) => void) {
     draft.limit !== '';
 
   function validate(submit = false): Project | null {
+    if (submit) {
+      for (const list of lists) for (const row of draft[list]) touched.add(row.id);
+    }
     const parsed = parse(draft);
     const issues: Issue[] = parsed.ok
       ? tooLong(parsed.project).map((id) => ({
@@ -44,7 +48,11 @@ export function editor(changed: (draft: Draft) => void) {
           message:
             'Не помещается с учётом пропила, торцовок и доступных заготовок. Проверьте длину или склад.',
         }))
-      : parsed.issues;
+      : parsed.issues.filter(({ field, code }) => {
+          if (code === 'empty') return submit;
+          if (!field.endsWith('.length')) return true;
+          return !!input(field).value || touched.has(field.split('.')[0]);
+        });
     const invalid = new Set(issues.map((issue) => issue.field));
     for (const id of errors) {
       if (invalid.has(id)) continue;
@@ -118,7 +126,7 @@ export function editor(changed: (draft: Draft) => void) {
 
   function toggleNames(list: List, visible: boolean) {
     names[list] = visible;
-    el(list + '-names').ariaPressed = String(visible);
+    input(list + '-names').checked = visible;
     el(list).classList.toggle('names', visible);
   }
 
@@ -139,6 +147,7 @@ export function editor(changed: (draft: Draft) => void) {
         node.inputMode = key === 'length' ? 'decimal' : key === 'quantity' ? 'numeric' : 'text';
         node.setAttribute('aria-describedby', node.id + '-error');
         node.oninput = () => {
+          if (key === 'length') touched.add(row.id);
           row[key] = node.value;
           edit();
         };
@@ -183,10 +192,23 @@ export function editor(changed: (draft: Draft) => void) {
       meter.id = row.id + '-meter';
       meter.style.backgroundColor = colour(row.id);
       track.append(meter);
-      const label = field('label', 'Метка');
+      const label = field('label', 'Название');
       label.className = 'label';
-      label.placeholder = 'Метка (по желанию)';
-      root.append(dot(row.id), unit, qty, remove, track, label);
+      label.placeholder = 'Название (по желанию)';
+      const heading = create('div', 'row-title');
+      heading.append(
+        dot(row.id),
+        create('strong', '', (parts ? 'Деталь №' : 'Остаток №') + (index + 1)),
+      );
+      root.append(
+        heading,
+        create('span', 'quantity-title', 'Количество'),
+        unit,
+        qty,
+        remove,
+        track,
+        label,
+      );
       for (const node of [length, count, label]) {
         const note = create('small', 'error');
         note.id = node.id + '-error';
@@ -203,11 +225,13 @@ export function editor(changed: (draft: Draft) => void) {
   }
   for (const list of lists) {
     const prefix = list === 'parts' ? 'p' : 's';
-    el(list + '-names').onclick = () => toggleNames(list, !names[list]);
+    input(list + '-names').onchange = () => toggleNames(list, input(list + '-names').checked);
     el(list + '-add').onclick = () => {
       const rows = draft[list];
       if (rows.length >= LIMIT.rows) return;
-      const id = nextId(rows, prefix);
+      const reserved = removed[list]?.row;
+      const id = nextId(reserved ? [...rows, reserved] : rows, prefix);
+      touched.delete(id);
       rows.push({ id, length: '', quantity: '1', label: '' });
       render(list);
       edit();
@@ -217,21 +241,37 @@ export function editor(changed: (draft: Draft) => void) {
       const last = removed[list];
       const rows = draft[list];
       if (!last || rows.length >= LIMIT.rows) return;
-      if (rows.some((r) => r.id === last.row.id)) last.row.id = nextId(rows, prefix);
       rows.splice(last.index, 0, last.row);
       delete removed[list];
       render(list);
       edit();
       input(last.row.id + '.length').focus();
     };
-    el(list + '-paste').onclick = () =>
-      paste(list, draft[list], (rows) => {
-        draft[list].push(...rows);
-        if (rows.some((r) => r.label)) names[list] = true;
-        render(list);
-        edit();
-        input(rows[0].id + '.length').focus();
-      });
+    el(list + '-paste').onclick = () => {
+      const current = draft[list];
+      const first = current[0];
+      // A single unused starter row should not count against the import limits.
+      const existing =
+        list === 'parts' &&
+        current.length === 1 &&
+        first.length === '' &&
+        first.quantity === '1' &&
+        first.label === ''
+          ? []
+          : current;
+      paste(
+        list,
+        existing,
+        (rows) => {
+          draft[list] = existing.concat(rows);
+          if (rows.some((r) => r.label)) names[list] = true;
+          render(list);
+          edit();
+          input(rows[0].id + '.length').focus();
+        },
+        removed[list]?.row,
+      );
+    };
   }
   for (const field of fields)
     input(field).oninput = () => {
@@ -245,6 +285,7 @@ export function editor(changed: (draft: Draft) => void) {
   };
   return {
     load(data: Draft) {
+      touched.clear();
       draft = data;
       for (const f of fields) input(f).value = draft[f];
       select.value = draft.mode;
