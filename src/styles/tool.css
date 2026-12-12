@@ -7,6 +7,8 @@
   --border: #dcd9d2;
   --field: #f7f6f3;
   --accent: #eab044;
+  --trim-top: #ffd584;
+  --trim-side: #a76e13;
   --strong: #855500;
   --rest: #e5e3dd;
   --shadow: 0 2px 6px #292b3008;
@@ -24,6 +26,8 @@
   --border: #484a50;
   --field: #191b1e;
   --accent: #efb547;
+  --trim-top: #ffda92;
+  --trim-side: #b27920;
   --strong: #efb547;
   --rest: #50535a;
   --shadow: none;
@@ -200,12 +204,15 @@ dialog {
   min-width: 0;
 }
 #dimension {
+  background: transparent;
+  transition: none;
   width: 100%;
   padding: 8px 0 3px;
   border: 0;
   display: block;
 }
 #bar {
+  background: transparent;
   width: 100%;
   aspect-ratio: 3.9;
   height: auto;

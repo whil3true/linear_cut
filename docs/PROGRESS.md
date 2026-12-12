@@ -132,3 +132,8 @@ Next: create/initialize repository, review draft requirements, confirm cut conve
 
 - Предыдущая точка 41979bf. UX-004/005, UI-002, FORM-001. Добавлены clipboard.ts, sliders.ts, слот paste и описание, общие контуры и subgrid, обе группы строк, ограничение частоты в editor/app с сохранением при pagehide. Валидация и визуальные шкалы используют один черновик. Ручная вставка сохранена.
 - `npm run typecheck && npm test && npm run build` — без диагностик, 17/17 и dist. В `npm run test:browser -- interactions project layout smoke` 16/17, на 1920 px проверка старой ширины до кадра. Обновлены обе проверки полосок с теми же точными 50% и 75% через один requestAnimationFrame. Добавлены 390 px, валидация, фокус, буфер и проверки диапазонов. `npm run typecheck && npm run build && npm run test:browser -- fields layout` — 18/18. `npm run typecheck && npm run test:browser -- -g coalesce` — 1/1, на 500 строках один Worker при восстановлении, семь записей на шесть серий и уход. Следом исправить Canvas, затем справка и финальные замеры.
+
+## 12.12.2026 · Phase II-B · Схема материала
+
+- После 7567bd5 обновлены material.ts и tool.css. VIS-002/004. Подпись в разрыве линии, прозрачный контейнер без перехода. Проекция торцовок в верхнюю грань и окраска видимого торца при ненулевой правой торцовке. Отслеживание смены DPR.
+- `npm run typecheck && npm run build`, затем `npm run typecheck && npm run test:browser -- material` — без диагностик, 3/3. Измерены пиксели и прозрачные зоны на 1280 и 360 px при DPR 1/1,5/2, сериях из 20 переключений темы с обычной настройкой движения. Следом HELP-001/002/003 и завершение манифеста.
