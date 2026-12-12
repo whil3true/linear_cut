@@ -105,3 +105,10 @@ Next: create/initialize repository, review draft requirements, confirm cut conve
 - Added separate `Dev Pages preview` workflow: dev pushes or manual dev dispatch, typecheck/unit tests/build (including noindex and asset exclusion assertions), browser tests, then Pages artifact deployment. Missing raster placeholders allowed only for preview. Existing manual main release workflow and asset gate unchanged.
 - Both workflows share the Pages concurrency group and the same public Pages URL. Before production launch disable dev preview deployment to prevent overwriting the release. Preview is publicly accessible; noindex is not access control.
 - Repository Pages source must be GitHub Actions; github-pages environment must permit dev during preview. Connector cannot inspect/change these settings or dispatch workflows. Preview deployment not yet verified; owner merges this PR and checks Actions. No product code changes, indexing, ads or final release authorization.
+
+## 2026-12-12 — single-branch continuous delivery
+
+- Owner reported PR #9 merged, verified by connector. Owner chose permanent automatic Pages deployment from dev, as with Shpulometr, rather than a separate main release.
+- Removed redundant `.github/workflows/pages.yml` from dev; existing `.github/workflows/pages-preview.yml` remains the sole deployment workflow (unchanged test gates and noindex check). Main branch has no pages.yml at time of verification and was not changed.
+- Updated agent instructions, README, architecture and validation. Previous instructions about disabling dev preview at production release or promoting main are superseded. Before indexing, update mandatory asset and SEO checks in the same separately approved release PR; until then noindex and placeholder allowance remain.
+- No application code changes, SEO/indexing change, deployment settings changes or live validation performed. Next: owner merges this PR, verify Actions and test site.
