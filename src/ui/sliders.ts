@@ -10,7 +10,6 @@ export function workingRanges(standard: number, longest: number, kerf: number) {
     start: trim,
     end: trim,
     threshold: longest,
-    stock: standard,
   };
 }
 

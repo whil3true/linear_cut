@@ -120,3 +120,30 @@ test('500 rows: coalesce rapid text and slider edits, flush on leave, never rest
   expect(jobs).toBe(1);
   await expect(page.locator('#standard-range')).toHaveValue('3900.1');
 });
+
+test('500 rows: reveal the final error, navigate back, correct a total over the limit', async ({
+  tool: page,
+}) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  const data = structuredClone(samples.maximum);
+  data.parts[499].length = '1.11';
+  await page.addInitScript(
+    (draft) => localStorage.setItem('liner-cut:project', JSON.stringify({ version: 1, draft })),
+    data,
+  );
+  await page.goto('./');
+  const last = page.getByLabel('Длина детали 500', { exact: true });
+  await page.locator('#calculate').click();
+  await expect(last).toBeFocused();
+  await expect(last).toBeInViewport();
+  await last.fill('3499');
+  await page.getByLabel('Количество детали 500', { exact: true }).fill('21');
+  await page.locator('#calculate').click();
+  await expect(page.locator('#parts-error')).toContainText('10 000');
+  const first = page.getByLabel('Количество детали 1', { exact: true });
+  await expect(first).toBeFocused();
+  await expect(first).toBeInViewport();
+  await first.fill('19');
+  await expect(page.locator('#parts-error')).toBeHidden();
+  await noOverflow(page);
+});

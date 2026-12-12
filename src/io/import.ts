@@ -37,11 +37,11 @@ export function preview(
       cells.length > 3 ||
       (labelFirst && !line.includes('\t'))
     ) {
-      error('Проверьте порядок и число столбцов. Для меток используйте табуляцию.');
+      error('Проверьте порядок и число столбцов. Для названий используйте табуляцию.');
     } else if (lengthOf(length) === undefined)
       error('Длина от 0,1 до 1 000 000 мм, до одного знака после запятой.');
     else if (!quantityOf(quantity)) error('Количество от 1 до 10 000, целое.');
-    else if (!validLabel(label)) error('Метка до 64 знаков без управляющих символов.');
+    else if (!validLabel(label)) error('Название до 64 знаков без управляющих символов.');
     count += quantityOf(quantity) ?? 0;
     rows.push({
       id: allocate(),

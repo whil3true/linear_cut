@@ -383,3 +383,41 @@ test('separate audit sample: exhaustive checks with duplicate lengths, finite st
     feasible > 100 && found / feasible > 0.95 && sameP / feasible > 0.9 && full / feasible > 0.8,
   );
 });
+
+test('Phase II-B: tiny stock, tenths, per-cut loss and two trims on either side of exact fit', (t) => {
+  let checked = 0;
+  let feasible = 0;
+  for (const mode of ['economy', 'preserve'] as const)
+    for (const kerf of ['0', '0,1'])
+      for (const limit of ['0', '1', ''])
+        for (const standard of ['0.8', '0.9', '1.0', '1.1'])
+          for (const stock of [0.8, 0.9, 1, 1.1]) {
+            const p = input(
+              [
+                [0.2, 2],
+                [0.2, 1],
+              ],
+              { standard, limit, mode, kerf, start: '0.1', end: '0,1', threshold: '0.2' },
+              [[stock]],
+            );
+            const opt = exact(p);
+            const outcome = solve(p);
+            checked++;
+            if (!opt) {
+              assert.ok(outcome.status === 'impossible' || outcome.status === 'not-found');
+              continue;
+            }
+            feasible++;
+            assert.equal(outcome.status, 'found');
+            audit(outcome.plan);
+            assert.equal(outcome.plan.score.purchases, opt[0]);
+            for (const bar of outcome.plan.bars) {
+              bar.cuts.forEach((cut, i) => {
+                assert.equal(cut.from, 1 + i * (2 + p.kerf));
+                assert.equal(cut.to, cut.from + 2);
+              });
+            }
+          }
+  t.diagnostic(JSON.stringify({ checked, feasible }));
+  assert.equal(checked, 192);
+});

@@ -222,7 +222,7 @@ dialog {
 .fields {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  grid-template-rows: auto auto auto minmax(5px, auto);
+  grid-template-rows: auto auto auto minmax(20px, auto);
   column-gap: 12px;
 }
 .field {
@@ -351,8 +351,8 @@ summary::after {
 details[open] > summary::after {
   content: '−';
 }
-.advanced {
-  margin-top: 12px;
+.field .error {
+  margin-top: 1px;
 }
 .advanced summary {
   justify-content: start;
@@ -370,9 +370,14 @@ details[open] > summary::after {
   font-size: 13px;
   color: var(--muted);
 }
-.hint,
-.advanced .fields {
+.hint {
   margin: 10px 0;
+}
+.advanced .fields {
+  margin-top: 10px;
+}
+.advanced .with-help .hint {
+  margin-top: 0;
 }
 .note {
   font-size: 12px;
@@ -730,6 +735,15 @@ textarea {
   overflow-y: auto;
   padding-inline: 5px;
   margin-inline: -5px;
+}
+/* Let the browser skip offscreen controls while preserving native search,
+   keyboard focus and the measured height of already visited rows. */
+.long-list .part {
+  content-visibility: auto;
+  contain-intrinsic-block-size: auto 106px;
+}
+.long-list.names .part {
+  contain-intrinsic-block-size: auto 158px;
 }
 .skip:not(:focus) {
   position: absolute;

@@ -33,6 +33,7 @@ export function editor(changed: (draft: Draft) => void) {
   let errors = new Set<string>();
   let frame = 0;
   let redraw = false;
+  let heldStockMax = 0;
   type Sync = ReturnType<typeof slider>['sync'];
   const sizes = new Map<Exclude<(typeof fields)[number], 'limit'>, Sync>();
   const rowScales = { parts: new Map<string, Sync>(), stock: new Map<string, Sync>() };
@@ -87,13 +88,19 @@ export function editor(changed: (draft: Draft) => void) {
         toggleNames(list, true);
       }
       el('feedback').textContent = 'Проверьте выделенные поля.';
-      el(id === 'parts' || id === 'stock' ? id + '-add' : id).focus();
+      if (id === 'parts' || id === 'stock') {
+        const add = el<HTMLButtonElement>(id + '-add');
+        if (add.disabled) input(draft[id][0].id + '.quantity').focus();
+        else add.focus();
+      } else el(id).focus();
     }
     const length = lengthOf(draft.standard);
     const stockLengths = draft.stock
       .filter((s) => quantityOf(s.quantity))
       .map((s) => lengthOf(s.length) ?? 0);
     const stockScale = Math.max(length ?? 0, ...stockLengths);
+    // Keep the shared ruler steady while editing the longest stock item.
+    const stockRuler = Math.max(stockScale, heldStockMax);
     const reference = Math.max(quantityOf(draft.limit, true) === 0 ? 0 : (length ?? 0), ...stockLengths);
     const standard = length ?? 60000;
     const ranges = workingRanges(standard, stockScale || standard, lengthOf(draft.kerf, true) ?? 0);
@@ -105,9 +112,9 @@ export function editor(changed: (draft: Draft) => void) {
     for (const list of lists) {
       for (const row of draft[list]) {
         const n = lengthOf(row.length);
-        const scale = list === 'parts' ? reference : stockScale;
+        const scale = list === 'parts' ? reference : stockRuler;
         rowScales[list].get(row.id)!(
-          list === 'parts' ? reference || standard : ranges.stock,
+          list === 'parts' ? reference || standard : stockRuler || standard,
           row.length,
         );
         const meter = el(row.id + '-meter');
@@ -143,6 +150,10 @@ export function editor(changed: (draft: Draft) => void) {
   function edit() {
     el('feedback').textContent = '';
     changed(draft);
+    scheduleValidation();
+  }
+
+  function scheduleValidation() {
     if (!frame) frame = requestAnimationFrame(() => validate());
   }
 
@@ -156,6 +167,7 @@ export function editor(changed: (draft: Draft) => void) {
     const parts = list === 'parts';
     const noun = parts ? 'детали' : 'остатка';
     const container = el(list);
+    if (list === 'stock') heldStockMax = 0;
     rowScales[list].clear();
     const fragment = document.createDocumentFragment();
     const rows = draft[list];
@@ -216,6 +228,15 @@ export function editor(changed: (draft: Draft) => void) {
       meter.id = row.id + '-meter';
       meter.style.backgroundColor = colour(row.id);
       const scale = slider(length, length.ariaLabel!);
+      if (!parts) {
+        scale.range.onfocus = () => {
+          heldStockMax = lengthOf(scale.range.max) ?? 0;
+        };
+        scale.range.onblur = () => {
+          heldStockMax = 0;
+          scheduleValidation();
+        };
+      }
       rowScales[list].set(row.id, scale.sync);
       const bar = create('span', 'meter');
       bar.append(meter);

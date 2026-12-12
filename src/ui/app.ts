@@ -50,6 +50,7 @@ function finish() {
   worker = undefined;
   window.clearTimeout(timer);
   calculate.hidden = false;
+  if (document.activeElement === cancel) calculate.focus({ preventScroll: true });
   cancel.hidden = true;
   el('result').ariaBusy = 'false';
 }
@@ -78,7 +79,7 @@ function completed(outcome: Outcome, focus: boolean) {
         block: 'start',
         behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
       });
-    } else if (focus && document.activeElement === cancel) calculate.focus();
+    }
     return;
   }
   if (outcome.status === 'impossible') {
@@ -169,7 +170,7 @@ cancel.onclick = () => {
   calculate.focus();
 };
 el('example').onclick = () => {
-  if (dirty || incompatible) confirmReplacement(true, () => replace(true));
+  if (dirty || incompatible) confirmReplacement(true, () => replace(true), incompatible);
   else replace(true);
 };
 el('reset').onclick = () => confirmReplacement(false, () => replace(false));

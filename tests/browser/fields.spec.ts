@@ -199,3 +199,26 @@ for (const width of [360, 390, 768, 1280, 1920]) {
     }
   });
 }
+
+test('warehouse preview and both thumbs share the longest valid scale while adjusting it', async ({
+  tool: page,
+}) => {
+  await page.goto('./');
+  await page.locator('#warehouse summary').click();
+  await page.locator('#stock-add').click();
+  await page.getByLabel('Длина остатка 1', { exact: true }).fill('8000');
+  await page.locator('#stock-add').click();
+  await page.getByLabel('Длина остатка 2', { exact: true }).fill('4000');
+  const a = page.locator('[id="s1.length-range"]');
+  const b = page.locator('[id="s2.length-range"]');
+  await expect(b).toHaveAttribute('max', '8000');
+  await expect(page.locator('#s2-meter')).toHaveCSS('display', 'block');
+  expect(await page.locator('#s2-meter').evaluate((el) => el.style.width)).toBe('50%');
+  await a.press('ArrowLeft');
+  await expect(a).toHaveValue('7999.9');
+  await expect(a).toHaveAttribute('max', '8000');
+  await a.press('ArrowRight');
+  await expect(a).toHaveValue('8000');
+  await b.press('ArrowRight');
+  await expect(page.getByLabel('Длина остатка 2', { exact: true })).toHaveValue('4000,1');
+});

@@ -156,6 +156,11 @@ test('unknown project version remains untouched until explicit reset', async ({ 
   await expect(page.locator('#saved')).toContainText('Не удалось прочитать');
   await page.locator('#standard').fill('1234');
   expect(await page.evaluate(() => localStorage.getItem('liner-cut:project'))).toBe('{"version":9}');
+  await page.locator('#example').click();
+  await expect(page.locator('#confirm-description')).toContainText('останется в браузере');
+  await page.locator('#replace').click();
+  await expect(page.locator('#output')).toBeVisible();
+  expect(await page.evaluate(() => localStorage.getItem('liner-cut:project'))).toBe('{"version":9}');
   await reset(page);
   expect(await page.evaluate(() => localStorage.getItem('liner-cut:project'))).toBeNull();
 });
