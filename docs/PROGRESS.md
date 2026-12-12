@@ -42,3 +42,9 @@ Next: create/initialize repository, review draft requirements, confirm cut conve
 - Owner reported PR #5 merged; raster pipeline documentation verified in dev.
 - Owner approved MVP mathematical model, per-part kerf, trim convention, warehouse stock, threshold and two optimization modes. SOLVER_SPEC.md v1.0 records decisions and explicitly marks proposed engineering concretizations (tie-break, trim validation, initial field defaults and operation budgets).
 - Reviewed HTML prototype approved as design reference. No implementation, tests, production assets, naming study or deployment performed. Next: merge documentation PR, then owner starts scoped Codex Astra solver implementation; separate review before UI.
+
+## 2026-12-12 — autonomous MVP task approval
+
+- Owner approved trying Astra 6.3 Max (Standard speed) for the complete functional MVP in one task instead of stopping for a separate solver PR review. Internal mathematical gate remains mandatory before UI. Keep incremental commits, durable checkpoints and a PR targeting dev; do not auto-merge.
+- AGENTS.md, README.md, UX_ARCHITECTURE.md and VALIDATION_LAUNCH.md aligned with this decision. Historical entries above are retained; earlier solver-only launch restrictions superseded.
+- Scope: domain/parser/solver/verifier/tests, UI/worker/import/export/print/storage, placeholders and manifest, browser checks and CI/build preparation. Actual assets, final SEO naming, live deployment, indexing, analytics and ads remain out of scope. Independent audit and owner review after implementation. No production code or tests executed by this documentation change.
