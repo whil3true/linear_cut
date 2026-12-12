@@ -121,7 +121,9 @@ test('first error follows editor order, opens stock and names, no shift in rows 
           if (!node.getClientRects().length) return null;
           const box = node.getBoundingClientRect();
           // Keep document coordinates independent of focus scrolling and float32 roundoff.
-          return [box.x, +(box.y + scrollY).toFixed(3), box.height, box.width];
+          const top = +(box.top + scrollY).toFixed(3);
+          const bottom = +(box.bottom + scrollY).toFixed(3);
+          return [box.x, top, bottom, box.width];
         },
       ),
     );
@@ -138,6 +140,10 @@ test('first error follows editor order, opens stock and names, no shift in rows 
   }
   const initial = await positions();
   for (const field of [part, qty, length]) {
+    // After resizing, WebKit can fill an offscreen input without scrolling.
+    // Start the manual edit in view. Submission below must still reveal errors itself.
+    await field.click();
+    await expect(field).toBeInViewport();
     await field.fill('-1');
     await placement(page);
     expect(await positions()).toEqual(initial);
