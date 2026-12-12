@@ -70,3 +70,8 @@ Next: create/initialize repository, review draft requirements, confirm cut conve
 
 - Интерфейс сохранён в origin как 388d4b8. В ASSET_MANIFEST.md зафиксированы 7 требуемых PNG и инструкция для Work, без создания файлов. Список сверяется с src/ui/assets.ts и шаблонами.
 - `npx prettier --write tests/assets.test.ts && export ASTRO_TELEMETRY_DISABLED=1 && npm run typecheck && npm test && npm run build` — без диагностик, 15/15, сборка успешна. Релиз ожидает одобрения списка, растровых ресурсов и отдельной интеграции. Следом CI, защита статической сборки и проверка базовых путей.
+
+## 2026-12-12 — D. Статика, CI и переносимость
+
+- C сохранён в origin как 5516843. Базовый путь /linear_cut/ заменяется через BASE_PATH. Добавлены 404, проверка содержимого dist, статических ссылок, Worker и noindex, Playwright smoke. Существующих Actions в dev и main до начала работы не было. Новые CI-проверки работают с доступом на чтение. Отдельная публикация только через workflow_dispatch на main с явным подтверждением и проверкой наличия обязательных PNG. Публикация не запускалась.
+- `export ASTRO_TELEMETRY_DISABLED=1 CHROMIUM_PATH=/usr/bin/chromium`, `npm run typecheck && npm run build && npm run test:browser`, затем `npm ci && npm run typecheck && npm test && BASE_PATH=/ npm run build && BASE_PATH=/ npm run test:browser -- smoke.spec.ts && npm run build`. Чистая установка успешна, 15/15, оба пути отработали в Chromium, по 6 файлов в dist. Проверены пример, выбор сегмента, CSV, запрет устаревшего экспорта и обратная ссылка 404. Статус удалённого CI ещё не проверен. Далее расширенные сценарии и измерения.
