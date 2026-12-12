@@ -32,6 +32,8 @@ jobs:
       - run: npm test
       - run: npm run build
       - run: npx playwright install --with-deps --only-shell chromium
+      - name: Install PDF text extraction for print assertions
+        run: command -v pdftotext || (sudo apt-get update && sudo apt-get install -y poppler-utils)
       - run: npm run test:browser
       - name: Smoke test on a root host
         env:

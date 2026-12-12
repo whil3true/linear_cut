@@ -45,11 +45,13 @@ export function solve(p: Project, options: Options = {}): Outcome {
     if (now() >= deadline) throw timeout;
   };
   let best: Plan | null = null;
+  let purchaseCeiling = Infinity;
   function consider(map: Assignment[]) {
     const plan = verify(p, map);
     if (!plan) throw new Error('Invalid candidate from search');
     if (best && compare(plan.score, best.score, p.mode) >= 0) return false;
     best = plan;
+    purchaseCeiling = plan.score.purchases;
     return true;
   }
   try {
@@ -63,6 +65,14 @@ export function solve(p: Project, options: Options = {}): Outcome {
       if (!p.stock.length && (strategy.order === 'only' || strategy.order === 'new' || strategy.tight))
         continue;
       const candidate = pack(p, pieces, strategy, check);
+      if (candidate) consider(candidate);
+      check();
+    }
+    // A long warehouse bar may be needed for two medium parts. Buying first
+    // under a tighter cap reserves warehouse space without changing the order.
+    if (p.stock.length && purchaseCeiling > 1 && Number.isFinite(purchaseCeiling)) {
+      const limited = { ...p, limit: purchaseCeiling - 1 };
+      const candidate = pack(limited, pieces, { fit: 'best', order: 'new' }, check);
       if (candidate) consider(candidate);
       check();
     }

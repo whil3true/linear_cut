@@ -229,6 +229,20 @@ test('competing orders and bounded local relocation', () => {
   );
 });
 
+test('a standard first bar can reserve one long warehouse item for two medium parts', () => {
+  for (const limit of ['', '1']) {
+    const p = input(
+      [[41], [64], [75]],
+      { standard: '100', start: '4', end: '5', kerf: '0', threshold: '22', limit },
+      [[117], [25]],
+    );
+    const { score, bars } = plan(p);
+    assert.equal(score.purchases, 1);
+    assert.equal(score.stockLength, 1170);
+    assert.equal(bars.find((b) => b.stock)?.cuts.length, 2);
+  }
+});
+
 test('maximum units and lengths keep arithmetic exact', () => {
   const p = input([[1000000, 10000]], { standard: '1000000', kerf: '0' });
   const result = plan(p);
