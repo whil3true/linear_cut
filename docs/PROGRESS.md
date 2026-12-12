@@ -36,3 +36,9 @@ Next: create/initialize repository, review draft requirements, confirm cut conve
 - Owner reported PR #4 merged; HTML prototype approved as visual reference, PNG screenshots kept by owner outside repository.
 - Owner approved raster-only production graphics, placeholders during implementation, Work ZIP delivery, manual upload, and separate agent integration.
 - ASSET_PIPELINE.md and asset_inbox/README.md document process and staging. No actual graphics or manifest generated yet; dimensions determined during UI implementation. No production code or deployment changes. Next: approve solver model, then scoped Codex work.
+
+## 2026-12-12 — mathematical model approval
+
+- Owner reported PR #5 merged; raster pipeline documentation verified in dev.
+- Owner approved MVP mathematical model, per-part kerf, trim convention, warehouse stock, threshold and two optimization modes. SOLVER_SPEC.md v1.0 records decisions and explicitly marks proposed engineering concretizations (tie-break, trim validation, initial field defaults and operation budgets).
+- Reviewed HTML prototype approved as design reference. No implementation, tests, production assets, naming study or deployment performed. Next: merge documentation PR, then owner starts scoped Codex Astra solver implementation; separate review before UI.
