@@ -20,3 +20,6 @@
 ## Бенчмарк
 
 Зафиксировать одинаковые параметры и политику резов, пять ведомостей разной сложности; время ввода, число ручных исправлений, купленные хлысты, расход склада, отходы, остатки, результат печати. Если конкурент использует другую политику пропила, не сравнивать цифры без нормализации. Ссылки и даты, скриншоты по необходимости отдельно от текстовых файлов. Не выдавать синтетический benchmark за рыночное доказательство.
+
+## Production gate update — 2026-12-12
+Owner approved UX v2, HTML visual reference and MVP mathematical model. After documentation PR merge and explicit task start, Codex implements domain/parser/solver/verifier/tests only in first PR. UI and asset manifest follow separate solver review; raster assets are integrated later through ASSET_PIPELINE.md. Naming/SEO gate, actual validation and production publication remain pending.
