@@ -1,4 +1,4 @@
-# ART DIRECTION — v0.2-draft
+# ART DIRECTION — v0.3-draft
 Date: 2026-12-12. Scope: Liner Cut / MicroTools M02.
 
 ## Owner-approved requirements (2026-12-12)
@@ -19,11 +19,26 @@ Date: 2026-12-12. Scope: Liner Cut / MicroTools M02.
 - System theme default, manual toggle persisted locally; both themes readable, keyboard navigation, visible focus, contrast at least WCAG AA for normal text where applicable, no color-only status encoding. Prefer system font, tabular numerals, reduced-motion support. Print uses readable light palette independent of current theme.
 - Keep SEO explanations, FAQ and supporting content after the tool, not between task steps. Reserve future ad space outside primary work area; do not add advertising scripts at this stage.
 
-## Visual directions for owner selection (proposals)
-A — Nordic Technical: light cool gray canvas, white panels, navy/slate text, teal accent; dark companion graphite-blue surfaces with mint/teal accent. Quiet, clear, professional. Suggested default.
-B — Precision Workshop: neutral white/graphite, strong blue primary actions, restrained amber for warnings and cut/waste indicators. More technical feel.
-C — Modern Utility: warm-neutral surfaces, charcoal typography, muted green accent, soft low-contrast borders. Approachable to home users.
-All directions use identical task flow; colors are provisional, not approved tokens. Avoid skeuomorphic machinery, heavy shadows, neon or tiny dense controls. Final mockup/palette selection and accessibility verification are still pending.
+## Selected visual direction — Graphite & Amber (owner-approved)
+Owner selected Graphite & Amber after reviewing three revised directions on 2026-12-12. Neutral graphite and amber define Liner Cut's identity; green is not a primary brand accent. Green may still be used sparingly for semantic success where accessible. Professional industrial character, modern rather than retro machinery. Keep the approved light and dark themes, consistency, balanced spacing and beginner-friendly task flow.
+
+Starting palette from the selected concept (provisional implementation tokens, subject to contrast and mockup review):
+
+| Role | Light | Dark |
+|---|---|---|
+| Page background | #F3F2EF | #141517 |
+| Panel | #FFFFFF | #232529 |
+| Primary text | #292B30 | #F1EEE8 |
+| Primary accent | #EAB044 | #EFB547 |
+| Subtle border | #DCD9D2 | #3C3E43 |
+
+Use dark text on amber action backgrounds in both themes. Do not use light amber as small text on white; use an accessible darker variant for links/focus as needed. Subtle borders are decorative only unless they meet required control contrast. Distinguish cut sections, waste and usable remainder with labels/patterns as well as color. Test contrast and interactive states separately. Avoid excessive amber, gradients, heavy shadows, neon and ornamental machinery. The palette direction is approved; full desktop/mobile layout and final state-specific tokens are not yet approved.
+
+## MicroTools design principle — owner-approved
+Reuse technology, not appearance. Share tested infrastructure, project templates, deployment, accessibility and SEO conventions, pure computation, reusable UI behavior, storage and export where applicable. Keep theme tokens, typography, visual identity, layout and presentation customizable per product and its audience. Do not force identical palettes or design across unrelated sites. Extract common components only after demonstrated reuse; no speculative universal framework. Independent builds must remain portable.
+
+## Decision history
+Earlier Nordic Technical, Precision Workshop and Modern Utility were proposals, not approved designs. Revised alternatives Industrial Blue and Titanium Violet were considered; Graphite & Amber was selected instead.
 
 ## Naming / SEO gate
 Before indexed launch, evaluate Russian query intent and variants (линейный раскрой, калькулятор раскроя трубы, раскрой профиля онлайн, оптимизатор раскроя), search-result overlap, competitor names, spelling/pronunciation, brand collisions/trademark risk and available domains if relevant. Separate descriptive H1/title from brand; no keyword stuffing. A descriptive name is a candidate, not an automatic winner. Record evidence with dates and sources. Owner approves final name and canonical URL before indexing; keep zero-cost hosting strategy, no domain purchase without approval.
