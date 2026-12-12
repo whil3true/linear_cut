@@ -32,7 +32,7 @@ Starting palette from the selected concept (provisional implementation tokens, s
 | Primary accent | #EAB044 | #EFB547 |
 | Subtle border | #DCD9D2 | #3C3E43 |
 
-Use dark text on amber action backgrounds in both themes. Do not use light amber as small text on white; use an accessible darker variant for links/focus as needed. Subtle borders are decorative only unless they meet required control contrast. Distinguish cut sections, waste and usable remainder with labels/patterns as well as color. Test contrast and interactive states separately. Avoid excessive amber, gradients, heavy shadows, neon and ornamental machinery. The palette and UX v2 structural concept are approved; final rendered desktop/mobile mockups and state-specific tokens are still subject to review.
+Use dark text on amber action backgrounds in both themes. Do not use light amber as small text on white; use an accessible darker variant for links/focus as needed. Subtle borders are decorative only unless they meet required control contrast. Distinguish cut sections, waste and usable remainder with labels/patterns as well as color. Test contrast and interactive states separately. Avoid excessive amber, gradients, heavy shadows, neon and ornamental machinery. The palette and UX v2 structural concept are approved; the standalone HTML reference is approved; state-specific tokens and production implementation are subject to validation.
 
 ## MicroTools design principle — owner-approved
 Reuse technology, not appearance. Share tested infrastructure, project templates, deployment, accessibility and SEO conventions, pure computation, reusable UI behavior, storage and export where applicable. Keep theme tokens, typography, visual identity, layout and presentation customizable per product and its audience. Do not force identical palettes or design across unrelated sites. Extract common components only after demonstrated reuse; no speculative universal framework. Independent builds must remain portable.
@@ -54,7 +54,7 @@ Visual calculator-helper, not an engineering dashboard, spreadsheet, or a CAD ap
 - «Подробный расчёт» reveals full data, cut list and technical summaries. Print/PDF and CSV remain immediately discoverable and use the exact verified result, not a separate recomputation.
 - Use concise Russian labels, generous but efficient spacing, restrained motion, visually obvious controls and balanced alignment. No gratuitous graphics, oversized cards or repeated metrics. Keep advanced functions available without overwhelming first-use view.
 - Desktop: inputs left, result/map right; responsive proportions and no fixed screen-height assumption. Mobile: inputs followed by results, no page-level horizontal overflow, no mandatory hover. Test light/dark parity and long lists.
-- Concept reference example (illustrative but mathematically consistent under the draft per-piece kerf convention): 6000 mm stock, 3 mm kerf, zero trim, no warehouse stock, 2500×2, 1500×2, 1200×2. Two bars, each 2500 + 3 + 1500 + 3 + 1200 + 3 + 791 = 6000; 6 parts, 10400 mm finished parts, 18 mm kerf, 1582 mm residual, utilization 86.666…%. Whether residual is reusable depends on threshold. Solver convention is still separately pending approval.
+- Concept reference example (illustrative but mathematically consistent under the approved per-piece kerf convention): 6000 mm stock, 3 mm kerf, zero trim, no warehouse stock, 2500×2, 1500×2, 1200×2. Two bars, each 2500 + 3 + 1500 + 3 + 1200 + 3 + 791 = 6000; 6 parts, 10400 mm finished parts, 18 mm kerf, 1582 mm residual, utilization 86.666…%. Whether residual is reusable depends on threshold. Solver convention approved on 2026-12-12; see SOLVER_SPEC.md.
 
 ### Cross-project principle
 Prefer meaningful interactive visualization for MicroTools when it reduces reading, prevents errors or clarifies a result. Choose visual forms per domain; avoid both text-only interfaces where visual feedback helps and unnecessary decoration. Maintain performance, precise manual inputs, accessibility and correctness.
@@ -63,7 +63,7 @@ Prefer meaningful interactive visualization for MicroTools when it reduces readi
 - First-time user can find length and quantity, add/remove a detail, calculate, identify purchasing needs and read the map without mandatory instructions.
 - Changing a valid length updates the preview; quantities and labels remain editable; touching and keyboard-selecting a segment highlight matching parts; detailed summaries expand; old results are explicitly stale. No misleading visual state, no hover-only critical interaction.
 - Verify at 360/768/1280/1920 CSS px, both themes, reduced motion, narrow segments, long lists and valid/invalid data. Validate actual interaction and contrast, not merely static image similarity.
-- Approved structural concept; final high-fidelity mockups and implementation validation remain open. No binary mockups added to the repository.
+- Approved structural concept and HTML visual reference; implementation validation remains open. No binary mockups added to the repository.
 
 ## Decision history
 Earlier Nordic Technical, Precision Workshop and Modern Utility were proposals, not approved designs. Revised alternatives Industrial Blue and Titanium Violet were considered; Graphite & Amber was selected instead.
@@ -75,7 +75,10 @@ Before indexed launch, evaluate Russian query intent and variants (линейн�
 - At widths 360, 768, 1280 and 1920 CSS px, primary actions and result remain usable; no page-level horizontal scroll; tables and diagrams have explicit responsive treatment. Test actual target devices as available.
 - First-time test without explanation: user can enter stock, enter details, compute and identify the amount to buy and remaining material. Aim >=4/5 successful test participants if available; synthetic checks are not user research.
 - Theme parity, keyboard access, focus, numeric readability, print/CSV discoverability, error recovery and no paywalls.
-- No production code, analytics, ads, naming research or rendered prototype completed by this document. Solver last-cut convention remains a separate approval item; do not infer acceptance from these UI requirements.
+- No production code, analytics, ads or naming research completed by this document. Solver last-cut convention was separately approved on 2026-12-12.
 
 ## Raster graphics production workflow — owner-approved (2026-12-12)
 Use only raster image assets for UI graphics, icons, logos and illustrations. No SVG or vector graphics in production. Reserve named slots for future raster images, document actual pixel/CSS sizes and theme needs during implementation, then use Work for a ZIP of assets and owner-managed manual upload. Codex integrates in a separate reviewed PR. Dynamic proportional previews and cutting maps remain data-driven using HTML/CSS or raster Canvas. Full workflow: [ASSET_PIPELINE.md](ASSET_PIPELINE.md). Historical HTML prototype remains a design reference; any vector elements in it are not approved for production.
+
+## Approved visual reference
+Owner reviewed `prototypes/liner-cut-ux-v2.html` and approved it as the design and interaction reference. PNGs remain outside the repo. No production SVG, no reuse of prototype solver, no deployment of prototype. Actual accessibility and contrast checks remain pending.
