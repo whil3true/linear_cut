@@ -30,3 +30,9 @@ Next: create/initialize repository, review draft requirements, confirm cut conve
 - Owner approved UX v2: simple visual calculator-helper, less spreadsheet-like UI, interactive proportional previews and cutting map, progressive disclosure, purposeful visualization without decorative excess.
 - ART_DIRECTION.md v0.4 records structural UX, interaction and accessibility checks, a consistent numerical reference example, and the reusable portfolio principle.
 - No production code, rendered final mockups, contrast tests, deployment or spending performed. Solver cut/trim convention remains unapproved. Next: review cut model and complete visual review before scoped Codex work.
+
+## 2026-12-12 — prototype approval and raster pipeline
+
+- Owner reported PR #4 merged; HTML prototype approved as visual reference, PNG screenshots kept by owner outside repository.
+- Owner approved raster-only production graphics, placeholders during implementation, Work ZIP delivery, manual upload, and separate agent integration.
+- ASSET_PIPELINE.md and asset_inbox/README.md document process and staging. No actual graphics or manifest generated yet; dimensions determined during UI implementation. No production code or deployment changes. Next: approve solver model, then scoped Codex work.

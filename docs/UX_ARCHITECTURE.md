@@ -23,3 +23,6 @@ GitHub Pages как выбранная стартовая площадка, 0 �
 ## Приватность и аналитика
 
 Никакой отправки ведомостей, меток деталей и введённых размеров на сервер, в аналитику или логи. Не вставлять пользовательский HTML через innerHTML; экранировать CSV, включая формулы в метках; валидация размера импорта, ограничение памяти, обработка ошибок. Рекламные сторонние скрипты способны читать DOM; до их подключения отдельно оценить изоляцию и корректность заявления о локальной обработке. Метрика/Вебмастер после публикации, события start/result/export/error с фиксированными категориями без входных данных. Реклама после результата, не перекрывает управление, только после проверки применимости условий и модерации.
+
+## Raster assets
+Follow [ASSET_PIPELINE.md](ASSET_PIPELINE.md). Use named asset slots, accessible fallbacks and a central mapping; keep exact CSS and source dimensions in docs/ASSET_MANIFEST.md during UI implementation. Owner manually uploads approved raster files to asset_inbox/; integrate only on request in a separate PR. Exclude inbox and prototypes from build/deploy. No SVG or vector graphic dependencies in production; dynamic HTML/CSS bars and raster Canvas are permitted.
