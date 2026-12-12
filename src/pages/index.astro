@@ -1,0 +1,128 @@
+---
+import '../styles/tool.css';
+import '../styles/map.css';
+import Field from '../components/Field.astro';
+import Rows from '../components/Rows.astro';
+import Result from '../components/Result.astro';
+import Slot from '../components/Slot.astro';
+import {modes} from '../domain/project.ts';
+---
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="robots" content="noindex,nofollow" />
+  <link rel="icon" href="data:," data-slot="favicon" />
+  <title>Калькулятор линейного раскроя материала — Liner Cut</title>
+  <meta name="description" content="Рассчитайте раскрой трубы, профиля или рейки с учётом пропила, торцовки и складских остатков. Карта резов, печать и CSV в браузере." />
+  <script is:inline>
+    try { document.documentElement.dataset.theme = localStorage.getItem('liner-cut:theme') || '' } catch {}
+  </script>
+</head>
+<body>
+  <header>
+    <div class="header">
+      <Slot name="mark"/><span class="brand">Liner Cut</span>
+      <span class="sub">Калькулятор линейного раскроя</span>
+      <span id="sample" hidden>Пример</span>
+      <div class="theme" role="group" aria-label="Тема оформления">
+        <button id="light" aria-label="День, светлая тема" title="Светлая тема"><Slot name="day"/></button>
+        <button id="dark" aria-label="Ночь, тёмная тема" title="Тёмная тема"><Slot name="night"/></button>
+      </div>
+    </div>
+  </header>
+  <main>
+    <div class="intro">
+      <h1>Рассчитайте раскрой материала</h1>
+      <p>Введите размеры деталей и узнайте, сколько заготовок понадобится.</p>
+    </div>
+    <noscript>Для расчёта в этом браузере включите JavaScript.</noscript>
+    <div class="workspace">
+      <form class="stack" id="editor" autocomplete="off" novalidate>
+        <section class="panel">
+          <h2>Из чего будем резать?</h2>
+          <button type="button" id="dimension" aria-label="Изменить длину заготовки">
+            <canvas id="bar" aria-hidden="true"></canvas>
+          </button>
+          <div class="fields">
+            <Field id="standard" title="Длина заготовки" value="6000"/>
+            <Field id="kerf" title="Ширина пропила" value="3"/>
+          </div>
+          <details id="advanced" class="advanced">
+            <summary>Дополнительные параметры</summary>
+            <p class="hint">Пропил — ширина материала, которую снимает пила за один рез. Учитываем рез после каждой детали, включая последнюю.</p>
+            <div class="fields">
+              <Field id="start" title="Торцовка в начале" value="0"/>
+              <Field id="end" title="Торцовка в конце" value="0"/>
+            </div>
+            <p class="hint">Торцовка — сколько убрать с края каждой заготовки вместе с пропилом. Укажите 0 или не меньше ширины пропила.</p>
+            <div class="fields">
+              <Field id="threshold" title="Полезный остаток от" value="200"/>
+              <Field id="limit" title="Лимит покупки" value="" count/>
+            </div>
+            <p class="hint">Обрезки короче порога считаем отходами. Пустой лимит разрешает любую закупку, 0 оставляет только склад.</p>
+            <label for="mode">Режим расчёта</label>
+            <select id="mode">
+              {Object.entries(modes).map(([id,name])=><option value={id}>{name}</option>)}
+            </select>
+            <p class="hint" id="priority"></p>
+          </details>
+          <p class="note" id="settings"></p>
+        </section>
+        <section class="panel compact">
+          <details id="warehouse">
+            <summary>Есть остатки материала?<span id="available"></span></summary>
+            <p class="hint">Добавьте имеющиеся отрезки того же материала и сечения. Для них действуют те же торцовки.</p>
+            <Rows list="stock"/>
+          </details>
+        </section>
+        <section class="panel order">
+          <h2>Что нужно нарезать?</h2>
+          <p id="reference" class="hint"></p>
+          <Rows list="parts"/>
+        </section>
+        <p id="feedback" role="alert"></p>
+        <button class="primary" type="submit" id="calculate">Рассчитать раскрой <span aria-hidden="true">→</span></button>
+        <button type="button" id="cancel" hidden>Отменить расчёт</button>
+        <div class="project">
+          <button type="button" class="link" id="example">Загрузить пример</button>
+          <button type="button" class="link" id="reset">Очистить проект</button>
+          <p id="saved" class="note" role="status"></p>
+        </div>
+      </form>
+      <Result/>
+    </div>
+    <section id="paper" aria-label="Печатная карта"></section>
+    <details class="help">
+      <summary>Как пользоваться калькулятором</summary>
+      <p>В одном заказе используйте одно сечение, один материал и одну длину для покупки. Длина деталей задаётся поштучно в миллиметрах, с точностью до 0,1 мм. Допускаются точка и запятая. Плюс и минус меняют количество, «Метки» открывают поля названий. Цветные полосы показывают длину детали относительно общей шкалы.</p>
+      <p>Рез после последней детали обязателен. Для точной посадки при нулевом пропиле задайте 0. Торцовка уже включает торцевой рез. Положительные остатки от указанного порога пригодны для следующей работы. Использование — доля готовых деталей в полной длине взятых заготовок.</p>
+      <p>Пример для профиля 6 000 мм с пропилом 3 мм. Две детали по 2 000 мм займут 4 006 мм, останется 1 994 мм. Нажмите на деталь в карте или легенде, чтобы найти все экземпляры этой строки.</p>
+      <p>До 500 строк и 10 000 штук в каждом списке, длина до 1 000 000 мм. Перебираем несколько вариантов раскроя. Минимум покупки не гарантирован. Проверьте карту и фактические размеры перед работой. Калькулятор не учитывает косые резы, сращивание и прочность.</p>
+      <p>Данные хранятся в этом браузере на устройстве. После очистки локального проекта при следующем открытии появится пример. Для постоянной копии карты используйте CSV или печать.</p>
+    </details>
+  </main>
+  <dialog id="importer" aria-labelledby="import-title">
+    <h2 id="import-title">Вставить из Excel</h2>
+    <p class="hint">Скопируйте ячейки из таблицы. Столбцы разделяются табуляцией, две колонки без метки можно разделить пробелом.</p>
+    <label for="layout">Порядок столбцов</label>
+    <select id="layout">
+      <option value="last">Длина, количество, метка (по желанию)</option>
+      <option value="first">Метка, длина, количество</option>
+    </select>
+    <label class="check"><input type="checkbox" id="heading"/> Пропустить заголовок</label>
+    <label for="paste-text">Данные из буфера обмена</label>
+    <textarea id="paste-text" rows="4" placeholder="2500&#9;2&#9;Стойка" autofocus></textarea>
+    <p class="error" id="paste-error" role="alert"></p>
+    <div class="review"></div>
+    <div class="actions">
+      <button id="dismiss">Отмена</button>
+      <button id="apply" class="primary" disabled>Добавить строки</button>
+    </div>
+  </dialog>
+  <script>
+    import '../ui/app.ts';
+  </script>
+</body>
+</html>

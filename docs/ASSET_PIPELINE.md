@@ -17,4 +17,4 @@ PNG for transparent crisp UI icons, lossless WebP where suitable, optimized WebP
 The asset inbox is temporary staging; production assets are expected to be binary and may be committed after review. The previous binary-context failure hypothesis is unconfirmed; avoid indiscriminate binary reads, not all image files.
 
 ## Status
-No production assets or asset requirements list created yet. The manifest is populated during UI implementation, after the solver stage. Historical prototypes remain unchanged and outside production.
+The functional MVP has named slots and a text [manifest](ASSET_MANIFEST.md) awaiting review. No production assets have been created or integrated. Historical prototypes remain unchanged and outside production.

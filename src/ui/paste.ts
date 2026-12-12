@@ -1,0 +1,68 @@
+import { preview, type List } from '../io/import.ts';
+import { LIMIT, type Row } from '../domain/project.ts';
+import { addRow, table, el, input } from './dom.ts';
+
+export function importer() {
+  const dialog = el<HTMLDialogElement>('importer');
+  const raw = el<HTMLTextAreaElement>('paste-text');
+  const layout = el<HTMLSelectElement>('layout');
+  const apply = el<HTMLButtonElement>('apply');
+  const error = el('paste-error');
+  const review = dialog.querySelector('.review')!;
+  let frame = 0;
+  raw.onpaste = (event) => {
+    const text = event.clipboardData?.getData('text/plain');
+    if (text && raw.value.length - raw.selectionEnd + raw.selectionStart + text.length > LIMIT.paste) {
+      event.preventDefault();
+      cancelAnimationFrame(frame);
+      frame = 0;
+      error.textContent = 'Слишком много текста. Вставьте до 100 000 знаков.';
+      apply.disabled = true;
+      review.replaceChildren();
+    }
+  };
+  el('dismiss').onclick = () => dialog.close();
+  dialog.onclose = () => {
+    cancelAnimationFrame(frame);
+    frame = 0;
+    raw.value = '';
+    review.replaceChildren();
+  };
+  return (list: List, existing: Row<string>[], add: (rows: Row<string>[]) => void) => {
+    el('import-title').textContent = list === 'parts' ? 'Детали из Excel' : 'Остатки из Excel';
+    const read = () =>
+      preview(raw.value, list, existing, layout.value === 'first', input('heading').checked);
+    const refresh = () => {
+      const { rows, errors } = read();
+      apply.disabled = !!errors.length;
+      error.textContent = raw.value ? errors.slice(0, 3).join(' ') : '';
+      review.replaceChildren();
+      if (rows.length) {
+        const t = table(['Длина, мм', 'Количество', 'Метка']);
+        for (const row of rows) addRow(t, [row.length, row.quantity, row.label]);
+        review.append(t);
+      }
+      apply.textContent = rows.length ? 'Добавить строки (' + rows.length + ')' : 'Добавить строки';
+    };
+    // Some browsers fire hundreds of input events for one multiline paste.
+    // Invalidate confirmation immediately and rebuild at most once per frame.
+    dialog.oninput = () => {
+      if (frame) return;
+      apply.disabled = true;
+      frame = requestAnimationFrame(() => {
+        frame = 0;
+        if (dialog.open) refresh();
+      });
+    };
+    apply.onclick = () => {
+      const { rows, errors } = read();
+      if (errors.length) return;
+      dialog.close();
+      add(rows);
+    };
+    layout.value = 'last';
+    input('heading').checked = false;
+    refresh();
+    dialog.showModal();
+  };
+}

@@ -1,0 +1,47 @@
+---
+import Slot from './Slot.astro';
+---
+<section class="panel result" id="result" aria-labelledby="status" tabindex="-1">
+  <div class="status">
+    <span class="ok" id="ok" hidden><Slot name="verified"/></span>
+    <h2 id="status" aria-live="polite" aria-atomic="true">Введите размеры деталей</h2>
+  </div>
+  <p id="message"></p>
+  <div id="output" hidden>
+    <div class="metrics">
+      <div class="metric">
+        <Slot name="purchase"/>
+        <strong id="buy"></strong><span>Нужно купить<br/><span id="standard-length"></span></span>
+      </div>
+      <div class="metric">
+        <div class="ring"><strong id="usage"></strong></div><span>Использовано</span>
+      </div>
+      <div class="metric">
+        <Slot name="remainder"/>
+        <strong id="left"></strong><span>Общий остаток</span>
+      </div>
+    </div>
+    <p id="consumed" class="consumed"></p>
+    <div class="map-title">
+      <h2>Как нарезать материал</h2><small>Нажмите на деталь</small>
+    </div>
+    <p id="selection" role="status"></p>
+    <div id="map"></div>
+    <div class="pages" hidden>
+      <button id="prev">Назад</button>
+      <span id="page" role="status"></span>
+      <button id="next">Далее</button>
+    </div>
+    <div id="legend" class="legend"></div>
+    <details class="detail" id="details">
+      <summary>Подробный расчёт</summary>
+      <div id="stats"></div>
+      <div id="list"></div>
+    </details>
+    <div class="actions">
+      <button id="print">Распечатать / PDF</button>
+      <button id="csv">Экспорт CSV</button>
+    </div>
+    <p class="note" id="assumptions"></p>
+  </div>
+</section>

@@ -1,6 +1,6 @@
 # Validation & launch — v0.1-draft
 
-## Очередь
+## Исходная очередь
 
 0. Владелец проверяет требования и согласовывает визуальный прототип.
 1. Codex создаёт доменную модель и тесты, затем solver и независимый verify. Внутренний шлюз: математические тесты должны пройти перед UI.
@@ -22,6 +22,29 @@
 Зафиксировать одинаковые параметры и политику резов, пять ведомостей разной сложности; время ввода, число ручных исправлений, купленные хлысты, расход склада, отходы, остатки, результат печати. Если конкурент использует другую политику пропила, не сравнивать цифры без нормализации. Ссылки и даты, скриншоты по необходимости отдельно от текстовых файлов. Не выдавать синтетический benchmark за рыночное доказательство.
 
 ## Production gate update — 2026-12-12
-Owner approved UX v2, HTML visual reference and MVP mathematical model. After documentation PR merge and explicit task start, Codex implements the entire functional MVP in one autonomous task. Domain/parser/solver/verifier/tests are the first internal gate, then UI and asset manifest without separate owner review. Raster assets are generated and integrated later through ASSET_PIPELINE.md. Naming/SEO gate, actual validation and production publication remain pending.
+Owner approved UX v2, HTML visual reference and MVP mathematical model. After documentation PR merge and explicit task start, Codex implements the entire functional MVP in one autonomous task. Domain/parser/solver/verifier/tests are the first internal gate, then UI and asset manifest without separate owner review. Raster assets are generated and integrated later through ASSET_PIPELINE.md. Naming, independent user validation and production publication remain pending.
 
 Autonomous MVP gate (owner-approved 2026-12-12): steps 1–3 and CI/build preparation from step 4 may be completed in one task. No live deployment, production indexing, final naming, analytics or ads. Prepare release workflow with explicit manual gate, not automatic publication. Independent audit and owner review remain required before release.
+
+## Фактическое состояние MVP на 12.12.2026
+
+| Проверка | Результат |
+|---|---|
+| Чистая установка и сборка | npm ci по lockfile, typecheck TypeScript и Astro без диагностик, статические /linear_cut/ и /, smoke для обоих путей |
+| Домен и ввод | 17 тестов Node, включая контрольные случаи, тайм-аут, два режима, 900 генерируемых наборов, повреждённые назначения и импорт |
+| Точный контроль | Перебор на 540 малых наборах из 900. Из 437 выполнимых у 437 совпала закупка, у 418 вся оценка. Подробности и различие серий в [BENCHMARK.md](BENCHMARK.md) |
+| Chromium 156.0.8078.79 | 20 сценариев Playwright без зафиксированных ошибок страницы, консоли, HTTP и обращений приложения за пределы базового пути |
+| Firefox 162.0 | Выборочные 6 сценариев на Playwright, включая запуск Worker, отмену, ввод с клавиатуры, ошибки, сохранение, CSV, 404 |
+| Адаптивность | 360/768/1280/1920 CSS px в двух темах, эмуляция тач-ввода на первых двух ширинах, проверка отсутствия горизонтальной прокрутки, reduced motion и переход к результату |
+| Доступность | axe в Chromium без выявленных нарушений на восьми сочетаниях ширины и темы при открытых настройках и деталях. Вручную просмотрены снимки интерфейса. Автопроверки не подтверждают полное соответствие WCAG |
+| Импорт и вывод | Реальный Ctrl+V в браузере, ошибка и корректировка до подтверждения, обе стратегии, метки, CSV, текст PDF A4 через pdftotext, отсутствие устаревшей карты при повторной печати |
+| Ресурсы | Имена и размеры проверены по [манифесту](ASSET_MANIFEST.md). В dist только две HTML-страницы, JS, Worker и CSS. Проверены отсутствие векторов, шрифтовых иконок, прототипа и inbox, корректность локальных ссылок и запрет индексации |
+
+Команды приведены в [README](../README.md) и [журнале](PROGRESS.md). Браузерные данные синтетические. Реальные рабочие ведомости и участники исследования не предоставлялись. macOS/iOS Safari, физические устройства, программы экранного доступа и бумажная печать на принтере не проверялись. На больших наборах время подготовки PDF и объём памяти браузера зависят от устройства.
+
+## До выпуска
+
+1. Независимая проверка математики и интерфейса, реальные ведомости и тесты с 5–10 участниками. Проверить на слабом устройстве, телефоне, с программой экранного доступа и на бумаге.
+2. Утвердить [комплект растровых ресурсов](ASSET_MANIFEST.md), подготовить его в Work, принять через asset_inbox и интегрировать отдельным PR. Повторить проверки контраста и путей.
+3. Провести исследование названия и поиска, согласовать адрес и индексацию. Пересмотреть noindex, canonical, sitemap и соответствующие проверки dist.
+4. После одобрения владельца проверить настройки Pages и ограничения GitHub Environment. `ci.yml` имеет только доступ на чтение. В `pages.yml` предусмотрен только workflow_dispatch из main с явным подтверждением, обязательными файлами, проверками и выдачей прав публикации отдельному заданию. Публикация не запускалась, URL и live-настройки не проверены. Изменения настроек репозитория не производились.

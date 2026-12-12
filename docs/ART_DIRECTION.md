@@ -63,7 +63,7 @@ Prefer meaningful interactive visualization for MicroTools when it reduces readi
 - First-time user can find length and quantity, add/remove a detail, calculate, identify purchasing needs and read the map without mandatory instructions.
 - Changing a valid length updates the preview; quantities and labels remain editable; touching and keyboard-selecting a segment highlight matching parts; detailed summaries expand; old results are explicitly stale. No misleading visual state, no hover-only critical interaction.
 - Verify at 360/768/1280/1920 CSS px, both themes, reduced motion, narrow segments, long lists and valid/invalid data. Validate actual interaction and contrast, not merely static image similarity.
-- Approved structural concept and HTML visual reference; implementation validation remains open. No binary mockups added to the repository.
+- The MVP follows the approved reference. Device and user validation remain open. No binary mockups added to the repository.
 
 ## Decision history
 Earlier Nordic Technical, Precision Workshop and Modern Utility were proposals, not approved designs. Revised alternatives Industrial Blue and Titanium Violet were considered; Graphite & Amber was selected instead.
@@ -81,4 +81,4 @@ Before indexed launch, evaluate Russian query intent and variants (линейн�
 Use only raster image assets for UI graphics, icons, logos and illustrations. No SVG or vector graphics in production. Reserve named slots for future raster images, document actual pixel/CSS sizes and theme needs during implementation, then use Work for a ZIP of assets and owner-managed manual upload. Codex integrates in a separate reviewed PR. Dynamic proportional previews and cutting maps remain data-driven using HTML/CSS or raster Canvas. Full workflow: [ASSET_PIPELINE.md](ASSET_PIPELINE.md). Historical HTML prototype remains a design reference; any vector elements in it are not approved for production.
 
 ## Approved visual reference
-Owner reviewed `prototypes/liner-cut-ux-v2.html` and approved it as the design and interaction reference. PNGs remain outside the repo. No production SVG, no reuse of prototype solver, no deployment of prototype. Actual accessibility and contrast checks remain pending.
+Owner reviewed `prototypes/liner-cut-ux-v2.html` and approved it as the design and interaction reference. PNGs remain outside the repo. No production SVG, no reuse of prototype solver, no deployment of prototype. Chromium checks for both themes at 360, 768, 1280 and 1920 CSS px include axe, keyboard interaction, emulated touch and horizontal overflow. Control borders and secondary text were adjusted for contrast. The stock dimension is drawn dynamically on Canvas. The [raster manifest](ASSET_MANIFEST.md) defines text fallbacks pending integration. Physical-device checks, assistive technology testing and owner review remain open.

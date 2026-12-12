@@ -1,0 +1,7 @@
+---
+import { slots } from '../ui/assets.ts';
+interface Props { name:keyof typeof slots }
+const {name}=Astro.props;
+const {width,height,text}=slots[name];
+---
+<span class="slot" data-slot={name} aria-hidden="true" style={`--w:${width}px;--h:${height}px`}>{text}</span>

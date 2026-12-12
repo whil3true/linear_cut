@@ -48,3 +48,53 @@ Next: create/initialize repository, review draft requirements, confirm cut conve
 - Owner approved trying Astra 6.3 Max (Standard speed) for the complete functional MVP in one task instead of stopping for a separate solver PR review. Internal mathematical gate remains mandatory before UI. Keep incremental commits, durable checkpoints and a PR targeting dev; do not auto-merge.
 - AGENTS.md, README.md, UX_ARCHITECTURE.md and VALIDATION_LAUNCH.md aligned with this decision. Historical entries above are retained; earlier solver-only launch restrictions superseded.
 - Scope: domain/parser/solver/verifier/tests, UI/worker/import/export/print/storage, placeholders and manifest, browser checks and CI/build preparation. Actual assets, final SEO naming, live deployment, indexing, analytics and ads remain out of scope. Independent audit and owner review after implementation. No production code or tests executed by this documentation change.
+
+## 2026-12-12 — A. Математическое ядро
+
+- Прочитаны README, AGENTS, все docs, прототип с пояснениями и правила приёмки графики. Выполнены `git status -sb`, `git remote -v`, `git ls-remote origin refs/heads/dev`, `git fetch origin dev`, `git fetch origin main`, `git ls-tree -r --name-only origin/dev`, `git ls-tree -r --name-only FETCH_HEAD .github`. Исходная dev e394c98, Actions в обеих ветках отсутствуют. Создана `git switch --no-track -c feature/liner-cut-mvp origin/dev`. Через `git var GIT_AUTHOR_IDENT`, историю и GitHub проверен владелец, локально выбран его подтверждённый noreply из 24117ce.
+- Node 24.22.3, npm 11.19.1. Выполнены `npm install --save-dev --save-exact typescript@5.9.3 @types/node@24.19.5 prettier@3.10.2`, `npx prettier --write src tests && npm run typecheck && npm test`. 11/11, включая все примеры v1, предельные размеры, отмену, тайм-аут, два режима и 600 воспроизводимых наборов.
+- На 240 малых синтетических задачах независимый точный перебор нашёл 217 выполнимых. Эвристики нашли все 217, равное минимуму P в 216, все критерии совпали в 206. Глобальный оптимум не гарантирован. Математический шлюз пройден. Следом UI, Worker и обмен данными.
+
+## 2026-12-12 — B1. Интерфейсы ввода и вывода
+
+- A сохранён в origin как c410bf5. После шлюза подключены Astro, проверка шаблонов, Playwright и axe (только разработка). Выполнены `npm install -D -E astro@7.5.1 @astrojs/check@0.9.12 @playwright/test@1.66.0 @axe-core/playwright@4.14.1`, `npx prettier --write src/io tests/io.test.ts src/solver/worker.ts && npm run typecheck && npm test`. 14/14.
+- Реализованы вход Worker, TSV с проверкой и предпросмотром, безопасный CSV из карты, версионный черновик с отказоустойчивым LocalStorage. Ограничение вставки 100 000 знаков до разбора и 500 строк с учётом уже введённых данных. Браузер ещё не проверялся. Далее подключить к странице и печати.
+
+## 2026-12-12 — B2. Рабочая страница Astro
+
+- B1 сохранён в origin как 3e41475. Две темы, форма с метками, складом и отменой удаления, предпросмотр вставки, вычисления и отмена Worker, автосохранение, очистка с подтверждением, пример. Карта, выбор деталей, подробности, печать и CSV получают проверенный Plan. Для длинных списков карта разбита по 24 схемы на экран. Последовательные одинаковые хлысты объединены с номерами, печать охватывает все страницы.
+- `npm run preview -- --host 127.0.0.1 --port 4321` и `node work/smoke.mjs` (временный сценарий Playwright, системный Chromium) открыли /linear_cut/ и пример с Worker на 360/390/768/1440 px. После первого прогона исправлены автоматический запрос /favicon.ico, роль заголовка и названия кнопок темы. Повторный axe на 1440 px без нарушений. Проверены снимки 1440 и 390 px, в Git их нет. Автоматическая матрица и проверка печати ещё впереди.
+- `export ASTRO_TELEMETRY_DISABLED=1 && npm run typecheck && npm test && npm run build` — без диагностик, 14/14, статическая сборка успешно. Следом описать реальные места под растровые ресурсы, подготовить CI и расширить браузерные проверки.
+
+## 2026-12-12 — C. Графический pipeline
+
+- Интерфейс сохранён в origin как 388d4b8. В ASSET_MANIFEST.md зафиксированы 7 требуемых PNG и инструкция для Work, без создания файлов. Список сверяется с src/ui/assets.ts и шаблонами.
+- `npx prettier --write tests/assets.test.ts && export ASTRO_TELEMETRY_DISABLED=1 && npm run typecheck && npm test && npm run build` — без диагностик, 15/15, сборка успешна. Релиз ожидает одобрения списка, растровых ресурсов и отдельной интеграции. Следом CI, защита статической сборки и проверка базовых путей.
+
+## 2026-12-12 — D. Статика, CI и переносимость
+
+- C сохранён в origin как 5516843. Базовый путь /linear_cut/ заменяется через BASE_PATH. Добавлены 404, проверка содержимого dist, статических ссылок, Worker и noindex, Playwright smoke. Существующих Actions в dev и main до начала работы не было. Новые CI-проверки работают с доступом на чтение. Отдельная публикация только через workflow_dispatch на main с явным подтверждением и проверкой наличия обязательных PNG. Публикация не запускалась.
+- `export ASTRO_TELEMETRY_DISABLED=1 CHROMIUM_PATH=/usr/bin/chromium`, `npm run typecheck && npm run build && npm run test:browser`, затем `npm ci && npm run typecheck && npm test && BASE_PATH=/ npm run build && BASE_PATH=/ npm run test:browser -- smoke.spec.ts && npm run build`. Чистая установка успешна, 15/15, оба пути отработали в Chromium, по 6 файлов в dist. Проверены пример, выбор сегмента, CSV, запрет устаревшего экспорта и обратная ссылка 404. Статус удалённого CI ещё не проверен. Далее расширенные сценарии и измерения.
+
+## 2026-12-12 — E1. Математическая регрессия и реальный браузер
+
+- D сохранён в origin как 354a13d. `gh run view 48977968951 --repo whil3true/linear_cut --json conclusion,headSha,jobs` подтвердил успешный CI первого smoke. На первом расширенном прогоне 14/15. Печатный контейнер оказался в скрытом при печати родителе, PDF получался пустым. Перемещён в main. `npm run test:browser -- -g 'clipboard TSV'` и проверка `pdftotext -layout work/stock.pdf -` подтвердили данные карты в PDF. Регрессионный тест также проверяет, что после изменения данных старая карта не печатается.
+- В найденном перебором случае 75/64/41 мм со складом 117/25 и стандартом 100 при торцовках 4/5 и k=0 требовалась одна покупка вместо двух. Добавлена одна детерминированная попытка с лимитом P−1, исходная модель сохранена. Из 217 выполнимых мелких задач теперь совпадает P у 217, полное ранжирование у 206. Есть ограничения вторичных критериев.
+- `export ASTRO_TELEMETRY_DISABLED=1 CHROMIUM_PATH=/usr/bin/chromium`, `npm test && npm run typecheck && npm run build && npm run test:browser` — 16/16, 0 диагностик, проверка dist, 15/15 Playwright. Восемь сочетаний размеров и тем с axe, клавиатура и тач-эмуляция, отказ хранилища и восстановление, отмена и повторная отправка, печать, CSV, буфер обмена, неразрешимые и неполные поиски. Следом объёмные прогоны, benchmark и итоговая документация.
+
+## 2026-12-12 — E2. Пять синтетических ведомостей
+
+- E1 сохранён в origin как bfbdad4, успешный CI 48978401061. `npm run benchmark` измерил оба режима на пяти наборах до 10 000 деталей. Подробные условия, исходные данные, таблицы времени и оценок опубликованы в [BENCHMARK.md](BENCHMARK.md).
+- `export CHROMIUM_PATH=/usr/bin/chromium ASTRO_TELEMETRY_DISABLED=1`, `npm run test:browser -- volume.spec.ts --workers=1` — 5/5, но автоввод 500 строк занял 16 311 мс. Временные `node work/profile.mjs`, `node work/profile2.mjs` показали повторные события. Введены линейное выделение ID, обновление предпросмотра раз за кадр и компактная прокрутка больших списков. После `npm run build` повтор той же команды — 5/5, автоввод 1 623 мс, до карты 198 мс, CSV 10 000 резов, 84 страницы PDF. `node work/profile3.mjs` с Ctrl+V отдельно проверил 500 строк. Воспроизводимые сценарии находятся в tests/browser, временный профилировщик и бинарные результаты в Git не входят.
+- `npm run typecheck && npm test` — 0 диагностик, 16/16. Замеры синтетические, физические устройства и пользователи не проверялись. Следом итоговый аудит, документация и PR.
+
+## 2026-12-12 — E3. Финальная проверка ограничений и доступности
+
+- E2 сохранён в origin как 9533049. CI 48978773510 успешен. Добавлена отдельная серия точной проверки после настройки алгоритма. Из 300 малых примеров 220 выполнимы, 220 совпадений по P, 212 по полной оценке. Усилены регрессионные проверки исходной серии, проверен реальный URL Worker. Вставка более 100 000 знаков отклоняется до заполнения поля. Добавлена краткая сводка стандартных настроек и улучшены подписи узких сегментов.
+- `export CHROMIUM_PATH=/usr/bin/chromium ASTRO_TELEMETRY_DISABLED=1`, `npm test && npm run typecheck && npm run build && npm run test:browser` — 17/17, 0 диагностик, проверка 6 файлов, 20/20 Chromium за 37,7 с. `PLAYWRIGHT_BROWSERS_PATH="$PWD/work/browsers" npx playwright install firefox` и `PLAYWRIGHT_BROWSERS_PATH="$PWD/work/browsers" npm run test:browser -- --browser=firefox --workers=1 -g "production path|keyboard inputs|proved impossibility|cancel and edit|denied storage|unknown project"` без CHROMIUM_PATH — 6/6 на Firefox 162.0. Далее сверить пути, завершить README и отправить PR.
+
+## 2026-12-12 — Передача на ревью
+
+- Код и тесты сохранены в origin как b11a9a9. Удалённый [Check MVP](https://github.com/whil3true/linear_cut/actions/runs/48979143501) успешен по данным `gh run list --repo whil3true/linear_cut --limit 2 --json workflowName,status,conclusion,headSha,databaseId`. Повторён выборочный Firefox на последней сборке, 6/6. С ASTRO_TELEMETRY_DISABLED=1 повторены `BASE_PATH=/ npm run build && BASE_PATH=/ CHROMIUM_PATH=/usr/bin/chromium npm run test:browser -- smoke.spec.ts && npm run build` — оба base проверены, smoke 1/1.
+- Обновлены README и документация продукта, реализации и допуска к выпуску. `git diff --check`, `git diff --check origin/dev...HEAD`, проверка внутренних ссылок через Python pathlib и `git ls-remote origin refs/heads/dev refs/heads/feature/liner-cut-mvp` прошли. Прототип и inbox не изменялись. На контрольных точках выполнялись `git diff --cached --check`, сверка `git var GIT_AUTHOR_IDENT` с историей и `git push origin feature/liner-cut-mvp`.
+- Точка продолжения — ревью PR feature/liner-cut-mvp → dev, независимый аудит и пользовательские тесты. Открыты ограничения эвристик, физические устройства, приёмка графики и SEO. Слияние, публикация, индексация, аналитика и реклама не выполнялись.
