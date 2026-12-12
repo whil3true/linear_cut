@@ -10,12 +10,16 @@ export function preview(
   existing: Row<string>[],
   labelFirst = false,
   skipHeader = false,
+  reserved?: Row<string>,
 ): Preview {
   const rows: Row<string>[] = [];
   const errors: string[] = [];
   if (text.length > LIMIT.paste)
     return { rows, errors: ['Слишком много текста. Вставьте до 100 000 знаков.'] };
-  const allocate = idSequence(existing, list === 'parts' ? 'p' : 's');
+  const allocate = idSequence(
+    reserved ? [...existing, reserved] : existing,
+    list === 'parts' ? 'p' : 's',
+  );
   const lines = text.split(/\r\n?|\n/);
   let count = existing.reduce((n, r) => n + (quantityOf(r.quantity) ?? 0), 0);
   for (const [index, line] of lines.entries()) {
@@ -33,11 +37,11 @@ export function preview(
       cells.length > 3 ||
       (labelFirst && !line.includes('\t'))
     ) {
-      error('Проверьте порядок и число столбцов. Для меток используйте табуляцию.');
+      error('Проверьте порядок и число столбцов. Для названий используйте табуляцию.');
     } else if (lengthOf(length) === undefined)
       error('Длина от 0,1 до 1 000 000 мм, до одного знака после запятой.');
     else if (!quantityOf(quantity)) error('Количество от 1 до 10 000, целое.');
-    else if (!validLabel(label)) error('Метка до 64 знаков без управляющих символов.');
+    else if (!validLabel(label)) error('Название до 64 знаков без управляющих символов.');
     count += quantityOf(quantity) ?? 0;
     rows.push({
       id: allocate(),

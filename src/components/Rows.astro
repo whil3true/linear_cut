@@ -3,10 +3,10 @@ interface Props {list:'parts'|'stock'}
 const {list}=Astro.props;
 const parts=list==='parts';
 ---
-<div class="column-labels">
-  <span>Длина</span><span>Количество</span>
-  <button type="button" class="link" id={list+'-names'} aria-pressed="false">Метки</button>
-</div>
+<label class="check names-switch">
+  <input type="checkbox" id={list+'-names'} aria-controls={list}/>
+  Указать названия {parts?'деталей':'остатков'}
+</label>
 <a class="skip link" id={list+'-skip'} href={'#'+list+'-paste'} hidden>Пропустить список</a>
 <div class="rows" id={list}></div>
 <small class="error" id={list+'-error'} role="alert"></small>

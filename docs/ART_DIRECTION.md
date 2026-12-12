@@ -82,3 +82,12 @@ Use only raster image assets for UI graphics, icons, logos and illustrations. No
 
 ## Approved visual reference
 Owner reviewed `prototypes/liner-cut-ux-v2.html` and approved it as the design and interaction reference. PNGs remain outside the repo. No production SVG, no reuse of prototype solver, no deployment of prototype. Chromium checks for both themes at 360, 768, 1280 and 1920 CSS px include axe, keyboard interaction, emulated touch and horizontal overflow. Control borders and secondary text were adjusted for contrast. The stock dimension is drawn dynamically on Canvas. The [raster manifest](ASSET_MANIFEST.md) defines text fallbacks pending integration. Physical-device checks, assistive technology testing and owner review remain open.
+
+## Phase II-B · уточнение UX v2 после тестирования владельцем
+
+Прототип остаётся историческим визуальным ориентиром. Первое открытие теперь показывает пустой проект. «Необходимые детали» с нумерацией и переключатели названий заменяют прежний вопрос и «Метки». Основные панели, палитра Graphite & Amber, иерархия карты и оба режима темы сохранены.
+
+- Заголовки, поля, шкалы и сообщения соседних параметров делят строки сетки. Собственная граница и внутренняя подсветка заменяют внешний контур полей. Кнопки сохраняют самостоятельный видимый фокус. Для вставки и помощи зарезервированы слоты 18×18 CSS px внутри более крупных целей.
+- Размерные ползунки компактны. В списках ручка совмещена с цветной полоской. Новая позиция строки не меняет цвет. Номер и название помогают различать строки при повторе палитры.
+- Фон Canvas и кнопки прозрачен. Для текста оставлен разрыв в размерной линии. Верх торцовки светлее лицевой стороны, видимый правый торец темнее. Ширина срезов пропорциональна физическим длинам даже ниже пикселя. Изменение длины не растягивает брусок на экране. Предварительная раскладка и закрепление превью отклонены владельцем.
+- Постоянные кнопки помощи открывают короткие наглядные примеры. Руководство заменяет текстовый блок внизу страницы. Подтверждения и обучение используют нативные диалоги с общими токенами. Изображения для схем не требуются. Манифест расширен с семи до девяти PNG.

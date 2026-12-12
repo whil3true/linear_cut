@@ -3,12 +3,14 @@ import { execFileSync } from 'node:child_process';
 import { readFile } from 'node:fs/promises';
 
 test('keyboard inputs, undo, validation, reset, theme and local recovery', async ({ tool: page }) => {
-  await opened(page);
+  await page.goto('./');
   await page.keyboard.press('Tab');
   await expect(page.locator('#light')).toBeFocused();
   await page.keyboard.press('Tab');
   await page.keyboard.press('Enter');
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  await page.locator('#example').click();
+  await expect(page.locator('#status')).toHaveText('Ваш раскрой готов');
   await page.locator('#dimension').press('Enter');
   await expect(page.locator('#standard')).toBeFocused();
   await page.locator('#parts-add').click();
@@ -22,13 +24,13 @@ test('keyboard inputs, undo, validation, reset, theme and local recovery', async
   await length.fill('103,5');
   await page.getByLabel('Увеличить количество детали 4', { exact: true }).click();
   await page.locator('#parts-names').click();
-  await page.getByLabel('Метка детали 4').fill('Рама');
+  await page.getByLabel('Название детали 4', { exact: true }).fill('Рама');
   await page.getByLabel('Удалить деталь 4').click();
   await page.locator('#parts-undo').click();
   await page.reload();
   await expect(page.locator('#sample')).toBeHidden();
   await expect(length).toHaveValue('103,5');
-  await expect(page.getByLabel('Метка детали 4')).toHaveValue('Рама');
+  await expect(page.getByLabel('Название детали 4', { exact: true })).toHaveValue('Рама');
   await expect(page.getByLabel('Количество детали 4', { exact: true })).toHaveValue('2');
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
   await page.locator('#advanced summary').click();
@@ -37,14 +39,19 @@ test('keyboard inputs, undo, validation, reset, theme and local recovery', async
   await page.locator('#calculate').click();
   await expect(page.locator('#start')).toBeFocused();
   await expect(page.locator('#start-error')).toContainText('не меньше ширины');
-  page.once('dialog', (d) => d.dismiss());
   await page.locator('#reset').click();
+  await page.locator('#keep').click();
+  await expect(page.locator('#reset')).toBeFocused();
   await expect(length).toHaveValue('103,5');
   await reset(page);
   expect(await page.evaluate(() => localStorage.getItem('liner-cut:project'))).toBeNull();
   await page.locator('#calculate').click();
+  await expect(page.getByLabel('Длина детали 1', { exact: true })).toBeFocused();
+  await page.getByLabel('Удалить деталь 1', { exact: true }).click();
+  await page.locator('#calculate').click();
   await expect(page.locator('#parts-error')).toContainText('хотя бы одну');
   await page.locator('#example').click();
+  await page.locator('#replace').click();
   await expect(page.locator('#status')).toHaveText('Ваш раскрой готов');
   await expect(page.locator('#sample')).toBeVisible();
 });
@@ -65,7 +72,8 @@ test('clipboard TSV preview, correction, stock priorities, safe export and actua
   await expect(page.locator('#paste-text')).toHaveValue('');
   await page.locator('#paste-text').fill('1200\t-1\n2000\t1');
   await expect(page.locator('#apply')).toBeDisabled();
-  await expect(page.locator('#parts .part')).toHaveCount(0);
+  await expect(page.locator('#parts .part')).toHaveCount(1);
+  await expect(page.getByLabel('Длина детали 1', { exact: true })).toHaveValue('');
   await expect(page.locator('#paste-error')).toContainText('Строка 1');
   await page.locator('#heading').check();
   await page.locator('#layout').selectOption('first');
@@ -148,6 +156,11 @@ test('unknown project version remains untouched until explicit reset', async ({ 
   await expect(page.locator('#saved')).toContainText('Не удалось прочитать');
   await page.locator('#standard').fill('1234');
   expect(await page.evaluate(() => localStorage.getItem('liner-cut:project'))).toBe('{"version":9}');
+  await page.locator('#example').click();
+  await expect(page.locator('#confirm-description')).toContainText('останется в браузере');
+  await page.locator('#replace').click();
+  await expect(page.locator('#output')).toBeVisible();
+  expect(await page.evaluate(() => localStorage.getItem('liner-cut:project'))).toBe('{"version":9}');
   await reset(page);
   expect(await page.evaluate(() => localStorage.getItem('liner-cut:project'))).toBeNull();
 });
@@ -157,7 +170,6 @@ test('proved impossibility, unknown feasibility, corrected input and tiny segmen
 }) => {
   await opened(page);
   await reset(page);
-  await page.locator('#parts-add').click();
   const length = page.getByLabel('Длина детали 1', { exact: true });
   await length.fill('6000');
   await page.locator('#calculate').click();

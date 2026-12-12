@@ -1,7 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { test, expect, opened, noOverflow } from './fixtures.ts';
 
-for (const width of [360, 768, 1280, 1920]) {
+for (const width of [360, 390, 768, 1280, 1920]) {
   for (const colorScheme of ['light', 'dark'] as const) {
     test.describe(`${width}px ${colorScheme}`, () => {
       test.use({
@@ -40,8 +40,10 @@ for (const width of [360, 768, 1280, 1920]) {
         await first.fill('3000');
         const meter = page.locator('.preview b').first();
         await expect(meter).toHaveCSS('transition-duration', '0s');
+        await page.evaluate(() => new Promise(requestAnimationFrame));
         expect(await meter.evaluate((n) => n.style.width)).toEqual('50%');
         await page.locator('#standard').fill('4000');
+        await page.evaluate(() => new Promise(requestAnimationFrame));
         expect(await meter.evaluate((n) => n.style.width)).toEqual('75%');
         await page.locator('#calculate').press('Enter');
         await expect(page.locator('#status')).toHaveText('Ваш раскрой готов');
