@@ -66,9 +66,15 @@ export const validLabel = (label: string) =>
   label.length <= LIMIT.label &&
   !/[\u0000-\u001f\u007f-\u009f\u2028\u2029\u202a-\u202e\u2066-\u2069]/u.test(label);
 
-export function nextId(rows: Row<string>[], prefix: 's' | 'p') {
+export function idSequence(rows: Row<string>[], prefix: 's' | 'p') {
   const ids = new Set(rows.map((r) => r.id));
   let n = 1;
-  while (ids.has(prefix + n)) n++;
-  return prefix + n;
+  return () => {
+    while (ids.has(prefix + n)) n++;
+    return prefix + n++;
+  };
+}
+
+export function nextId(rows: Row<string>[], prefix: 's' | 'p') {
+  return idSequence(rows, prefix)();
 }

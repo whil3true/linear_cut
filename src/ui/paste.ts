@@ -9,8 +9,11 @@ export function importer() {
   const apply = el<HTMLButtonElement>('apply');
   const error = el('paste-error');
   const review = dialog.querySelector('.review')!;
+  let frame = 0;
   el('dismiss').onclick = () => dialog.close();
   dialog.onclose = () => {
+    cancelAnimationFrame(frame);
+    frame = 0;
     raw.value = '';
     review.replaceChildren();
   };
@@ -30,7 +33,16 @@ export function importer() {
       }
       apply.textContent = rows.length ? 'Добавить строки (' + rows.length + ')' : 'Добавить строки';
     };
-    dialog.oninput = refresh;
+    // Some browsers fire hundreds of input events for one multiline paste.
+    // Invalidate confirmation immediately and rebuild at most once per frame.
+    dialog.oninput = () => {
+      if (frame) return;
+      apply.disabled = true;
+      frame = requestAnimationFrame(() => {
+        frame = 0;
+        if (dialog.open) refresh();
+      });
+    };
     apply.onclick = () => {
       const { rows, errors } = read();
       if (errors.length) return;

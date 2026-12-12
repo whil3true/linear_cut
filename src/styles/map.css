@@ -377,3 +377,10 @@ caption {
     padding: 4px 3px;
   }
 }
+
+.legend:has(button:nth-child(12)) {
+  max-height: min(30vh, 230px);
+  overflow-y: auto;
+  margin: 0 -6px 12px;
+  padding: 6px;
+}

@@ -24,6 +24,10 @@ for (const f of files) {
     assert.match(src, /name="robots" content="noindex,nofollow"/);
     assert.doesNotMatch(src, /rel="canonical"/);
     for (const [, url] of src.matchAll(/(?:src|href)="([^"]+)"/g)) {
+      if (url.startsWith('#')) {
+        assert.ok(src.includes(`id="${url.slice(1)}"`), `Missing target ${url}`);
+        continue;
+      }
       if (url === 'data:,' || url === base) continue;
       assert.ok(url.startsWith(base) && files.includes(url.slice(base.length)), `Bad local path ${url}`);
     }

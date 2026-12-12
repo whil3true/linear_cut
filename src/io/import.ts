@@ -1,4 +1,4 @@
-import { LIMIT, validLabel, nextId, type Row } from '../domain/project.ts';
+import { LIMIT, validLabel, idSequence, type Row } from '../domain/project.ts';
 import { quantityOf, lengthOf } from '../domain/parse.ts';
 
 type Preview = { rows: Row<string>[]; errors: string[] };
@@ -15,6 +15,7 @@ export function preview(
   const errors: string[] = [];
   if (text.length > LIMIT.paste)
     return { rows, errors: ['Слишком много текста. Вставьте до 100 000 знаков.'] };
+  const allocate = idSequence(existing, list === 'parts' ? 'p' : 's');
   const lines = text.split(/\r\n?|\n/);
   let count = existing.reduce((n, r) => n + (quantityOf(r.quantity) ?? 0), 0);
   for (const [index, line] of lines.entries()) {
@@ -39,7 +40,7 @@ export function preview(
     else if (!validLabel(label)) error('Метка до 64 знаков без управляющих символов.');
     count += quantityOf(quantity) ?? 0;
     rows.push({
-      id: nextId([...existing, ...rows], list === 'parts' ? 'p' : 's'),
+      id: allocate(),
       length: length.trim(),
       quantity: quantity.trim(),
       label: label.trim(),

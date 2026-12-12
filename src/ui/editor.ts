@@ -195,6 +195,8 @@ export function editor(changed: (draft: Draft) => void) {
       fragment.append(root);
     }
     container.replaceChildren(fragment);
+    container.classList.toggle('long-list', rows.length > 8);
+    el(list + '-skip').hidden = rows.length <= 8;
     el(list + '-undo').hidden = !removed[list] || rows.length >= LIMIT.rows;
     el<HTMLButtonElement>(list + '-add').disabled = rows.length >= LIMIT.rows;
     toggleNames(list, names[list]);

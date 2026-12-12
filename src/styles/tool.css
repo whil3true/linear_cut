@@ -625,3 +625,18 @@ textarea {
       width 0.15s;
   }
 }
+
+.rows.long-list {
+  max-height: min(60vh, 590px);
+  overflow-y: auto;
+  padding-inline: 5px;
+  margin-inline: -5px;
+}
+.skip:not(:focus) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  min-height: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+}

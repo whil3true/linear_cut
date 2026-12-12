@@ -1,0 +1,72 @@
+import { test, expect, opened, reset, noOverflow } from './fixtures.ts';
+import { samples } from '../../scripts/samples.ts';
+import { execFileSync } from 'node:child_process';
+import { readFile } from 'node:fs/promises';
+import { solve } from '../../src/solver/solve.ts';
+import { parse } from '../../src/domain/parse.ts';
+
+for (const [name, draft] of Object.entries(samples)) {
+  test(`synthetic sheet ${name} through TSV, Worker, CSV and print`, async ({ tool: page }, info) => {
+    test.setTimeout(120000);
+    const input = parse(draft);
+    expect(input.ok).toBeTruthy();
+    if (!input.ok) throw Error('Fixture is invalid');
+    const expected = solve(input.project);
+    if (expected.status !== 'found') throw Error('No expected plan');
+    const count = expected.plan.totals.count;
+    await page.setViewportSize({ width: 360, height: 800 });
+    await opened(page);
+    await reset(page);
+    const start = performance.now();
+    for (const list of ['parts', 'stock'] as const) {
+      if (!draft[list].length) continue;
+      if (list === 'stock') await page.locator('#warehouse summary').click();
+      await page.locator('#' + list + '-paste').click();
+      await page
+        .locator('#paste-text')
+        .fill(draft[list].map((r) => r.length + '\t' + r.quantity).join('\n'));
+      await page.locator('#apply').click();
+      await expect(page.locator('#' + list + ' .part')).toHaveCount(draft[list].length);
+    }
+    const inputMs = Math.round(performance.now() - start);
+    await noOverflow(page);
+    const frames = await page.evaluate(async () => {
+      const initial = performance.now();
+      const status = document.querySelector('#status')!;
+      document.getElementById('calculate')!.click();
+      let frames = 0;
+      while (status.textContent?.startsWith('Рассчитываем')) {
+        await new Promise((resolve) => requestAnimationFrame(resolve));
+        frames++;
+      }
+      return { elapsed: Math.round(performance.now() - initial), frames };
+    });
+    await expect(page.locator('#status')).toHaveText('Ваш раскрой готов');
+    await expect(page.locator('#buy')).toHaveText(
+      new Intl.NumberFormat('ru-RU').format(expected.plan.score.purchases) + ' шт.',
+    );
+    await noOverflow(page);
+    if (name === 'maximum') {
+      expect(frames.frames).toBeGreaterThan(1);
+      await expect(page.locator('#map .cutrow')).toHaveCount(24);
+      await page.locator('#next').click();
+      await expect(page.locator('#page')).toHaveText('2 из 21');
+      await page.locator('#prev').click();
+    }
+    const event = page.waitForEvent('download');
+    await page.locator('#csv').click();
+    const file = await event;
+    const csv = await readFile(await file.path(), 'utf8');
+    expect(csv.trim().split('\r\n').length).toBe(count + 1);
+
+    const pdf = info.outputPath(name + '.pdf');
+    await page.pdf({ path: pdf, format: 'A4', printBackground: true });
+    const printText = execFileSync('pdftotext', [pdf, '-'], { encoding: 'utf8', maxBuffer: 10_000_000 });
+    const last = expected.plan.bars.at(-1)!;
+    expect(printText).toContain(last.cuts.at(-1)!.part.id);
+    expect(printText).toContain('Карта раскроя');
+    console.log(
+      JSON.stringify({ name, count, inputMs, ...frames, pages: printText.split('\f').length - 1 }),
+    );
+  });
+}
