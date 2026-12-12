@@ -1,4 +1,4 @@
-# ART DIRECTION — v0.3-draft
+# ART DIRECTION — v0.4-draft
 Date: 2026-12-12. Scope: Liner Cut / MicroTools M02.
 
 ## Owner-approved requirements (2026-12-12)
@@ -9,7 +9,7 @@ Date: 2026-12-12. Scope: Liner Cut / MicroTools M02.
 - Temporary displayed name: **Liner Cut** (owner's spelling). Earlier documentation uses Linear Cut; repository stays linear_cut. Neither is an approved permanent brand. Research SEO and naming before public indexed release; do not rename repository or change URLs automatically.
 - Prior design principles retained: consistent radii, balanced padding, alignment, visual centering, high numerical readability, no unnecessary decorative clutter.
 
-## Proposed UX implementation (not yet final visual approval)
+## Base UX implementation (read together with approved UX v2 below)
 - Page H1: «Калькулятор линейного раскроя» (working descriptive heading; validate SEO). Compact header with temporary brand, theme switch, help link; no oversized hero.
 - Main journey: 1. Заготовки → 2. Детали → 3. Рассчитать → 4. Карта раскроя / экспорт. Desktop two columns, left input right result; mobile stacked in task order, no horizontal page overflow. Large touch targets, responsive table becomes editable rows/cards when needed.
 - Defaults and example: clearly distinguish sample from user data; button «Загрузить пример»; empty state explains next step. No surprise auto-loading example over a saved project.
@@ -32,10 +32,38 @@ Starting palette from the selected concept (provisional implementation tokens, s
 | Primary accent | #EAB044 | #EFB547 |
 | Subtle border | #DCD9D2 | #3C3E43 |
 
-Use dark text on amber action backgrounds in both themes. Do not use light amber as small text on white; use an accessible darker variant for links/focus as needed. Subtle borders are decorative only unless they meet required control contrast. Distinguish cut sections, waste and usable remainder with labels/patterns as well as color. Test contrast and interactive states separately. Avoid excessive amber, gradients, heavy shadows, neon and ornamental machinery. The palette direction is approved; full desktop/mobile layout and final state-specific tokens are not yet approved.
+Use dark text on amber action backgrounds in both themes. Do not use light amber as small text on white; use an accessible darker variant for links/focus as needed. Subtle borders are decorative only unless they meet required control contrast. Distinguish cut sections, waste and usable remainder with labels/patterns as well as color. Test contrast and interactive states separately. Avoid excessive amber, gradients, heavy shadows, neon and ornamental machinery. The palette and UX v2 structural concept are approved; final rendered desktop/mobile mockups and state-specific tokens are still subject to review.
 
 ## MicroTools design principle — owner-approved
 Reuse technology, not appearance. Share tested infrastructure, project templates, deployment, accessibility and SEO conventions, pure computation, reusable UI behavior, storage and export where applicable. Keep theme tokens, typography, visual identity, layout and presentation customizable per product and its audience. Do not force identical palettes or design across unrelated sites. Extract common components only after demonstrated reuse; no speculative universal framework. Independent builds must remain portable.
+
+## UX Concept v2 — owner-approved (2026-12-12)
+Visual calculator-helper, not an engineering dashboard, spreadsheet, or a CAD application. Design for first-time users who scan rather than read; retain professional capabilities through progressive disclosure. Functional visualization is encouraged wherever it explains the input, outcome or next action. Do not multiply decorative charts or illustrations, or make visualization a prerequisite for entering precise data. This supersedes the earlier table-heavy mockups; numeric examples in generated images are not solver test cases.
+
+### Main input and flow
+- Home page opens the tool. Compact header, temporary Liner Cut brand, descriptive H1, accessible theme toggle. No onboarding gate.
+- «Из чего будем резать?» — a simple visual of a stock bar with dimension annotation, editable length and kerf. Illustration responds to valid values; explain kerf briefly in context. Keep millimetres and current assumptions visible.
+- Advanced settings (trim, purchase limits, useful-remnant threshold and optimization settings where specified) under «Дополнительные параметры». Collapsed by default unless active non-default values/errors require attention; show a concise summary when collapsed. «Есть остатки материала?» exposes optional existing-stock rows; never hide the fact that entered stock affects the calculation.
+- «Что нужно нарезать?» — compact editable rows/cards with length, quantity (+/− and direct input), optional part label, remove/undo, consistent part marker, and proportional preview. All previews use the same relevant length scale (stock length or explicitly indicated common reference); changing one value must not silently rescale others. Invalid/out-of-range length is clearly flagged, not visually clamped as if valid.
+- «Добавить деталь», «Вставить из Excel» and example remain discoverable. Keep quick keyboard and batch input practical for long lists; compact density or a table view may be used for large lists if warranted, not the default spreadsheet-first experience.
+- Single prominent «Рассчитать раскрой» action. Clear empty, invalid, calculating, cancel, stale-result and verified-result states. After successful calculation on mobile, bring result into view without trapping focus; respect reduced motion. Do not replace a prior plan with a misleading new result when input changes.
+
+### Result
+- Main hierarchy: amount to buy (standard length and quantity), material utilization, total leftover length, then the cutting map as the dominant visual. Clearly show used stock when applicable. Distinguish reusable leftovers, short scraps, kerf and trimming; do not call all leftovers waste.
+- Proportional bars represent each used stock item, labeled dimensions, cut lines, leftover segments. Same part types share visual identifiers across input and output; tapping/clicking a segment selects/highlights matching parts and displays relevant details. Hover is supplemental, not the only interaction; keyboard and touch equivalents, labels/patterns and accessible text summary required. For tiny segments use callouts or accessible detail rather than illegible text; never distort geometry without indicating scale.
+- «Подробный расчёт» reveals full data, cut list and technical summaries. Print/PDF and CSV remain immediately discoverable and use the exact verified result, not a separate recomputation.
+- Use concise Russian labels, generous but efficient spacing, restrained motion, visually obvious controls and balanced alignment. No gratuitous graphics, oversized cards or repeated metrics. Keep advanced functions available without overwhelming first-use view.
+- Desktop: inputs left, result/map right; responsive proportions and no fixed screen-height assumption. Mobile: inputs followed by results, no page-level horizontal overflow, no mandatory hover. Test light/dark parity and long lists.
+- Concept reference example (illustrative but mathematically consistent under the draft per-piece kerf convention): 6000 mm stock, 3 mm kerf, zero trim, no warehouse stock, 2500×2, 1500×2, 1200×2. Two bars, each 2500 + 3 + 1500 + 3 + 1200 + 3 + 791 = 6000; 6 parts, 10400 mm finished parts, 18 mm kerf, 1582 mm residual, utilization 86.666…%. Whether residual is reusable depends on threshold. Solver convention is still separately pending approval.
+
+### Cross-project principle
+Prefer meaningful interactive visualization for MicroTools when it reduces reading, prevents errors or clarifies a result. Choose visual forms per domain; avoid both text-only interfaces where visual feedback helps and unnecessary decoration. Maintain performance, precise manual inputs, accessibility and correctness.
+
+### Acceptance additions
+- First-time user can find length and quantity, add/remove a detail, calculate, identify purchasing needs and read the map without mandatory instructions.
+- Changing a valid length updates the preview; quantities and labels remain editable; touching and keyboard-selecting a segment highlight matching parts; detailed summaries expand; old results are explicitly stale. No misleading visual state, no hover-only critical interaction.
+- Verify at 360/768/1280/1920 CSS px, both themes, reduced motion, narrow segments, long lists and valid/invalid data. Validate actual interaction and contrast, not merely static image similarity.
+- Approved structural concept; final high-fidelity mockups and implementation validation remain open. No binary mockups added to the repository.
 
 ## Decision history
 Earlier Nordic Technical, Precision Workshop and Modern Utility were proposals, not approved designs. Revised alternatives Industrial Blue and Titanium Violet were considered; Graphite & Amber was selected instead.
