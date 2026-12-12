@@ -21,6 +21,21 @@ const fields = ['standard', 'kerf', 'start', 'end', 'threshold', 'limit'] as con
 const lists = ['parts', 'stock'] as const;
 type Line = Row<string>;
 
+// WebKit can focus a deferred row but leave its outer scroller in place.
+// Check after layout and don't move the page if focus has already moved on.
+function focusField(field: HTMLElement) {
+  field.focus();
+  const list = field.closest('.long-list');
+  if (!list) return;
+  requestAnimationFrame(() => {
+    if (document.activeElement !== field) return;
+    const { top, bottom } = field.getBoundingClientRect();
+    const bounds = list.getBoundingClientRect();
+    if (top < Math.max(0, bounds.top) || bottom > Math.min(innerHeight, bounds.bottom))
+      field.scrollIntoView({ block: 'center' });
+  });
+}
+
 export function editor(changed: (draft: Draft) => void) {
   let draft = defaults();
   const paste = importer();
@@ -90,9 +105,9 @@ export function editor(changed: (draft: Draft) => void) {
       el('feedback').textContent = 'Проверьте выделенные поля.';
       if (id === 'parts' || id === 'stock') {
         const add = el<HTMLButtonElement>(id + '-add');
-        if (add.disabled) input(draft[id][0].id + '.quantity').focus();
+        if (add.disabled) focusField(input(draft[id][0].id + '.quantity'));
         else add.focus();
-      } else el(id).focus();
+      } else focusField(el(id));
     }
     const length = lengthOf(draft.standard);
     const stockLengths = draft.stock
@@ -219,7 +234,7 @@ export function editor(changed: (draft: Draft) => void) {
           render(list);
           edit();
           const focus = rows[index] ?? rows[index - 1];
-          el(focus ? focus.id + '.length' : list + '-add').focus();
+          focusField(el(focus ? focus.id + '.length' : list + '-add'));
         },
         'remove',
       );
@@ -290,7 +305,7 @@ export function editor(changed: (draft: Draft) => void) {
       rows.push({ id, length: '', quantity: '1', label: '' });
       render(list);
       edit();
-      input(id + '.length').focus();
+      focusField(input(id + '.length'));
     };
     el(list + '-undo').onclick = () => {
       const last = removed[list];
@@ -300,7 +315,7 @@ export function editor(changed: (draft: Draft) => void) {
       delete removed[list];
       render(list);
       edit();
-      input(last.row.id + '.length').focus();
+      focusField(input(last.row.id + '.length'));
     };
     el(list + '-paste').onclick = () => {
       const current = draft[list];
@@ -322,7 +337,7 @@ export function editor(changed: (draft: Draft) => void) {
           if (rows.some((r) => r.label)) names[list] = true;
           render(list);
           edit();
-          input(rows[0].id + '.length').focus();
+          focusField(input(rows[0].id + '.length'));
         },
         removed[list]?.row,
       );

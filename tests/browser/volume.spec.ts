@@ -135,14 +135,15 @@ test('500 rows: reveal the final error, navigate back, correct a total over the 
   const last = page.getByLabel('Длина детали 500', { exact: true });
   await page.locator('#calculate').click();
   await expect(last).toBeFocused();
-  await expect(last).toBeInViewport();
+  await expect(last).toBeInViewport({ ratio: 0.99 });
+  await expect(page.locator('[id="p500.length-error"]')).toBeInViewport();
   await last.fill('3499');
   await page.getByLabel('Количество детали 500', { exact: true }).fill('21');
   await page.locator('#calculate').click();
   await expect(page.locator('#parts-error')).toContainText('10 000');
   const first = page.getByLabel('Количество детали 1', { exact: true });
   await expect(first).toBeFocused();
-  await expect(first).toBeInViewport();
+  await expect(first).toBeInViewport({ ratio: 0.99 });
   await first.fill('19');
   await expect(page.locator('#parts-error')).toBeHidden();
   await noOverflow(page);
