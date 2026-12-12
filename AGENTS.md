@@ -9,3 +9,5 @@ First task after owner approves requirements: implement pure TypeScript domain m
 Read docs/ART_DIRECTION.md for owner-approved UX constraints; do not treat proposed palettes or naming as approved. Do not start production UI until visual concept review.
 
 Follow approved UX Concept v2 in docs/ART_DIRECTION.md: visual-first, progressive disclosure, interactive proportional previews, verified cutting-map data, precise input and accessible alternatives. Do not copy inconsistent numbers from generated mockups; use the documented reference example and solver tests. Final mockup review and solver convention approval remain separate gates.
+
+Follow docs/ASSET_PIPELINE.md: raster-only production graphics, named placeholders and text manifest during UI work; owner uploads raster assets manually to asset_inbox/ after Work delivers ZIP. Integrate in a separate PR only on request. Do not read raw binary/base64 into agent context. HTML/CSS and raster Canvas dynamic diagrams are allowed. Historical prototype is a visual reference only; do not copy any SVG into production.
