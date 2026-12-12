@@ -17,7 +17,7 @@ test('paste is explicit, local and validated across fields, quantity, names and 
   await expect(page.locator('[id="p1.length-error"]')).toContainText('один знак');
   await write('123,4\r\n');
   await length.click();
-  await expect(page.locator('[id="p1.length-range"]')).toHaveValue('123.4');
+  await expect(page.locator('[id="p1.length"]')).toHaveValue('123,4');
   await write('3');
   await paste('Количество детали 1').click();
   await expect(page.getByLabel('Количество детали 1', { exact: true })).toHaveValue('3');
@@ -79,7 +79,7 @@ test('missing or denied Clipboard API preserves content and stale reads never wi
   await expect(page.locator('.paste-note')).toHaveCount(0);
 });
 
-test('every dimension keeps exact tenths and contextual bounds without solving on edit', async ({
+test('every dimension keeps exact tenths and manual limits without solving on edit', async ({
   tool: page,
 }) => {
   let jobs = 0;
@@ -89,8 +89,7 @@ test('every dimension keeps exact tenths and contextual bounds without solving o
   await page.locator('#warehouse summary').click();
   await page.locator('#stock-add').click();
   const field = (id: string) => page.locator('[id="' + id + '"]');
-  const range = (id: string) => field(id + '-range');
-  await expect(page.getByRole('slider')).toHaveCount(7);
+  await expect(page.locator('input[type=range], [role=slider]')).toHaveCount(0);
   for (const [id, value] of Object.entries({
     standard: 6000,
     kerf: 3,
@@ -101,35 +100,31 @@ test('every dimension keeps exact tenths and contextual bounds without solving o
     's1.length': 1200,
   })) {
     await field(id).fill(value + '.1');
-    await expect(range(id)).toHaveValue(value + '.1');
-    await expect(range(id)).toHaveAttribute('step', '0.1');
-    await range(id).press('ArrowRight');
+    await expect(field(id)).toHaveValue(value + '.1');
+    await field(id).fill(value + ',2');
     await expect(field(id)).toHaveValue(value + ',2');
+    await expect(field(id)).toHaveAttribute('inputmode', 'decimal');
   }
-  await expect(range('kerf')).toHaveAttribute('max', '10');
-  await expect(range('standard')).toHaveAttribute('max', '12000');
+  await expect(page.locator('[aria-invalid=true]')).toHaveCount(0);
   await field('s1.length').fill('13500,5');
-  await expect(range('p1.length')).toHaveAttribute('max', '13500.5');
   await field('p1.length').fill('9100.3');
   await field('s1.length').fill('1000');
   await field('standard').fill('4000');
-  await expect(range('p1.length')).toHaveAttribute('max', '9100.3');
   await expect(field('p1.length')).toHaveValue('9100.3');
   await expect(field('p1.length')).toHaveAttribute('aria-invalid', 'true');
-  await range('p1.length').press('ArrowLeft');
-  await expect(field('p1.length')).toHaveValue('9100,2');
   await field('standard').fill('1000000');
-  await expect(range('standard')).toHaveValue('1000000');
-  await range('standard').press('ArrowLeft');
+  await expect(field('p1.length')).not.toHaveAttribute('aria-invalid');
+  await expect(field('standard')).toHaveValue('1000000');
+  await field('standard').fill('999999,9');
   await expect(field('standard')).toHaveValue('999999,9');
   await field('threshold').fill('0.01');
   await expect(field('threshold')).toHaveAttribute('aria-invalid', 'true');
   await field('standard').fill('3000');
   await expect(field('threshold')).toHaveValue('0.01');
-  await range('p1.length').press('Home');
-  await expect(field('p1.length')).toHaveValue('0,1');
-  await range('kerf').press('Home');
-  await expect(field('kerf')).toHaveValue('0');
+  await field('p1.length').fill('0,1');
+  await field('kerf').fill('0');
+  await expect(field('p1.length')).not.toHaveAttribute('aria-invalid');
+  await expect(field('kerf')).not.toHaveAttribute('aria-invalid');
   await field('limit').fill('1,2');
   await expect(field('limit')).toHaveAttribute('aria-invalid', 'true');
   expect(jobs).toBe(0);
@@ -157,7 +152,7 @@ for (const width of [360, 390, 768, 1280, 1920]) {
           const errors = [a, b].map((id) => rect(id + '-error')).filter((e) => e.height > 0);
           return {
             delta: top - rect(b).top,
-            fits: errors.every((e) => e.top >= rect(a + '-range').bottom && e.bottom <= next.top),
+            fits: errors.every((e) => e.top >= rect(a).bottom && e.bottom <= next.top),
           };
         });
       });
@@ -200,7 +195,7 @@ for (const width of [360, 390, 768, 1280, 1920]) {
   });
 }
 
-test('warehouse preview and both thumbs share the longest valid scale while adjusting it', async ({
+test('warehouse preview and parts keep a shared scale without interactive handles', async ({
   tool: page,
 }) => {
   await page.goto('./');
@@ -209,16 +204,162 @@ test('warehouse preview and both thumbs share the longest valid scale while adju
   await page.getByLabel('Длина остатка 1', { exact: true }).fill('8000');
   await page.locator('#stock-add').click();
   await page.getByLabel('Длина остатка 2', { exact: true }).fill('4000');
-  const a = page.locator('[id="s1.length-range"]');
-  const b = page.locator('[id="s2.length-range"]');
-  await expect(b).toHaveAttribute('max', '8000');
-  await expect(page.locator('#s2-meter')).toHaveCSS('display', 'block');
-  expect(await page.locator('#s2-meter').evaluate((el) => el.style.width)).toBe('50%');
-  await a.press('ArrowLeft');
-  await expect(a).toHaveValue('7999.9');
-  await expect(a).toHaveAttribute('max', '8000');
-  await a.press('ArrowRight');
-  await expect(a).toHaveValue('8000');
-  await b.press('ArrowRight');
-  await expect(page.getByLabel('Длина остатка 2', { exact: true })).toHaveValue('4000,1');
+  await page.getByLabel('Длина детали 1', { exact: true }).fill('2000');
+  const proportion = (id: string) =>
+    page.locator('#' + id + '-meter').evaluate((meter) => {
+      const rect = meter.getBoundingClientRect();
+      return rect.height > 0 ? rect.width / meter.parentElement!.getBoundingClientRect().width : 0;
+    });
+  await expect.poll(() => proportion('s2')).toBeCloseTo(0.5);
+  expect(await proportion('p1')).toBeCloseTo(0.25);
+  await page.getByLabel('Длина остатка 1', { exact: true }).fill('5000');
+  await expect.poll(() => proportion('s2')).toBeCloseTo(2 / 3);
+  expect(await proportion('p1')).toBeCloseTo(1 / 3);
+  await expect(page.locator('.preview :is(input, button, [tabindex])')).toHaveCount(0);
+});
+
+test('paste stays transparent and centred inside all controls even during activation', async ({
+  tool: page,
+}) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'clipboard', {
+      value: {
+        readText: async () => {
+          document.body.dataset.read = 'yes';
+          return '42';
+        },
+      },
+    });
+  });
+  await page.goto('./');
+  await page.locator('#advanced summary').click();
+  await page.locator('#warehouse summary').click();
+  await page.locator('#stock-add').click();
+  for (const list of ['stock', 'parts']) await page.locator('#' + list + '-names').check();
+  for (const width of [360, 390, 768, 1280, 1920]) {
+    await page.setViewportSize({ width, height: 800 });
+    for (const theme of ['light', 'dark']) {
+      await page.locator('#' + theme).click();
+      for (const scope of ['#editor', '#importer']) {
+        if (scope === '#importer') await page.locator('#parts-paste').click();
+        const all = page.locator(scope + ' .paste-button');
+        await expect(all).toHaveCount(scope === '#editor' ? 12 : 1);
+        expect(
+          await all.evaluateAll((buttons) =>
+            buttons.every((button) => {
+              const parent = button.parentElement!;
+              const rect = parent.getBoundingClientRect();
+              const icon = button.querySelector('[data-slot=paste]')!.getBoundingClientRect();
+              const box = button.getBoundingClientRect();
+              const style = getComputedStyle(button);
+              const input = parent.querySelector('input,textarea')!.getBoundingClientRect();
+              const suffix = parent.querySelector('.suffix')?.getBoundingClientRect();
+              return (
+                button.ariaLabel?.startsWith('Вставить') &&
+                style.backgroundColor === 'rgba(0, 0, 0, 0)' &&
+                style.borderWidth === '0px' &&
+                box.width >= 32 &&
+                box.height >= 40 &&
+                box.right < rect.right &&
+                box.top > rect.top &&
+                box.bottom < rect.bottom &&
+                icon.width === 18 &&
+                icon.height === 18 &&
+                Math.abs(icon.top + icon.bottom - rect.top - rect.bottom) < 1 &&
+                Math.abs(icon.left + icon.right - box.left - box.right) < 1 &&
+                input.width > 0 &&
+                input.right <= box.left &&
+                (!suffix || (input.right <= suffix.left && suffix.right <= box.left))
+              );
+            }),
+          ),
+        ).toBe(true);
+        if (scope === '#importer') await page.locator('#dismiss').click();
+      }
+    }
+  }
+  for (const scope of ['.unit', '.qty', '.label', '.clipboard-text']) {
+    if (scope === '.clipboard-text') await page.locator('#parts-paste').click();
+    const paste = page.locator(scope + ' .paste-button').first();
+    const transparent = async () => {
+      await expect(paste).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+      await expect(paste).toHaveCSS('background-image', 'none');
+      await expect(paste).toHaveCSS('box-shadow', 'none');
+    };
+    await paste.focus();
+    await transparent();
+    await paste.hover();
+    await transparent();
+    await page.mouse.down();
+    await transparent();
+    await expect(page.locator('body')).not.toHaveAttribute('data-read');
+    await page.mouse.move(0, 0);
+    await page.mouse.up();
+  }
+  await page.locator('#importer .paste-button').press('Enter');
+  await expect(page.locator('#paste-text')).toHaveValue('42');
+});
+
+test('one inset field contour with error priority and forced colour focus', async ({ tool: page }) => {
+  await page.goto('./');
+  for (const theme of ['light', 'dark']) {
+    await page.locator('#' + theme).click();
+    const field = page.locator('#standard');
+    const control = page.locator('.field .control').first();
+    const state = () =>
+      control.evaluate((node) => {
+        const css = getComputedStyle(node);
+        const probe = document.createElement('span');
+        node.append(probe);
+        const token = (name: string) => {
+          probe.style.color = 'var(--' + name + ')';
+          return getComputedStyle(probe).color;
+        };
+        const colours = ['control', 'strong', 'error'].map(token);
+        probe.remove();
+        const { width, height } = node.getBoundingClientRect();
+        return {
+          colours,
+          border: css.borderColor,
+          shadow: css.boxShadow,
+          outline: css.outlineStyle,
+          width,
+          height,
+        };
+      });
+    const initial = await state();
+    const [normal, focus, error] = initial.colours;
+    expect(initial.border).toBe(normal);
+    expect(initial.shadow).toBe('none');
+    const check = async (colour: string, depth: number) => {
+      const st = await state();
+      expect(st.border).toBe(colour);
+      expect(st.shadow).toContain(colour);
+      expect(st.shadow.match(/inset/g)).toHaveLength(1);
+      expect(st.shadow).toContain('0px 0px 0px ' + depth + 'px');
+      expect(st.outline).toBe('none');
+      expect([st.width, st.height]).toEqual([initial.width, initial.height]);
+    };
+    await field.focus();
+    await check(focus, 2);
+    await field.fill('0');
+    await expect(field).toHaveAttribute('aria-invalid', 'true');
+    await check(error, 3);
+    await field.press('Tab');
+    await expect(control.locator('button')).toBeFocused();
+    await check(error, 3);
+    await page.locator('#kerf').focus();
+    await check(error, 1);
+    await field.fill('6000');
+    await expect(field).not.toHaveAttribute('aria-invalid');
+    await check(focus, 2);
+  }
+  await page.emulateMedia({ forcedColors: 'active' });
+  const control = page.locator('.field .control').first();
+  await page.locator('#standard').fill('0');
+  await expect(control).toHaveCSS('border-style', 'dashed');
+  await expect(control).toHaveCSS('outline-offset', '-3px');
+  await page.keyboard.press('Tab');
+  await expect(control.locator('button')).toBeFocused();
+  await expect(control.locator('button')).toHaveCSS('outline-style', 'solid');
 });

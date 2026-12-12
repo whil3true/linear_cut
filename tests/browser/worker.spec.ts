@@ -34,7 +34,7 @@ test('late replies and worker deadlines never restore an unverified or obsolete 
     );
   await page.goto('./');
   await page.locator('#example').click();
-  await page.locator('#kerf-range').press('ArrowRight');
+  await page.locator('#kerf').fill('3,1');
   await expect(page.locator('#status')).toHaveText('Данные изменились');
   await page.locator('#calculate').click();
   await reply(1, found);

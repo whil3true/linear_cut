@@ -14,7 +14,6 @@ import { tooLong } from '../solver/solve.ts';
 import { el, input, create, button, colour, dot, mm } from './dom.ts';
 import { dimension } from './material.ts';
 import { cancelPaste, pasteButton } from './clipboard.ts';
-import { slider, workingRanges } from './sliders.ts';
 import { importer } from './paste.ts';
 
 const fields = ['standard', 'kerf', 'start', 'end', 'threshold', 'limit'] as const;
@@ -48,10 +47,6 @@ export function editor(changed: (draft: Draft) => void) {
   let errors = new Set<string>();
   let frame = 0;
   let redraw = false;
-  let heldStockMax = 0;
-  type Sync = ReturnType<typeof slider>['sync'];
-  const sizes = new Map<Exclude<(typeof fields)[number], 'limit'>, Sync>();
-  const rowScales = { parts: new Map<string, Sync>(), stock: new Map<string, Sync>() };
   const widths = new WeakMap<HTMLElement, number>();
   const customSettings = () =>
     draft.mode !== 'economy' ||
@@ -114,12 +109,7 @@ export function editor(changed: (draft: Draft) => void) {
       .filter((s) => quantityOf(s.quantity))
       .map((s) => lengthOf(s.length) ?? 0);
     const stockScale = Math.max(length ?? 0, ...stockLengths);
-    // Keep the shared ruler steady while editing the longest stock item.
-    const stockRuler = Math.max(stockScale, heldStockMax);
     const reference = Math.max(quantityOf(draft.limit, true) === 0 ? 0 : (length ?? 0), ...stockLengths);
-    const standard = length ?? 60000;
-    const ranges = workingRanges(standard, stockScale || standard, lengthOf(draft.kerf, true) ?? 0);
-    for (const [id, sync] of sizes) sync(ranges[id], draft[id]);
     el('reference').textContent =
       reference && (reference !== length || draft.stock.length > 0)
         ? 'Общая шкала деталей — ' + mm(reference)
@@ -127,11 +117,7 @@ export function editor(changed: (draft: Draft) => void) {
     for (const list of lists) {
       for (const row of draft[list]) {
         const n = lengthOf(row.length);
-        const scale = list === 'parts' ? reference : stockRuler;
-        rowScales[list].get(row.id)!(
-          list === 'parts' ? reference || standard : stockRuler || standard,
-          row.length,
-        );
+        const scale = list === 'parts' ? reference : stockScale;
         const meter = el(row.id + '-meter');
         const width =
           n && scale && n <= scale && !invalid.has(row.id + '.length') ? (n / scale) * 100 : 0;
@@ -182,8 +168,6 @@ export function editor(changed: (draft: Draft) => void) {
     const parts = list === 'parts';
     const noun = parts ? 'детали' : 'остатка';
     const container = el(list);
-    if (list === 'stock') heldStockMax = 0;
-    rowScales[list].clear();
     const fragment = document.createDocumentFragment();
     const rows = draft[list];
     for (const [index, row] of rows.entries()) {
@@ -242,20 +226,9 @@ export function editor(changed: (draft: Draft) => void) {
       const meter = create('b');
       meter.id = row.id + '-meter';
       meter.style.backgroundColor = colour(row.id);
-      const scale = slider(length, length.ariaLabel!);
-      if (!parts) {
-        scale.range.onfocus = () => {
-          heldStockMax = lengthOf(scale.range.max) ?? 0;
-        };
-        scale.range.onblur = () => {
-          heldStockMax = 0;
-          scheduleValidation();
-        };
-      }
-      rowScales[list].set(row.id, scale.sync);
       const bar = create('span', 'meter');
       bar.append(meter);
-      track.append(bar, scale.range);
+      track.append(bar);
       const label = field('label', 'Название');
       const name = create('div', 'label control');
       name.append(label, pasteButton(label, label.ariaLabel!));
@@ -346,13 +319,7 @@ export function editor(changed: (draft: Draft) => void) {
   for (const field of fields) {
     const node = input(field);
     const title = node.labels![0].textContent!.trim();
-    const control = node.parentElement!;
-    control.append(pasteButton(node, title));
-    if (field !== 'limit') {
-      const scale = slider(node, title, field !== 'standard');
-      sizes.set(field, scale.sync);
-      control.after(scale.range);
-    }
+    node.parentElement!.append(pasteButton(node, title));
     node.oninput = () => {
       draft[field] = node.value;
       if (field !== 'threshold' && field !== 'limit') redraw = true;

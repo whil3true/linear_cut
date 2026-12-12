@@ -71,7 +71,7 @@ for (const [name, draft] of Object.entries(samples)) {
   });
 }
 
-test('500 rows: coalesce rapid text and slider edits, flush on leave, never restart search', async ({
+test('500 rows: coalesce rapid stock and part length edits, flush on leave, never restart search', async ({
   tool: page,
 }) => {
   let jobs = 0;
@@ -102,8 +102,8 @@ test('500 rows: coalesce rapid text and slider edits, flush on leave, never rest
       return { id, sync, total: performance.now() - t, hidden };
     }
     const runs = [];
-    for (const id of ['standard', 'standard-range'])
-      for (let i = 0; i < 3; i++) runs.push(await burst(id, id === 'standard' ? 6000 : 6100));
+    for (const id of ['standard', 'p500.length'])
+      for (let i = 0; i < 3; i++) runs.push(await burst(id, id === 'standard' ? 6000 : 3100));
     const saved = () => JSON.parse(localStorage.getItem('liner-cut:project')!).draft.standard;
     const final = saved();
     const last = document.getElementById('standard') as HTMLInputElement;
@@ -114,11 +114,16 @@ test('500 rows: coalesce rapid text and slider edits, flush on leave, never rest
   });
   console.log(JSON.stringify(result));
   expect(result.runs.every((r) => r.hidden)).toBeTruthy();
-  expect(result.final).toBe('6219');
+  expect(result.final).toBe('6119');
   expect(result.leave).toBe('3900,1');
   expect(result.writes).toBe(7);
   expect(jobs).toBe(1);
-  await expect(page.locator('#standard-range')).toHaveValue('3900.1');
+  await expect(page.locator('#standard')).toHaveValue('3900,1');
+  expect(
+    await page.evaluate(
+      () => JSON.parse(localStorage.getItem('liner-cut:project')!).draft.parts[499].length,
+    ),
+  ).toBe('3219');
 });
 
 test('500 rows: reveal the final error, navigate back, correct a total over the limit', async ({
