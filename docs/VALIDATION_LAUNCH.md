@@ -24,7 +24,7 @@
 ## Production gate update — 2026-12-12
 Owner approved UX v2, HTML visual reference and MVP mathematical model. After documentation PR merge and explicit task start, Codex implements the entire functional MVP in one autonomous task. Domain/parser/solver/verifier/tests are the first internal gate, then UI and asset manifest without separate owner review. Raster assets are generated and integrated later through ASSET_PIPELINE.md. Naming, independent user validation and production publication remain pending.
 
-Autonomous MVP gate (owner-approved 2026-12-12): steps 1–3 and CI/build preparation from step 4 may be completed in one task. No live deployment, production indexing, final naming, analytics or ads. Prepare release workflow with explicit manual gate, not automatic publication. Independent audit and owner review remain required before release.
+Autonomous MVP gate (owner-approved 2026-12-12): steps 1–3 and CI/build preparation from step 4 may be completed in one task. Historical initial task scope: no live deployment, production indexing, final naming, analytics or ads. The former manual release workflow is superseded by the dev-only deployment policy below. Independent audit and owner review remain required before release.
 
 ## Фактическое состояние MVP на 12.12.2026
 
@@ -47,4 +47,7 @@ Autonomous MVP gate (owner-approved 2026-12-12): steps 1–3 and CI/build prepar
 1. Независимая проверка математики и интерфейса, реальные ведомости и тесты с 5–10 участниками. Проверить на слабом устройстве, телефоне, с программой экранного доступа и на бумаге.
 2. Утвердить [комплект растровых ресурсов](ASSET_MANIFEST.md), подготовить его в Work, принять через asset_inbox и интегрировать отдельным PR. Повторить проверки контраста и путей.
 3. Провести исследование названия и поиска, согласовать адрес и индексацию. Пересмотреть noindex, canonical, sitemap и соответствующие проверки dist.
-4. После одобрения владельца проверить настройки Pages и ограничения GitHub Environment. `ci.yml` имеет только доступ на чтение. В `pages.yml` предусмотрен только workflow_dispatch из main с явным подтверждением, обязательными файлами, проверками и выдачей прав публикации отдельному заданию. Публикация не запускалась, URL и live-настройки не проверены. Изменения настроек репозитория не производились.
+4. Проверить настройки Pages и окружения github-pages: источник GitHub Actions, разрешённая ветка dev. `ci.yml` выполняет проверки; `pages-preview.yml` автоматически публикует dev после проверок. Перед окончательным релизом отдельным PR проверить обязательные растровые ресурсы, изменить правила индексирования, canonical и проверки dist согласно решению владельца. Отдельная публикация main отменена. Успешный live-деплой в этом изменении не проверялся.
+
+## Действующая политика публикации — 12.12.2026
+Владелец утвердил dev как единственную ветку автоматического деплоя на постоянной основе. Каждый принятый merge/push в dev публикуется после прохождения typecheck, unit, build и браузерных тестов; ручной запуск из dev остаётся для повторной публикации. До утверждения окончательного релиза действуют noindex,nofollow и допуск заглушек графики. При утверждении релиза отдельным PR обновить проверки dist/ресурсов вместе с SEO-метаданными, чтобы индексируемая версия не выходила без обязательных ассетов. Не создавать main deployment или второй сайт. Исторические записи о ручном релизе main не действуют.
