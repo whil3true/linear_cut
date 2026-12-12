@@ -71,7 +71,7 @@ export function diagram(group: Group, plan: Plan, select?: (id: string) => void)
     node.dataset.part = part.id;
     node.style.setProperty('--part', colour(part.id));
     const text = size(part.length) + (count > 1 ? ' ×' + count : '');
-    node.append(create('span', '', text));
+    node.append(create('span', text.length <= 4 ? 'short' : text.length > 6 ? 'wide' : '', text));
     if (count === 1) put(node, from, part.length);
     else {
       // Draw the same kerf inside every pitch, including the last one.
@@ -81,7 +81,8 @@ export function diagram(group: Group, plan: Plan, select?: (id: string) => void)
     }
   }
   const rest = create('div', 'segment rest ' + b.kind);
-  rest.append(create('span', '', size(b.remainder)));
+  const value = size(b.remainder);
+  rest.append(create('span', value.length <= 4 ? 'short' : value.length > 6 ? 'wide' : '', value));
   put(rest, b.length - end - b.remainder, b.remainder);
   put(create('span', 'trim'), b.length - end, end);
   const scale = create('div', 'scale');

@@ -320,5 +320,66 @@ test('600 seeded cases: conservation, repeatability, exact independent small-ins
     if (actual.every((x, j) => rank[j] === x)) matched++;
   }
   t.diagnostic(JSON.stringify({ feasible, matched, sameP, missed }));
-  assert.ok(feasible > 100 && sameP / feasible > 0.95 && matched / feasible > 0.85);
+  assert.equal(feasible, 217);
+  assert.equal(sameP, feasible);
+  assert.ok(matched >= 206);
+  assert.equal(missed, 0);
+});
+
+test('separate audit sample: exhaustive checks with duplicate lengths, finite stock and limits', (t) => {
+  let seed = 846129;
+  const draw = (n: number) => {
+    seed ^= seed << 13;
+    seed ^= seed >>> 17;
+    seed ^= seed << 5;
+    return (seed >>> 0) % n;
+  };
+  let feasible = 0,
+    found = 0,
+    sameP = 0,
+    full = 0;
+  for (let i = 0; i < 300; i++) {
+    const parts = Array.from({ length: 1 + draw(7) }, () => [5 * (1 + draw(20))]);
+    const stock = Array.from({ length: draw(4) }, () => [10 * (1 + draw(13))]);
+    const p = input(
+      parts,
+      {
+        standard: '100',
+        mode: draw(2) ? 'preserve' : 'economy',
+        kerf: String(draw(3)),
+        start: draw(2) ? '3' : '0',
+        end: draw(2) ? '3' : '0',
+        threshold: String(draw(35)),
+        limit: draw(2) ? '' : String(draw(5)),
+      },
+      stock,
+    );
+    const rank = exact(p);
+    const result = solve(p);
+    if (!rank) {
+      assert.notEqual(result.status, 'found');
+      continue;
+    }
+    feasible++;
+    assert.notEqual(result.status, 'impossible');
+    if (result.status !== 'found') {
+      assert.equal(result.status, 'not-found');
+      continue;
+    }
+    found++;
+    audit(result.plan);
+    const { purchases, waste, stockLength, useful } = result.plan.score;
+    const tails = parts.map((_, j) => -(useful[j] ?? 0) || 0);
+    const score =
+      p.mode === 'economy'
+        ? [purchases, waste, stockLength, ...tails]
+        : [purchases, stockLength, ...tails, waste];
+    assert.ok((score.map((n, j) => n - rank[j]).find((d) => d !== 0) ?? 0) >= 0);
+    if (purchases === rank[0]) sameP++;
+    if (score.every((n, j) => n === rank[j])) full++;
+  }
+  t.diagnostic(JSON.stringify({ feasible, found, sameP, full }));
+  assert.ok(
+    feasible > 100 && found / feasible > 0.95 && sameP / feasible > 0.9 && full / feasible > 0.8,
+  );
 });

@@ -28,6 +28,12 @@ export function editor(changed: (draft: Draft) => void) {
   const names = { stock: false, parts: false };
   const removed: Partial<Record<List, { row: Line; index: number }>> = {};
   let errors = new Set<string>();
+  const customSettings = () =>
+    draft.mode !== 'economy' ||
+    draft.start !== '0' ||
+    draft.end !== '0' ||
+    draft.threshold !== '200' ||
+    draft.limit !== '';
 
   function validate(submit = false): Project | null {
     const parsed = parse(draft);
@@ -91,17 +97,11 @@ export function editor(changed: (draft: Draft) => void) {
         : '';
     const extra = ['start', 'end', 'threshold', 'limit'];
     const hasError = issues.some((i) => extra.includes(i.field));
-    const show =
-      draft.mode !== 'economy' ||
-      draft.start !== '0' ||
-      draft.end !== '0' ||
-      draft.threshold !== '200' ||
-      draft.limit !== '';
     el('settings').textContent = hasError
       ? 'Проверьте дополнительные параметры.'
-      : show
+      : customSettings()
         ? `Торцовка ${draft.start} / ${draft.end} мм · Порог ${draft.threshold} мм · ${draft.limit ? 'Лимит ' + draft.limit + ' шт.' : 'Без лимита'} · ${modes[draft.mode]}`
-        : '';
+        : 'Без торцовки · Порог 200 мм · Без лимита';
     el('priority').textContent =
       'В первую очередь сокращаем закупку. Затем ' +
       (draft.mode === 'economy'
@@ -257,7 +257,7 @@ export function editor(changed: (draft: Draft) => void) {
       advanced.open = false;
       dimension();
       validate();
-      advanced.open = !!el('settings').textContent;
+      advanced.open = customSettings();
     },
     validate,
   };

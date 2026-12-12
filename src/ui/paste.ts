@@ -1,5 +1,5 @@
 import { preview, type List } from '../io/import.ts';
-import type { Row } from '../domain/project.ts';
+import { LIMIT, type Row } from '../domain/project.ts';
 import { addRow, table, el, input } from './dom.ts';
 
 export function importer() {
@@ -10,6 +10,17 @@ export function importer() {
   const error = el('paste-error');
   const review = dialog.querySelector('.review')!;
   let frame = 0;
+  raw.onpaste = (event) => {
+    const text = event.clipboardData?.getData('text/plain');
+    if (text && raw.value.length - raw.selectionEnd + raw.selectionStart + text.length > LIMIT.paste) {
+      event.preventDefault();
+      cancelAnimationFrame(frame);
+      frame = 0;
+      error.textContent = 'Слишком много текста. Вставьте до 100 000 знаков.';
+      apply.disabled = true;
+      review.replaceChildren();
+    }
+  };
   el('dismiss').onclick = () => dialog.close();
   dialog.onclose = () => {
     cancelAnimationFrame(frame);

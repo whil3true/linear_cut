@@ -58,6 +58,11 @@ test('clipboard TSV preview, correction, stock priorities, safe export and actua
   await opened(page);
   await reset(page);
   await page.locator('#parts-paste').click();
+  await page.evaluate(() => navigator.clipboard.writeText('a'.repeat(100001)));
+  await page.locator('#paste-text').focus();
+  await page.keyboard.press('Control+v');
+  await expect(page.locator('#paste-error')).toContainText('100 000');
+  await expect(page.locator('#paste-text')).toHaveValue('');
   await page.locator('#paste-text').fill('1200\t-1\n2000\t1');
   await expect(page.locator('#apply')).toBeDisabled();
   await expect(page.locator('#parts .part')).toHaveCount(0);

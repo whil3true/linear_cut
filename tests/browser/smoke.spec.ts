@@ -4,8 +4,9 @@ test('production path, live Worker, example, responsive map, CSV, stale guards a
   tool: page,
   baseURL,
 }) => {
+  const worker = page.waitForEvent('worker');
   await opened(page);
-  expect(page.workers().length).toBeLessThanOrEqual(1);
+  expect((await worker).url()).toMatch(/_astro\/worker-.*\.js$/);
   await expect(page.locator('#buy')).toHaveText('2 шт.');
   await expect(page.locator('#usage')).toHaveText('86,7%');
   await expect(page.locator('#left')).toHaveText('1 582 мм');
