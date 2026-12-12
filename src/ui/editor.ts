@@ -13,6 +13,8 @@ import type { List } from '../io/import.ts';
 import { tooLong } from '../solver/solve.ts';
 import { el, input, create, button, colour, dot, mm } from './dom.ts';
 import { dimension } from './material.ts';
+import { cancelPaste, pasteButton } from './clipboard.ts';
+import { slider, workingRanges } from './sliders.ts';
 import { importer } from './paste.ts';
 
 const fields = ['standard', 'kerf', 'start', 'end', 'threshold', 'limit'] as const;
@@ -29,6 +31,12 @@ export function editor(changed: (draft: Draft) => void) {
   const removed: Partial<Record<List, { row: Line; index: number }>> = {};
   const touched = new Set<string>();
   let errors = new Set<string>();
+  let frame = 0;
+  let redraw = false;
+  type Sync = ReturnType<typeof slider>['sync'];
+  const sizes = new Map<Exclude<(typeof fields)[number], 'limit'>, Sync>();
+  const rowScales = { parts: new Map<string, Sync>(), stock: new Map<string, Sync>() };
+  const widths = new WeakMap<HTMLElement, number>();
   const customSettings = () =>
     draft.mode !== 'economy' ||
     draft.start !== '0' ||
@@ -37,6 +45,10 @@ export function editor(changed: (draft: Draft) => void) {
     draft.limit !== '';
 
   function validate(submit = false): Project | null {
+    cancelAnimationFrame(frame);
+    frame = 0;
+    if (redraw) dimension();
+    redraw = false;
     if (submit) {
       for (const list of lists) for (const row of draft[list]) touched.add(row.id);
     }
@@ -83,6 +95,9 @@ export function editor(changed: (draft: Draft) => void) {
       .map((s) => lengthOf(s.length) ?? 0);
     const stockScale = Math.max(length ?? 0, ...stockLengths);
     const reference = Math.max(quantityOf(draft.limit, true) === 0 ? 0 : (length ?? 0), ...stockLengths);
+    const standard = length ?? 60000;
+    const ranges = workingRanges(standard, stockScale || standard, lengthOf(draft.kerf, true) ?? 0);
+    for (const [id, sync] of sizes) sync(ranges[id], draft[id]);
     el('reference').textContent =
       reference && (reference !== length || draft.stock.length > 0)
         ? 'Общая шкала деталей — ' + mm(reference)
@@ -91,10 +106,17 @@ export function editor(changed: (draft: Draft) => void) {
       for (const row of draft[list]) {
         const n = lengthOf(row.length);
         const scale = list === 'parts' ? reference : stockScale;
+        rowScales[list].get(row.id)!(
+          list === 'parts' ? reference || standard : ranges.stock,
+          row.length,
+        );
         const meter = el(row.id + '-meter');
         const width =
           n && scale && n <= scale && !invalid.has(row.id + '.length') ? (n / scale) * 100 : 0;
-        if (meter.style.width !== width + '%') meter.style.width = width + '%';
+        if (widths.get(meter) !== width) {
+          meter.style.width = width + '%';
+          widths.set(meter, width);
+        }
       }
     }
     const stockCount = draft.stock.reduce((sum, s) => sum + (quantityOf(s.quantity) ?? 0), 0);
@@ -121,7 +143,7 @@ export function editor(changed: (draft: Draft) => void) {
   function edit() {
     el('feedback').textContent = '';
     changed(draft);
-    validate();
+    if (!frame) frame = requestAnimationFrame(() => validate());
   }
 
   function toggleNames(list: List, visible: boolean) {
@@ -134,6 +156,7 @@ export function editor(changed: (draft: Draft) => void) {
     const parts = list === 'parts';
     const noun = parts ? 'детали' : 'остатка';
     const container = el(list);
+    rowScales[list].clear();
     const fragment = document.createDocumentFragment();
     const rows = draft[list];
     for (const [index, row] of rows.entries()) {
@@ -154,10 +177,10 @@ export function editor(changed: (draft: Draft) => void) {
         return node;
       };
       const length = field('length', 'Длина');
-      const unit = create('div', 'unit');
+      const unit = create('div', 'unit control');
       length.placeholder = 'Длина';
-      unit.append(length, create('span', '', 'мм'));
-      const qty = create('div', 'qty');
+      unit.append(length, create('span', 'suffix', 'мм'), pasteButton(length, length.ariaLabel!));
+      const qty = create('div', 'qty control');
       const count = field('quantity', 'Количество');
       function step(delta: number) {
         const n = quantityOf(row.quantity);
@@ -166,13 +189,14 @@ export function editor(changed: (draft: Draft) => void) {
           return;
         }
         if (n + delta < 1 || n + delta > LIMIT.units) return;
-        row.quantity = count.value = String(n + delta);
-        edit();
+        count.value = String(n + delta);
+        count.dispatchEvent(new Event('input', { bubbles: true }));
       }
       qty.append(
         button('−', 'Уменьшить количество ' + position, () => step(-1)),
         count,
         button('+', 'Увеличить количество ' + position, () => step(1)),
+        pasteButton(count, count.ariaLabel!),
       );
       const remove = button(
         '×',
@@ -191,9 +215,14 @@ export function editor(changed: (draft: Draft) => void) {
       const meter = create('b');
       meter.id = row.id + '-meter';
       meter.style.backgroundColor = colour(row.id);
-      track.append(meter);
+      const scale = slider(length, length.ariaLabel!);
+      rowScales[list].set(row.id, scale.sync);
+      const bar = create('span', 'meter');
+      bar.append(meter);
+      track.append(bar, scale.range);
       const label = field('label', 'Название');
-      label.className = 'label';
+      const name = create('div', 'label control');
+      name.append(label, pasteButton(label, label.ariaLabel!));
       label.placeholder = 'Название (по желанию)';
       const heading = create('div', 'row-title');
       heading.append(
@@ -207,12 +236,17 @@ export function editor(changed: (draft: Draft) => void) {
         qty,
         remove,
         track,
-        label,
+        name,
       );
       for (const node of [length, count, label]) {
         const note = create('small', 'error');
         note.id = node.id + '-error';
-        root.append(note);
+        const box = create(
+          'div',
+          'messages ' + (node === length ? 'length-note' : node === count ? 'qty-note' : 'label-note'),
+        );
+        box.append(note);
+        root.append(box);
       }
       fragment.append(root);
     }
@@ -273,18 +307,29 @@ export function editor(changed: (draft: Draft) => void) {
       );
     };
   }
-  for (const field of fields)
-    input(field).oninput = () => {
-      draft[field] = input(field).value;
-      dimension();
+  for (const field of fields) {
+    const node = input(field);
+    const title = node.labels![0].textContent!.trim();
+    const control = node.parentElement!;
+    control.append(pasteButton(node, title));
+    if (field !== 'limit') {
+      const scale = slider(node, title, field !== 'standard');
+      sizes.set(field, scale.sync);
+      control.after(scale.range);
+    }
+    node.oninput = () => {
+      draft[field] = node.value;
+      if (field !== 'threshold' && field !== 'limit') redraw = true;
       edit();
     };
+  }
   select.onchange = () => {
     if (isMode(select.value)) draft.mode = select.value;
     edit();
   };
   return {
     load(data: Draft) {
+      cancelPaste();
       touched.clear();
       draft = data;
       for (const f of fields) input(f).value = draft[f];
@@ -296,7 +341,7 @@ export function editor(changed: (draft: Draft) => void) {
       }
       warehouse.open = !!draft.stock.length;
       advanced.open = false;
-      dimension();
+      redraw = true;
       validate();
       advanced.open = customSettings();
     },

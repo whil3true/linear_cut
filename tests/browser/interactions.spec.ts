@@ -24,13 +24,13 @@ test('keyboard inputs, undo, validation, reset, theme and local recovery', async
   await length.fill('103,5');
   await page.getByLabel('Увеличить количество детали 4', { exact: true }).click();
   await page.locator('#parts-names').click();
-  await page.getByLabel('Название детали 4').fill('Рама');
+  await page.getByLabel('Название детали 4', { exact: true }).fill('Рама');
   await page.getByLabel('Удалить деталь 4').click();
   await page.locator('#parts-undo').click();
   await page.reload();
   await expect(page.locator('#sample')).toBeHidden();
   await expect(length).toHaveValue('103,5');
-  await expect(page.getByLabel('Название детали 4')).toHaveValue('Рама');
+  await expect(page.getByLabel('Название детали 4', { exact: true })).toHaveValue('Рама');
   await expect(page.getByLabel('Количество детали 4', { exact: true })).toHaveValue('2');
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
   await page.locator('#advanced summary').click();

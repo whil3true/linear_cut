@@ -70,3 +70,53 @@ for (const [name, draft] of Object.entries(samples)) {
     );
   });
 }
+
+test('500 rows: coalesce rapid text and slider edits, flush on leave, never restart search', async ({
+  tool: page,
+}) => {
+  let jobs = 0;
+  page.on('worker', () => jobs++);
+  await page.addInitScript(
+    (draft) => localStorage.setItem('liner-cut:project', JSON.stringify({ version: 1, draft })),
+    samples.maximum,
+  );
+  await page.goto('./');
+  await expect(page.locator('#output')).toBeVisible();
+  const result = await page.evaluate(async () => {
+    const storage = Storage.prototype.setItem;
+    let writes = 0;
+    Storage.prototype.setItem = function (key, value) {
+      if (key === 'liner-cut:project') writes++;
+      storage.call(this, key, value);
+    };
+    async function burst(id: string, start: number) {
+      const field = document.getElementById(id) as HTMLInputElement;
+      const t = performance.now();
+      for (let i = 0; i < 120; i++) {
+        field.value = String(start + i);
+        field.dispatchEvent(new Event('input', { bubbles: true }));
+      }
+      const sync = performance.now() - t;
+      const hidden = document.getElementById('output')!.hidden;
+      await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      return { id, sync, total: performance.now() - t, hidden };
+    }
+    const runs = [];
+    for (const id of ['standard', 'standard-range'])
+      for (let i = 0; i < 3; i++) runs.push(await burst(id, id === 'standard' ? 6000 : 6100));
+    const saved = () => JSON.parse(localStorage.getItem('liner-cut:project')!).draft.standard;
+    const final = saved();
+    const last = document.getElementById('standard') as HTMLInputElement;
+    last.value = '3900,1';
+    last.dispatchEvent(new Event('input', { bubbles: true }));
+    window.dispatchEvent(new PageTransitionEvent('pagehide'));
+    return { runs, writes, final, leave: saved() };
+  });
+  console.log(JSON.stringify(result));
+  expect(result.runs.every((r) => r.hidden)).toBeTruthy();
+  expect(result.final).toBe('6219');
+  expect(result.leave).toBe('3900,1');
+  expect(result.writes).toBe(7);
+  expect(jobs).toBe(1);
+  await expect(page.locator('#standard-range')).toHaveValue('3900.1');
+});

@@ -105,6 +105,9 @@ import {modes} from '../domain/project.ts';
       <p>Данные хранятся в этом браузере на устройстве. После очистки локального проекта при следующем открытии появится пустая форма. Для постоянной копии карты используйте CSV или печать.</p>
     </details>
   </main>
+  <template id="paste-template">
+    <button type="button" class="paste-button"><Slot name="paste"/></button>
+  </template>
   <Confirmation/>
   <dialog id="importer" aria-labelledby="import-title">
     <h2 id="import-title">Вставить из Excel</h2>
@@ -116,7 +119,7 @@ import {modes} from '../domain/project.ts';
     </select>
     <label class="check"><input type="checkbox" id="heading"/> Пропустить заголовок</label>
     <label for="paste-text">Данные из буфера обмена</label>
-    <textarea id="paste-text" rows="4" placeholder="2500&#9;2&#9;Стойка" autofocus></textarea>
+    <div class="control clipboard-text"><textarea id="paste-text" rows="4" placeholder="2500&#9;2&#9;Стойка" autofocus></textarea></div>
     <p class="error" id="paste-error" role="alert"></p>
     <div class="review"></div>
     <div class="actions">

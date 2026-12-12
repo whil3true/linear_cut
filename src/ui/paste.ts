@@ -1,3 +1,4 @@
+import { cancelPaste, pasteButton } from './clipboard.ts';
 import { preview, type List } from '../io/import.ts';
 import { LIMIT, type Row } from '../domain/project.ts';
 import { addRow, table, el, input } from './dom.ts';
@@ -10,19 +11,24 @@ export function importer() {
   const error = el('paste-error');
   const review = dialog.querySelector('.review')!;
   let frame = 0;
+  function oversized() {
+    cancelAnimationFrame(frame);
+    frame = 0;
+    error.textContent = 'Слишком много текста. Вставьте до 100 000 знаков.';
+    apply.disabled = true;
+    review.replaceChildren();
+  }
+  raw.after(pasteButton(raw, 'Таблица', oversized));
   raw.onpaste = (event) => {
     const text = event.clipboardData?.getData('text/plain');
     if (text && raw.value.length - raw.selectionEnd + raw.selectionStart + text.length > LIMIT.paste) {
       event.preventDefault();
-      cancelAnimationFrame(frame);
-      frame = 0;
-      error.textContent = 'Слишком много текста. Вставьте до 100 000 знаков.';
-      apply.disabled = true;
-      review.replaceChildren();
+      oversized();
     }
   };
   el('dismiss').onclick = () => dialog.close();
   dialog.onclose = () => {
+    cancelPaste();
     cancelAnimationFrame(frame);
     frame = 0;
     raw.value = '';

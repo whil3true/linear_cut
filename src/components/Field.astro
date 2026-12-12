@@ -4,10 +4,10 @@ const {id,title,value,count}=Astro.props;
 ---
 <div class="field">
   <label for={id}>{title}</label>
-  <div class="unit">
+  <div class="unit control">
     <input id={id} value={value} inputmode={count?'numeric':'decimal'} placeholder={count?'Без лимита':undefined}
       aria-describedby={id+'-error'} autocomplete="off" />
-    <span>{count?'шт.':'мм'}</span>
+    <span class="suffix">{count?'шт.':'мм'}</span>
   </div>
-  <small class="error" id={id+'-error'}></small>
+  <div class="messages"><small class="error" id={id+'-error'}></small></div>
 </div>

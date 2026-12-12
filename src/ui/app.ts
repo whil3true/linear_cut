@@ -31,6 +31,19 @@ function persist(draft: Draft | null) {
       : 'Не удалось удалить локальные данные.';
 }
 
+let pending: Draft | undefined;
+let saveFrame = 0;
+function flush() {
+  cancelAnimationFrame(saveFrame);
+  saveFrame = 0;
+  if (pending) persist(pending);
+  pending = undefined;
+}
+window.addEventListener('pagehide', flush);
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) flush();
+});
+
 function finish() {
   worker?.terminate();
   worker = undefined;
@@ -46,7 +59,8 @@ function changed(draft: Draft) {
   if (attempted && !stale)
     view.state('Данные изменились', 'Обновите раскрой, чтобы получить актуальную карту.');
   stale = true;
-  persist(draft);
+  pending = draft;
+  if (!saveFrame) saveFrame = requestAnimationFrame(flush);
 }
 
 function completed(outcome: Outcome, focus: boolean) {
@@ -120,6 +134,8 @@ function run(user = true) {
 }
 
 function replace(example: boolean) {
+  pending = undefined;
+  flush();
   finish();
   dirty = false;
   attempted = false;
