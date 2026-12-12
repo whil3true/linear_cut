@@ -1,2 +1,14 @@
-# linear_cut
-Online linear cutting optimizer
+# Linear Cut
+
+Онлайн-оптимизатор линейного раскроя. Project Independence / MicroTools, Phase II-A, пилот M02.
+
+Статус: предпроизводство, v0.1-draft, 12.12.2026. Коммерческое название и визуальная концепция не утверждены.
+
+- [Требования к продукту](docs/PRODUCT_SPEC.md)
+- [Модель расчёта и алгоритм](docs/SOLVER_SPEC.md)
+- [Интерфейс и архитектура](docs/UX_ARCHITECTURE.md)
+- [Тестирование и запуск](docs/VALIDATION_LAUNCH.md)
+- [Журнал проекта](docs/PROGRESS.md)
+- [Инструкции агенту](AGENTS.md)
+
+Стартовый комплект содержит только документы; реализация, CI и публикация ещё не созданы.
