@@ -1,9 +1,13 @@
 ---
+import HelpButton from './HelpButton.astro';
 interface Props {id:string; title:string; value:string; count?:boolean}
 const {id,title,value,count}=Astro.props;
 ---
 <div class="field">
-  <label for={id}>{title}</label>
+  <div class="field-title">
+    <label for={id}>{title}</label>
+    {id==='kerf' && <HelpButton topic="kerf"/>}
+  </div>
   <div class="unit control">
     <input id={id} value={value} inputmode={count?'numeric':'decimal'} placeholder={count?'Без лимита':undefined}
       aria-describedby={id+'-error'} autocomplete="off" />

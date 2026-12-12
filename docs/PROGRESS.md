@@ -137,3 +137,8 @@ Next: create/initialize repository, review draft requirements, confirm cut conve
 
 - После 7567bd5 обновлены material.ts и tool.css. VIS-002/004. Подпись в разрыве линии, прозрачный контейнер без перехода. Проекция торцовок в верхнюю грань и окраска видимого торца при ненулевой правой торцовке. Отслеживание смены DPR.
 - `npm run typecheck && npm run build`, затем `npm run typecheck && npm run test:browser -- material` — без диагностик, 3/3. Измерены пиксели и прозрачные зоны на 1280 и 360 px при DPR 1/1,5/2, сериях из 20 переключений темы с обычной настройкой движения. Следом HELP-001/002/003 и завершение манифеста.
+
+## 12.12.2026 · Phase II-B · Обучение и манифест
+
+- Canvas сохранён как c3065e8, [Check MVP](https://github.com/whil3true/linear_cut/actions/runs/48996621730) успешен по данным GitHub. HELP-001/002/003 и ASSET-001. Help и HelpButton, topics, help, sheet и importer. Четыре комбинации для пяти шагов рассчитываются при сборке, справка изолирована от черновика. Копируемый TSV соответствует порядку и флажку заголовка. В манифесте девять заглушек, графика не создавалась.
+- `npm run typecheck && npm test && npm run build && npm run test:browser -- interactions smoke project` — без диагностик, 17/17 и 9/9. После просмотра снимков через временный `node work/help-look.mjs` сокращена подпись порядка колонок и уточнены подписи при 360 px. `npm run typecheck && npm test && npm run build && npm run test:browser -- help` — 19/19 и 4/4, включая axe, ручное копирование при отказе и проверку обоих порядков колонок. Следом полная регрессия, сравнительные замеры и актуализация документации.

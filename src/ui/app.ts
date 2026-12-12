@@ -4,6 +4,7 @@ import type { Outcome } from '../solver/solve.ts';
 import { el } from './dom.ts';
 import { confirmReplacement } from './confirmation.ts';
 import { editor } from './editor.ts';
+import { help } from './help.ts';
 import { material } from './material.ts';
 import { resultView } from './result.ts';
 
@@ -158,6 +159,7 @@ function replace(example: boolean) {
 }
 
 material();
+help();
 el('editor').onsubmit = (e) => {
   e.preventDefault();
   run();

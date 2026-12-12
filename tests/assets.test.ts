@@ -6,7 +6,10 @@ import { slots } from '../src/ui/assets.ts';
 test('manifest and named placeholders agree on unique filenames and pixel density', () => {
   const text = (path: string) => readFileSync(path, 'utf8');
   const manifest = text('docs/ASSET_MANIFEST.md').split('\n');
-  const templates = text('src/pages/index.astro') + text('src/components/Result.astro');
+  const templates =
+    text('src/pages/index.astro') +
+    text('src/components/Result.astro') +
+    text('src/components/HelpButton.astro');
   const files = new Set();
   for (const [id, slot] of Object.entries(slots)) {
     assert.ok(templates.includes(`name="${id}"`) || templates.includes(`data-slot="${id}"`));

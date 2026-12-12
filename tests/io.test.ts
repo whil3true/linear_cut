@@ -95,3 +95,34 @@ test('local project round-trip with unfinished fields, corrupt/unknown versions,
   assert.equal(save(draft, unavailable), false);
   assert.equal(save(null, unavailable), false);
 });
+
+test('all displayed spreadsheet examples round-trip through the actual TSV parser', async () => {
+  const { sampleSheet } = await import('../src/ui/sheet.ts');
+  for (const first of [true, false])
+    for (const header of [true, false]) {
+      const { headings, rows, text } = sampleSheet(first, header);
+      assert.deepEqual(
+        text.split('\n').map((line) => line.split('\t')),
+        header ? [headings, ...rows] : rows,
+      );
+      for (const list of ['parts', 'stock'] as const) {
+        const imported = preview(text, list, [], first, header);
+        assert.deepEqual(imported.errors, []);
+        assert.deepEqual(
+          imported.rows.map((r) => [r.label, r.length, r.quantity]),
+          [
+            ['Стойка', '1250,5', '2'],
+            ['Полка', '700', '1'],
+          ],
+        );
+      }
+    }
+});
+
+test('a reserved undo ID is excluded without consuming a row or a unit', () => {
+  const existing = demo().parts;
+  const reserved = existing.splice(1, 1)[0];
+  const result = preview('1\t9996', 'parts', existing, false, false, reserved);
+  assert.deepEqual(result.errors, []);
+  assert.equal(result.rows[0].id, 'p4');
+});

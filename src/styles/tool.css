@@ -231,7 +231,7 @@ dialog {
   grid-template-rows: subgrid;
   min-width: 0;
 }
-.field > label {
+.field-title {
   align-self: end;
 }
 .field .messages {
@@ -366,14 +366,12 @@ details[open] > summary::after {
   display: none;
 }
 .hint,
-.note,
-.help p {
+.note {
   font-size: 13px;
   color: var(--muted);
 }
 .hint,
-.advanced .fields,
-.help p {
+.advanced .fields {
   margin: 10px 0;
 }
 .note {
@@ -590,13 +588,6 @@ details[open] > summary::after {
 .project p {
   flex-basis: 100%;
 }
-.help {
-  padding-top: 9px;
-  border-top: 1px solid var(--border);
-  margin-top: 28px;
-  color: var(--muted);
-  font-size: 14px;
-}
 .error,
 #feedback {
   color: var(--error);
@@ -690,13 +681,10 @@ textarea {
   .unit input {
     padding-inline: 7px 3px;
   }
-  .suffix {
+  #limit::placeholder {
     font-size: 12px;
   }
-  .qty input {
-    font-size: 16px;
-  }
-  .quantity-title {
+  .suffix {
     font-size: 12px;
   }
 }

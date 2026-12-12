@@ -1,10 +1,12 @@
 ---
+import HelpButton from './HelpButton.astro';
 import Slot from './Slot.astro';
 ---
 <section class="panel result" id="result" aria-labelledby="status" tabindex="-1">
   <div class="status">
     <span class="ok" id="ok" hidden><Slot name="verified"/></span>
     <h2 id="status" aria-live="polite" aria-atomic="true">Введите размеры деталей</h2>
+    <HelpButton topic="result"/>
   </div>
   <p id="message"></p>
   <div id="output" hidden>

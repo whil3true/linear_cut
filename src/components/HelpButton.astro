@@ -1,0 +1,11 @@
+---
+import Slot from './Slot.astro';
+import { topics, type Topic } from '../ui/topics.ts';
+interface Props { topic: Topic }
+const {topic} = Astro.props;
+const label = topic==='guide' ? topics.guide : 'Помощь — ' + topics[topic];
+---
+<button type="button" class="help-button" data-help={topic} aria-label={label} title={label} aria-haspopup="dialog">
+  <Slot name="help"/>
+  {topic==='guide' && <span>Как пользоваться</span>}
+</button>

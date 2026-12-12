@@ -1,9 +1,11 @@
+import { sheetExample } from './sheet.ts';
 import { cancelPaste, pasteButton } from './clipboard.ts';
 import { preview, type List } from '../io/import.ts';
 import { LIMIT, type Row } from '../domain/project.ts';
 import { addRow, table, el, input } from './dom.ts';
 
 export function importer() {
+  const showExample = sheetExample();
   const dialog = el<HTMLDialogElement>('importer');
   const raw = el<HTMLTextAreaElement>('paste-text');
   const layout = el<HTMLSelectElement>('layout');
@@ -49,7 +51,7 @@ export function importer() {
       error.textContent = raw.value ? errors.slice(0, 3).join(' ') : '';
       review.replaceChildren();
       if (rows.length) {
-        const t = table(['Длина, мм', 'Количество', 'Метка']);
+        const t = table(['Длина, мм', 'Количество', 'Название']);
         for (const row of rows) addRow(t, [row.length, row.quantity, row.label]);
         review.append(t);
       }
@@ -73,6 +75,7 @@ export function importer() {
     };
     layout.value = 'last';
     input('heading').checked = false;
+    showExample();
     refresh();
     dialog.showModal();
   };

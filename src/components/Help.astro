@@ -1,0 +1,125 @@
+---
+import { defaults } from '../domain/project.ts';
+import { parse } from '../domain/parse.ts';
+import { solve } from '../solver/solve.ts';
+
+// Prepare the four tiny tutorial maps once at build time. Fail the build on a bad example.
+const plans = [3,0].flatMap(kerf => [1,2].map(quantity => {
+  const input = parse({...defaults(),kerf:String(kerf),
+    parts:[{id:'p1',label:'Стойка',length:'2000',quantity:String(quantity)}]});
+  if (!input.ok) throw Error('Invalid guide input');
+  const result = solve(input.project);
+  if (result.status !== 'found' || result.plan.bars.length !== 1) throw Error('Invalid guide plan');
+  return result.plan;
+}));
+---
+<dialog id="help" aria-labelledby="help-title">
+  <div class="help-head">
+    <h2 id="help-title"></h2>
+    <button id="help-close" aria-label="Закрыть помощь" autofocus>×</button>
+  </div>
+  <div id="tip">
+    <section id="tip-material" hidden>
+      <div class="illustration"><b>Покупка · 6 000 мм</b><div class="mini-bar"></div><span>Лимит 2 → до двух заготовок</span></div>
+      <p>Укажите полную длину одной заготовки. Пустой лимит разрешает любую закупку, ноль оставляет только склад. Все отрезки должны быть одного сечения и материала.</p>
+    </section>
+    <section id="tip-kerf" hidden>
+      <div class="illustration"><div class="equation"><b>2 000 мм</b> + <b class="loss">3 мм</b> = 2 003 мм</div><small>Деталь + пропил = расход на деталь</small></div>
+      <p>Пропил — ширина материала, которую снимает пила за один рез. Учитываем по резу на каждую деталь, включая последнюю. Укажите 0, если потерь на рез нет.</p>
+    </section>
+    <section id="tip-trim" hidden>
+      <div class="illustration"><b>Заготовка 1 000 мм</b><div class="mini-bar trim-demo"></div><span>50 + 900 + 50 мм</span></div>
+      <p>С каждого края убираем указанную длину вместе с торцевым резом. В примере для деталей и их пропилов остаётся 900 мм. Введите 0 или хотя бы ширину пропила на каждом торце.</p>
+    </section>
+    <section id="tip-threshold" hidden>
+      <div class="illustration"><b>Порог 200 мм</b><div class="equation"><b class="scrap">199 мм · отход</b><b class="rest">200 мм · полезный</b></div></div>
+      <p>Положительный остаток от заданного порога пригоден для новой работы. Более короткий отрезок входит в потери вместе с пропилом и торцовками.</p>
+    </section>
+    <section id="tip-mode" hidden>
+      <div class="illustration">
+        <b>Деталь 1 500 мм · пропил 3 мм</b>
+        <table>
+          <thead><tr><th>Режим</th><th>Со склада</th><th>Остаток</th></tr></thead>
+          <tbody>
+            <tr><td>Экономия материала</td><td>2 000 мм</td><td class="rest">497 мм</td></tr>
+            <tr><td>Сохранение остатков</td><td>1 600 мм</td><td class="scrap">97 мм</td></tr>
+          </tbody>
+        </table>
+        <small>Порог 200 мм, без торцовок. В обоих случаях покупать ничего не нужно.</small>
+      </div>
+      <p>Сначала сокращаем закупку. Затем «Экономия» уменьшает потери, а «Сохранение» бережёт склад. При прочих равных предпочтительнее длинные полезные остатки.</p>
+    </section>
+    <section id="tip-parts" hidden>
+      <div class="illustration"><b>Деталь №1 · Стойка</b><div class="mini-bar part-demo"></div><span>2 000 мм × 2 шт. · шкала 6 000 мм</span></div>
+      <p>Введите длину одной детали и количество. Плюс и минус меняют число штук. Полоска показывает относительную длину. Включите названия, чтобы различать детали в карте, CSV и печати. Скрытие полей сохраняет текст.</p>
+    </section>
+    <section id="tip-stock" hidden>
+      <div class="illustration"><b>Склад · 2 500 мм</b><div class="mini-bar stock-demo"></div><span>2 × (1 200 + 3) мм → остаток 94 мм</span></div>
+      <p>Укажите длину и количество имеющихся отрезков. Здесь две детали помещаются без покупки при нулевой торцовке. К складу применяются те же торцовки. Неиспользованные отрезки остаются на складе.</p>
+    </section>
+    <section id="tip-excel" hidden>
+      <div class="illustration"><b>Ячейки → Вставка → Проверка</b>
+        <div class="equation"><b>1250,5</b><b>2</b><b>Рама</b></div>
+        <small>В числовых ячейках укажите только 1250,5 и 2.</small>
+      </div>
+      <p>Скопируйте ячейки из Excel. Выберите порядок столбцов, отметьте заголовок, если он есть, и проверьте все строки. Для названий нужна табуляция. Две колонки без названия можно разделять пробелами. Не вставляйте переносы внутри ячейки.</p>
+    </section>
+    <section id="tip-result" hidden>
+      <div class="illustration" id="sample-map"></div>
+      <p>Нажмите на деталь или её название в легенде, чтобы подсветить все экземпляры. В подробностях указаны координаты до пропила. Использование — доля готовых деталей в длине взятых заготовок. Общий остаток включает полезные отрезки и короткие отходы.</p>
+    </section>
+    <button class="link" id="open-guide">Открыть руководство по шагам</button>
+  </div>
+  <div id="guide" hidden data-plans={JSON.stringify(plans)}>
+    <p class="note">Учебный пример · ваш проект не изменится</p>
+    <progress id="steps" max="5" value="1" aria-label="Шаг руководства"></progress>
+    <h3 id="step-title" tabindex="-1"></h3>
+    <section hidden>
+      <div class="illustration">
+        <b>Заготовка · 6 000 мм</b>
+        <div class="mini-bar"></div>
+        <div class="options" role="group" aria-label="Пропил в примере">
+          <span>Пропил</span><button data-kerf="0">0 мм</button><button data-kerf="3">3 мм</button>
+        </div>
+      </div>
+      <p>Укажите длину исходного материала и ширину реза. Пропил учитывается после каждой детали, включая последнюю. В примере нет торцовок и склада.</p>
+    </section>
+    <section hidden>
+      <div class="illustration">
+        <b>Деталь №1 · Стойка</b><div class="mini-bar part-demo"></div>
+        <div class="options" role="group" aria-label="Количество в примере">
+          <span>2 000 мм ×</span><button data-qty="1">1 шт.</button><button data-qty="2">2 шт.</button>
+        </div>
+      </div>
+      <p>Введите длину одной детали и выберите количество. Размеры до 1 000 000 мм вводите с точностью до 0,1 мм через точку или запятую. В каждом списке до 500 строк и 10 000 штук.</p>
+    </section>
+    <section hidden>
+      <div class="illustration">
+        <b id="guide-order"></b>
+        <button id="try-calc" class="primary">Рассчитать пример</button>
+        <p id="guide-total" role="status"></p>
+      </div>
+      <p>В проекте нажмите «Рассчитать раскрой». Алгоритм сравнит варианты и проверит карту. Минимум покупки не гарантирован. После изменения данных повторите расчёт.</p>
+    </section>
+    <section hidden>
+      <div class="illustration">
+        <div id="guide-map"></div>
+        <p role="status" id="guide-choice"></p>
+      </div>
+      <p>Нажмите на цветную деталь. Подсветятся все её экземпляры. Серый участок показывает остаток. Перед работой сверьте размеры. Расчёт учитывает только прямые резы без сращивания и не оценивает прочность.</p>
+    </section>
+    <section hidden>
+      <div class="illustration">
+        <div class="options" role="group" aria-label="Что сохранить">
+          <button data-format="csv">CSV</button><button data-format="print">Печать / PDF</button>
+        </div>
+        <div id="guide-export"></div>
+      </div>
+      <p>Скачайте CSV со всеми резами или выберите «Распечатать / PDF» и сохранение в PDF в браузере. Здесь хранится один локальный черновик. После очистки откроется пустая форма.</p>
+    </section>
+    <div class="actions">
+      <button id="guide-back">Назад</button>
+      <button id="guide-next" class="primary">Далее</button>
+    </div>
+  </div>
+</dialog>
