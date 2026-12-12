@@ -16,3 +16,10 @@ Next: create/initialize repository, review draft requirements, confirm cut conve
 - Owner approved modern professional responsive UX, novice-friendly interaction, light/dark themes, tool-first homepage, all functions free, temporary name Liner Cut and later SEO naming research.
 - ART_DIRECTION.md records approved constraints and proposed design directions. No final visual concept, solver convention, implementation, deployment or SEO naming study approved/completed here.
 - Next: select visual concept, review solver convention, then scoped Codex implementation.
+
+## 2026-12-12 — visual direction selection
+
+- PR #1 merged (owner reported; ART_DIRECTION.md verified in dev).
+- Owner selected Graphite & Amber for light/dark themes and approved portfolio-wide reuse of technology and templates with individual visual identities.
+- ART_DIRECTION.md v0.3 records the selected direction and starting color tokens; final desktop/mobile mockups, contrast validation and solver convention still pending.
+- No production code, deployment, branding research or external spending performed. Next: review full mockups and cut model, then scoped Codex implementation.
