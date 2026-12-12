@@ -113,7 +113,13 @@ document.addEventListener('focusout', (event) => {
   hide();
 });
 document.addEventListener('keydown', (event) => {
-  if (event.key !== 'Escape' || !anchor || tip.hidden) return;
+  if (event.key !== 'Escape' || !anchor) return;
+  // Resolve a pending placement before deciding whether Escape belongs to the dialog.
+  if (frame) {
+    cancelAnimationFrame(frame);
+    position();
+  }
+  if (!anchor || tip.hidden) return;
   event.preventDefault(); // Dismiss the hint before closing a containing dialog.
   dismissed = tip.textContent ?? '';
   hide();

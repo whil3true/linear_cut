@@ -281,8 +281,20 @@ test('dismissal lasts only for the current reason and submission reopens advance
   await page.locator('#advanced summary').click();
   await field.fill('1');
   await expect(hint).toContainText('не меньше ширины');
+  await placement(page);
   await page.keyboard.press('Escape');
   await expect(hint).toBeHidden();
+  // Refocusing schedules a new hint. Escape can arrive before its first layout.
+  const dismissed = await field.evaluate((node) => {
+    node.blur();
+    node.focus();
+    const key = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true });
+    return !node.dispatchEvent(key);
+  });
+  expect(dismissed).toBe(true);
+  await page.evaluate(() => new Promise(requestAnimationFrame));
+  await expect(hint).toHaveCount(0);
+  await expect(field).toBeFocused();
   await field.fill('1,11');
   await expect(hint).toContainText('один знак');
   await field.fill('1');
