@@ -1,0 +1,262 @@
+import {
+  defaults,
+  isMode,
+  LIMIT,
+  modes,
+  nextId,
+  type Draft,
+  type Project,
+  type Row,
+} from '../domain/project.ts';
+import { parse, lengthOf, quantityOf, type Issue } from '../domain/parse.ts';
+import type { List } from '../io/import.ts';
+import { tooLong } from '../solver/solve.ts';
+import { el, input, create, button, colour, dot, mm } from './dom.ts';
+import { dimension } from './material.ts';
+import { importer } from './paste.ts';
+
+const fields = ['standard', 'kerf', 'start', 'end', 'threshold', 'limit'] as const;
+const lists = ['parts', 'stock'] as const;
+type Line = Row<string>;
+
+export function editor(changed: (draft: Draft) => void) {
+  let draft = defaults();
+  const paste = importer();
+  const advanced = el<HTMLDetailsElement>('advanced');
+  const warehouse = el<HTMLDetailsElement>('warehouse');
+  const select = el<HTMLSelectElement>('mode');
+  const names = { stock: false, parts: false };
+  const removed: Partial<Record<List, { row: Line; index: number }>> = {};
+  let errors = new Set<string>();
+
+  function validate(submit = false): Project | null {
+    const parsed = parse(draft);
+    const issues: Issue[] = parsed.ok
+      ? tooLong(parsed.project).map((id) => ({
+          field: id + '.length',
+          code: 'length',
+          message:
+            'Не помещается с учётом пропила, торцовок и доступных заготовок. Проверьте длину или склад.',
+        }))
+      : parsed.issues;
+    const invalid = new Set(issues.map((issue) => issue.field));
+    for (const id of errors) {
+      if (invalid.has(id)) continue;
+      const notice = document.getElementById(id + '-error');
+      if (notice) notice.textContent = '';
+      document.getElementById(id)?.removeAttribute('aria-invalid');
+    }
+    errors = invalid;
+    for (const { field, message } of issues) {
+      const note = el(field + '-error');
+      if (note.textContent !== message) note.textContent = message;
+      if (field !== 'parts' && field !== 'stock') el(field).setAttribute('aria-invalid', 'true');
+    }
+    if (submit && issues.length) {
+      const id = issues[0].field;
+      if (['start', 'end', 'threshold', 'limit', 'mode'].includes(id)) advanced.open = true;
+      if (id === 'stock' || /^s\d/.test(id)) warehouse.open = true;
+      if (id.endsWith('.label')) {
+        const list = id.startsWith('s') ? 'stock' : 'parts';
+        toggleNames(list, true);
+      }
+      el('feedback').textContent = 'Проверьте выделенные поля.';
+      el(id === 'parts' || id === 'stock' ? id + '-add' : id).focus();
+    }
+    const length = lengthOf(draft.standard);
+    const stockLengths = draft.stock
+      .filter((s) => quantityOf(s.quantity))
+      .map((s) => lengthOf(s.length) ?? 0);
+    const stockScale = Math.max(length ?? 0, ...stockLengths);
+    const reference = Math.max(quantityOf(draft.limit, true) === 0 ? 0 : (length ?? 0), ...stockLengths);
+    el('reference').textContent =
+      reference && (reference !== length || draft.stock.length > 0)
+        ? 'Общая шкала деталей — ' + mm(reference)
+        : '';
+    for (const list of lists) {
+      for (const row of draft[list]) {
+        const n = lengthOf(row.length);
+        const scale = list === 'parts' ? reference : stockScale;
+        const meter = el(row.id + '-meter');
+        const width =
+          n && scale && n <= scale && !invalid.has(row.id + '.length') ? (n / scale) * 100 : 0;
+        if (meter.style.width !== width + '%') meter.style.width = width + '%';
+      }
+    }
+    const stockCount = draft.stock.reduce((sum, s) => sum + (quantityOf(s.quantity) ?? 0), 0);
+    el('available').textContent = issues.some((i) => /^s\d|^stock$/.test(i.field))
+      ? 'Есть ошибка'
+      : draft.stock.length
+        ? stockCount + ' шт.'
+        : '';
+    const extra = ['start', 'end', 'threshold', 'limit'];
+    const hasError = issues.some((i) => extra.includes(i.field));
+    const show =
+      draft.mode !== 'economy' ||
+      draft.start !== '0' ||
+      draft.end !== '0' ||
+      draft.threshold !== '200' ||
+      draft.limit !== '';
+    el('settings').textContent = hasError
+      ? 'Проверьте дополнительные параметры.'
+      : show
+        ? `Торцовка ${draft.start} / ${draft.end} мм · Порог ${draft.threshold} мм · ${draft.limit ? 'Лимит ' + draft.limit + ' шт.' : 'Без лимита'} · ${modes[draft.mode]}`
+        : '';
+    el('priority').textContent =
+      'В первую очередь сокращаем закупку. Затем ' +
+      (draft.mode === 'economy'
+        ? 'уменьшаем потери, расход склада и отдаём приоритет длинным остаткам.'
+        : 'бережём склад, отдаём приоритет длинным остаткам и уменьшаем потери.');
+    return parsed.ok ? parsed.project : null;
+  }
+
+  function edit() {
+    el('feedback').textContent = '';
+    changed(draft);
+    validate();
+  }
+
+  function toggleNames(list: List, visible: boolean) {
+    names[list] = visible;
+    el(list + '-names').ariaPressed = String(visible);
+    el(list).classList.toggle('names', visible);
+  }
+
+  function render(list: List) {
+    const parts = list === 'parts';
+    const noun = parts ? 'детали' : 'остатка';
+    const container = el(list);
+    const fragment = document.createDocumentFragment();
+    const rows = draft[list];
+    for (const [index, row] of rows.entries()) {
+      const root = create('div', 'part');
+      const position = noun + ' ' + (index + 1);
+      const field = (key: 'length' | 'quantity' | 'label', title: string) => {
+        const node = create('input');
+        node.id = row.id + '.' + key;
+        node.value = row[key];
+        node.ariaLabel = title + ' ' + position;
+        node.inputMode = key === 'length' ? 'decimal' : key === 'quantity' ? 'numeric' : 'text';
+        node.setAttribute('aria-describedby', node.id + '-error');
+        node.oninput = () => {
+          row[key] = node.value;
+          edit();
+        };
+        return node;
+      };
+      const length = field('length', 'Длина');
+      const unit = create('div', 'unit');
+      length.placeholder = 'Длина';
+      unit.append(length, create('span', '', 'мм'));
+      const qty = create('div', 'qty');
+      const count = field('quantity', 'Количество');
+      function step(delta: number) {
+        const n = quantityOf(row.quantity);
+        if (n === undefined) {
+          count.select();
+          return;
+        }
+        if (n + delta < 1 || n + delta > LIMIT.units) return;
+        row.quantity = count.value = String(n + delta);
+        edit();
+      }
+      qty.append(
+        button('−', 'Уменьшить количество ' + position, () => step(-1)),
+        count,
+        button('+', 'Увеличить количество ' + position, () => step(1)),
+      );
+      const remove = button(
+        '×',
+        'Удалить ' + (parts ? 'деталь ' : 'остаток ') + (index + 1),
+        () => {
+          removed[list] = { row, index };
+          rows.splice(index, 1);
+          render(list);
+          edit();
+          const focus = rows[index] ?? rows[index - 1];
+          el(focus ? focus.id + '.length' : list + '-add').focus();
+        },
+        'remove',
+      );
+      const track = create('div', 'preview');
+      const meter = create('b');
+      meter.id = row.id + '-meter';
+      meter.style.backgroundColor = colour(row.id);
+      track.append(meter);
+      const label = field('label', 'Метка');
+      label.className = 'label';
+      label.placeholder = 'Метка (по желанию)';
+      root.append(dot(row.id), unit, qty, remove, track, label);
+      for (const node of [length, count, label]) {
+        const note = create('small', 'error');
+        note.id = node.id + '-error';
+        root.append(note);
+      }
+      fragment.append(root);
+    }
+    container.replaceChildren(fragment);
+    el(list + '-undo').hidden = !removed[list] || rows.length >= LIMIT.rows;
+    el<HTMLButtonElement>(list + '-add').disabled = rows.length >= LIMIT.rows;
+    toggleNames(list, names[list]);
+  }
+  for (const list of lists) {
+    const prefix = list === 'parts' ? 'p' : 's';
+    el(list + '-names').onclick = () => toggleNames(list, !names[list]);
+    el(list + '-add').onclick = () => {
+      const rows = draft[list];
+      if (rows.length >= LIMIT.rows) return;
+      const id = nextId(rows, prefix);
+      rows.push({ id, length: '', quantity: '1', label: '' });
+      render(list);
+      edit();
+      input(id + '.length').focus();
+    };
+    el(list + '-undo').onclick = () => {
+      const last = removed[list];
+      const rows = draft[list];
+      if (!last || rows.length >= LIMIT.rows) return;
+      if (rows.some((r) => r.id === last.row.id)) last.row.id = nextId(rows, prefix);
+      rows.splice(last.index, 0, last.row);
+      delete removed[list];
+      render(list);
+      edit();
+      input(last.row.id + '.length').focus();
+    };
+    el(list + '-paste').onclick = () =>
+      paste(list, draft[list], (rows) => {
+        draft[list].push(...rows);
+        if (rows.some((r) => r.label)) names[list] = true;
+        render(list);
+        edit();
+        input(rows[0].id + '.length').focus();
+      });
+  }
+  for (const field of fields)
+    input(field).oninput = () => {
+      draft[field] = input(field).value;
+      dimension();
+      edit();
+    };
+  select.onchange = () => {
+    if (isMode(select.value)) draft.mode = select.value;
+    edit();
+  };
+  return {
+    load(data: Draft) {
+      draft = data;
+      for (const f of fields) input(f).value = draft[f];
+      select.value = draft.mode;
+      for (const list of lists) {
+        delete removed[list];
+        names[list] = draft[list].some((row) => row.label.length > 0);
+        render(list);
+      }
+      warehouse.open = !!draft.stock.length;
+      advanced.open = false;
+      dimension();
+      validate();
+      advanced.open = !!el('settings').textContent;
+    },
+    validate,
+  };
+}

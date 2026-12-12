@@ -1,0 +1,16 @@
+---
+interface Props {list:'parts'|'stock'}
+const {list}=Astro.props;
+const parts=list==='parts';
+---
+<div class="column-labels">
+  <span>Длина</span><span>Количество</span>
+  <button type="button" class="link" id={list+'-names'} aria-pressed="false">Метки</button>
+</div>
+<div class="rows" id={list}></div>
+<small class="error" id={list+'-error'} role="alert"></small>
+<div class="actions">
+  <button type="button" id={list+'-add'}>+ Добавить {parts?'деталь':'остаток'}</button>
+  <button type="button" id={list+'-paste'}>Вставить из Excel</button>
+</div>
+<button type="button" id={list+'-undo'} class="link" hidden>Вернуть удалённую строку</button>

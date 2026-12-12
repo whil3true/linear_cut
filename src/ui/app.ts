@@ -1,0 +1,177 @@
+import { defaults, demo, type Draft } from '../domain/project.ts';
+import { restore, save } from '../io/storage.ts';
+import type { Outcome } from '../solver/solve.ts';
+import { el } from './dom.ts';
+import { editor } from './editor.ts';
+import { material } from './material.ts';
+import { resultView } from './result.ts';
+
+const saved = restore();
+let incompatible = saved === 'incompatible';
+let worker: Worker | undefined;
+let timer: number | undefined;
+let stale = false;
+let dirty = false;
+const view = resultView();
+const form = editor(changed);
+const calculate = el<HTMLButtonElement>('calculate');
+const cancel = el('cancel');
+const status = el('saved');
+
+function persist(draft: Draft | null) {
+  if (incompatible) return;
+  status.textContent = save(draft)
+    ? draft
+      ? 'Проект сохранён в этом браузере.'
+      : 'Локальный проект удалён.'
+    : draft
+      ? 'Не удалось сохранить проект. Расчёт доступен.'
+      : 'Не удалось удалить локальные данные.';
+}
+
+function finish() {
+  worker?.terminate();
+  worker = undefined;
+  window.clearTimeout(timer);
+  calculate.hidden = false;
+  cancel.hidden = true;
+  el('result').ariaBusy = 'false';
+}
+function changed(draft: Draft) {
+  dirty = true;
+  el('sample').hidden = true;
+  if (worker) finish();
+  if (!stale) view.state('Данные изменились', 'Обновите раскрой, чтобы получить актуальную карту.');
+  stale = true;
+  persist(draft);
+}
+
+function completed(outcome: Outcome, focus: boolean) {
+  finish();
+  stale = false;
+  if (outcome.status === 'found' || (outcome.status === 'timeout' && outcome.plan)) {
+    view.show(outcome.plan!, outcome.status === 'timeout');
+    if (
+      focus &&
+      (matchMedia('(max-width: 850px)').matches || el('result').getBoundingClientRect().top < 0)
+    ) {
+      el('result').focus({ preventScroll: true });
+      el('result').scrollIntoView({
+        block: 'start',
+        behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
+      });
+    } else if (focus && document.activeElement === cancel) calculate.focus();
+    return;
+  }
+  if (outcome.status === 'impossible') {
+    view.state(
+      'Раскрой невозможен',
+      outcome.reason === 'size'
+        ? 'Одна или несколько деталей длиннее доступных заготовок с учётом пропила и торцовки.'
+        : 'Суммарной длины недостаточно. Увеличьте лимит закупки или добавьте складские отрезки.',
+    );
+  } else if (outcome.status === 'cancelled') view.state('Расчёт отменён', 'Данные сохранены в форме.');
+  else
+    view.state(
+      'Вариант не найден',
+      outcome.status === 'timeout'
+        ? 'Время поиска истекло. Попробуйте меньший набор.'
+        : 'Проверенные варианты не подошли. Это не доказывает невозможность раскроя. Попробуйте снять лимит закупки.',
+    );
+}
+function failure() {
+  finish();
+  view.state('Не удалось рассчитать', 'Проверьте поддержку Web Workers и перезагрузите страницу.');
+}
+function run(user = true) {
+  finish();
+  el('feedback').textContent = '';
+  const project = form.validate(user);
+  stale = false;
+  if (!project) {
+    view.state('Проверьте данные', 'Добавьте детали и исправьте отмеченные поля.');
+    return;
+  }
+  view.state('Рассчитываем раскрой…', 'Сравниваем варианты и проверяем карту.');
+  calculate.hidden = true;
+  cancel.hidden = false;
+  el('result').ariaBusy = 'true';
+  if (user && !el('feedback').textContent) cancel.focus({ preventScroll: true });
+  try {
+    const job = new Worker(new URL('../solver/worker.ts', import.meta.url), { type: 'module' });
+    worker = job;
+    job.onmessage = (event: MessageEvent<Outcome>) => {
+      if (worker === job) completed(event.data, user);
+    };
+    job.onerror = job.onmessageerror = () => {
+      if (worker === job) failure();
+    };
+    timer = window.setTimeout(() => {
+      if (worker === job) completed({ status: 'timeout', plan: null }, user);
+    }, 8000);
+    job.postMessage(project);
+  } catch {
+    failure();
+  }
+}
+
+function replace(example: boolean) {
+  if (
+    (dirty || incompatible || !example) &&
+    !confirm(
+      example
+        ? 'Заменить текущий проект примером?'
+        : 'Очистить форму и удалить проект из этого браузера?',
+    )
+  )
+    return;
+  finish();
+  dirty = false;
+  stale = false;
+  el('sample').hidden = !example;
+  el('feedback').textContent = '';
+  status.textContent = '';
+  form.load(example ? demo() : defaults());
+  if (!example) {
+    incompatible = false;
+    persist(null);
+    view.state('Добавьте детали', 'Задайте длину и количество или вставьте список из Excel.');
+    el('parts-add').focus();
+  } else {
+    if (incompatible)
+      status.textContent =
+        'Формат проекта не поддерживается. Очистите проект, чтобы включить сохранение.';
+    else persist(null);
+    run();
+  }
+}
+
+material();
+el('editor').onsubmit = (e) => {
+  e.preventDefault();
+  run();
+};
+cancel.onclick = () => {
+  completed({ status: 'cancelled' }, false);
+  calculate.focus();
+};
+el('example').onclick = () => replace(true);
+el('reset').onclick = () => replace(false);
+if (incompatible) {
+  form.load(defaults());
+  status.textContent = 'Не удалось прочитать проект. Сохранение отключено до очистки проекта.';
+  view.state('Добавьте детали', 'Предыдущий проект не перезаписан.');
+} else if (saved && typeof saved === 'object') {
+  form.load(saved);
+  dirty = true;
+  status.textContent = 'Проект восстановлен из этого браузера.';
+  run(false);
+} else {
+  form.load(demo());
+  el('sample').hidden = false;
+  status.textContent =
+    saved === 'unavailable'
+      ? 'Локальное сохранение недоступно.'
+      : 'Изменения сохраняются в этом браузере.';
+  run(false);
+}

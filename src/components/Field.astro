@@ -1,0 +1,13 @@
+---
+interface Props {id:string; title:string; value:string; count?:boolean}
+const {id,title,value,count}=Astro.props;
+---
+<div class="field">
+  <label for={id}>{title}</label>
+  <div class="unit">
+    <input id={id} value={value} inputmode={count?'numeric':'decimal'} placeholder={count?'Без лимита':undefined}
+      aria-describedby={id+'-error'} autocomplete="off" />
+    <span>{count?'шт.':'мм'}</span>
+  </div>
+  <small class="error" id={id+'-error'}></small>
+</div>
