@@ -29,12 +29,15 @@ export function importer() {
     }
   };
   el('dismiss').onclick = () => dialog.close();
-  dialog.onclose = () => {
-    cancelPaste();
+  function reset() {
     cancelAnimationFrame(frame);
     frame = 0;
     raw.value = '';
     review.replaceChildren();
+  }
+  dialog.onclose = () => {
+    // close is queued and may belong to a previous session.
+    if (!dialog.open) reset();
   };
   return (
     list: List,
@@ -42,6 +45,8 @@ export function importer() {
     add: (rows: Row<string>[]) => void,
     reserved?: Row<string>,
   ) => {
+    cancelPaste();
+    reset();
     el('import-title').textContent = list === 'parts' ? 'Детали из Excel' : 'Остатки из Excel';
     const read = () =>
       preview(raw.value, list, existing, layout.value === 'first', input('heading').checked, reserved);
@@ -77,6 +82,7 @@ export function importer() {
     input('heading').checked = false;
     showExample();
     refresh();
+    el(list + '-paste').focus({ preventScroll: true });
     dialog.showModal();
   };
 }

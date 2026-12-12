@@ -23,7 +23,6 @@ export function help() {
   let kerf = 3;
   let quantity = 2;
   let format = 'csv';
-  let source: HTMLButtonElement;
   const example = () => plans.find((p) => p.project.kerf === kerf * 10 && p.totals.count === quantity)!;
   const group = () => ({ bar: example().bars[0], last: 1 });
 
@@ -110,7 +109,6 @@ export function help() {
   next.onclick = () => (step === 4 ? dialog.close() : showStep(step + 1));
   previous.onclick = () => showStep(step - 1);
   el('help-close').onclick = () => dialog.close();
-  dialog.onclose = () => source.focus({ preventScroll: true });
   function show(topic: Topic) {
     el('help-title').textContent = topics[topic];
     tip.hidden = topic === 'guide';
@@ -138,7 +136,9 @@ export function help() {
   el('open-guide').onclick = () => show('guide');
   document.querySelectorAll<HTMLButtonElement>('[data-help]').forEach((button) => {
     button.onclick = () => {
-      source = button;
+      // Native close restores the original focus synchronously. A queued
+      // close handler would steal it back after the next keyboard action.
+      button.focus({ preventScroll: true });
       show(button.dataset.help as Topic);
     };
   });

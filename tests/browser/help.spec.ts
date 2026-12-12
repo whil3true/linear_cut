@@ -157,3 +157,41 @@ test('manual copy fallback and nested help leave pending import intact', async (
   await expect(page.locator('#paste-text')).toHaveValue('50 1');
   await expect(page.locator('#apply')).toBeEnabled();
 });
+
+test('queued dialog close never takes focus or clears a reopened import', async ({ tool: page }) => {
+  await page.goto('./');
+  await page.locator('#standard').fill('4100');
+  await page.locator('#warehouse summary').click();
+  const results = await page.evaluate(async () => {
+    const field = document.getElementById('kerf')!;
+    async function moveOn(id: string, button: string) {
+      const dialog = document.getElementById(id) as HTMLDialogElement;
+      const source = document.querySelector<HTMLElement>(button)!;
+      source.focus();
+      source.click();
+      const closed = new Promise((resolve) => dialog.addEventListener('close', resolve, { once: true }));
+      dialog.close();
+      const restored = document.activeElement === source;
+      field.focus();
+      await closed;
+      return [restored, document.activeElement === field];
+    }
+    const help = await moveOn('help', '[data-help=stock]');
+    const confirm = await moveOn('confirmation', '#reset');
+    const importer = document.getElementById('importer') as HTMLDialogElement;
+    const paste = document.getElementById('paste-text') as HTMLTextAreaElement;
+    const close = new Promise((resolve) => importer.addEventListener('close', resolve, { once: true }));
+    document.getElementById('parts-paste')!.click();
+    paste.value = '2500\t1';
+    importer.close();
+    document.getElementById('parts-paste')!.click();
+    const empty = paste.value === '';
+    paste.value = '400\t2';
+    paste.dispatchEvent(new Event('input', { bubbles: true }));
+    await close;
+    return { help, confirm, empty, text: paste.value };
+  });
+  expect(results).toEqual({ help: [true, true], confirm: [true, true], empty: true, text: '400\t2' });
+  await expect(page.locator('#apply')).toBeEnabled();
+  await expect(page.locator('.review tbody td')).toHaveText(['400', '2', '']);
+});

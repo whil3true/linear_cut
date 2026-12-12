@@ -16,6 +16,6 @@ export function confirmReplacement(example: boolean, replace: () => void, incomp
     dialog.close();
     replace();
   };
-  dialog.onclose = () => source.focus({ preventScroll: true });
+  source.focus({ preventScroll: true });
   dialog.showModal();
 }
