@@ -14,7 +14,7 @@ import { tooLong } from '../solver/solve.ts';
 import { el, input, create, button, colour, dot, mm } from './dom.ts';
 import { dimension } from './material.ts';
 import { cancelPaste, pasteButton } from './clipboard.ts';
-import { slider, workingRanges } from './sliders.ts';
+import { refreshHint, setError } from './fieldHint.ts';
 import { importer } from './paste.ts';
 
 const fields = ['standard', 'kerf', 'start', 'end', 'threshold', 'limit'] as const;
@@ -26,12 +26,16 @@ type Line = Row<string>;
 function focusField(field: HTMLElement) {
   field.focus();
   const list = field.closest('.long-list');
-  if (!list) return;
   requestAnimationFrame(() => {
     if (document.activeElement !== field) return;
     const { top, bottom } = field.getBoundingClientRect();
-    const bounds = list.getBoundingClientRect();
-    if (top < Math.max(0, bounds.top) || bottom > Math.min(innerHeight, bounds.bottom))
+    const bounds = list?.getBoundingClientRect();
+    const viewport = window.visualViewport;
+    const edge = viewport?.offsetTop ?? 0;
+    if (
+      top < Math.max(edge, bounds?.top ?? 0) ||
+      bottom > Math.min(edge + (viewport?.height ?? innerHeight), bounds?.bottom ?? innerHeight)
+    )
       field.scrollIntoView({ block: 'center' });
   });
 }
@@ -48,10 +52,6 @@ export function editor(changed: (draft: Draft) => void) {
   let errors = new Set<string>();
   let frame = 0;
   let redraw = false;
-  let heldStockMax = 0;
-  type Sync = ReturnType<typeof slider>['sync'];
-  const sizes = new Map<Exclude<(typeof fields)[number], 'limit'>, Sync>();
-  const rowScales = { parts: new Map<string, Sync>(), stock: new Map<string, Sync>() };
   const widths = new WeakMap<HTMLElement, number>();
   const customSettings = () =>
     draft.mode !== 'economy' ||
@@ -73,8 +73,7 @@ export function editor(changed: (draft: Draft) => void) {
       ? tooLong(parsed.project).map((id) => ({
           field: id + '.length',
           code: 'length',
-          message:
-            'Не помещается с учётом пропила, торцовок и доступных заготовок. Проверьте длину или склад.',
+          message: 'Не помещается с учётом пропила и торцовок. Проверьте длину или склад.',
         }))
       : parsed.issues.filter(({ field, code }) => {
           if (code === 'empty') return submit;
@@ -82,20 +81,22 @@ export function editor(changed: (draft: Draft) => void) {
           return !!input(field).value || touched.has(field.split('.')[0]);
         });
     const invalid = new Set(issues.map((issue) => issue.field));
-    for (const id of errors) {
-      if (invalid.has(id)) continue;
-      const notice = document.getElementById(id + '-error');
-      if (notice) notice.textContent = '';
-      document.getElementById(id)?.removeAttribute('aria-invalid');
+    function update(id: string, message: string) {
+      if (id === 'parts' || id === 'stock') {
+        const note = el(id + '-error');
+        if (note.textContent !== message) note.textContent = message;
+      } else {
+        const field = document.getElementById(id);
+        if (field) setError(field, message);
+      }
     }
+    for (const id of errors) if (!invalid.has(id)) update(id, '');
     errors = invalid;
-    for (const { field, message } of issues) {
-      const note = el(field + '-error');
-      if (note.textContent !== message) note.textContent = message;
-      if (field !== 'parts' && field !== 'stock') el(field).setAttribute('aria-invalid', 'true');
-    }
+    for (const { field, message } of issues) update(field, message);
     if (submit && issues.length) {
-      const id = issues[0].field;
+      // The parser visits parts before stock and quantities before lengths.
+      // Follow the editor's visual and keyboard order instead.
+      const id = el('editor').querySelector('[aria-invalid="true"]')?.id ?? issues[0].field;
       if (['start', 'end', 'threshold', 'limit', 'mode'].includes(id)) advanced.open = true;
       if (id === 'stock' || /^s\d/.test(id)) warehouse.open = true;
       if (id.endsWith('.label')) {
@@ -114,24 +115,15 @@ export function editor(changed: (draft: Draft) => void) {
       .filter((s) => quantityOf(s.quantity))
       .map((s) => lengthOf(s.length) ?? 0);
     const stockScale = Math.max(length ?? 0, ...stockLengths);
-    // Keep the shared ruler steady while editing the longest stock item.
-    const stockRuler = Math.max(stockScale, heldStockMax);
     const reference = Math.max(quantityOf(draft.limit, true) === 0 ? 0 : (length ?? 0), ...stockLengths);
-    const standard = length ?? 60000;
-    const ranges = workingRanges(standard, stockScale || standard, lengthOf(draft.kerf, true) ?? 0);
-    for (const [id, sync] of sizes) sync(ranges[id], draft[id]);
     el('reference').textContent =
-      reference && (reference !== length || draft.stock.length > 0)
-        ? 'Общая шкала деталей — ' + mm(reference)
+      draft.stock.length > 0
+        ? 'Общая шкала деталей — ' + (reference ? mm(reference) : 'нет материала')
         : '';
     for (const list of lists) {
       for (const row of draft[list]) {
         const n = lengthOf(row.length);
-        const scale = list === 'parts' ? reference : stockRuler;
-        rowScales[list].get(row.id)!(
-          list === 'parts' ? reference || standard : stockRuler || standard,
-          row.length,
-        );
+        const scale = list === 'parts' ? reference : stockScale;
         const meter = el(row.id + '-meter');
         const width =
           n && scale && n <= scale && !invalid.has(row.id + '.length') ? (n / scale) * 100 : 0;
@@ -148,9 +140,12 @@ export function editor(changed: (draft: Draft) => void) {
         ? stockCount + ' шт.'
         : '';
     const extra = ['start', 'end', 'threshold', 'limit'];
-    const hasError = issues.some((i) => extra.includes(i.field));
-    el('settings').textContent = hasError
-      ? 'Проверьте дополнительные параметры.'
+    const extraErrors = issues.filter((i) => extra.includes(i.field));
+    el('settings-warning').hidden = !extraErrors.length;
+    // A trim below the kerf is still a valid number. Keep its summary's natural
+    // height under the warning, but never render malformed input in the summary.
+    el('settings-values').textContent = extraErrors.some((i) => i.code !== 'trim')
+      ? ''
       : customSettings()
         ? `Торцовка ${draft.start} / ${draft.end} мм · Порог ${draft.threshold} мм · ${draft.limit ? 'Лимит ' + draft.limit + ' шт.' : 'Без лимита'} · ${modes[draft.mode]}`
         : 'Без торцовки · Порог 200 мм · Без лимита';
@@ -159,6 +154,7 @@ export function editor(changed: (draft: Draft) => void) {
       (draft.mode === 'economy'
         ? 'уменьшаем потери, расход склада и отдаём приоритет длинным остаткам.'
         : 'бережём склад, отдаём приоритет длинным остаткам и уменьшаем потери.');
+    refreshHint(submit);
     return parsed.ok ? parsed.project : null;
   }
 
@@ -182,8 +178,6 @@ export function editor(changed: (draft: Draft) => void) {
     const parts = list === 'parts';
     const noun = parts ? 'детали' : 'остатка';
     const container = el(list);
-    if (list === 'stock') heldStockMax = 0;
-    rowScales[list].clear();
     const fragment = document.createDocumentFragment();
     const rows = draft[list];
     for (const [index, row] of rows.entries()) {
@@ -242,20 +236,9 @@ export function editor(changed: (draft: Draft) => void) {
       const meter = create('b');
       meter.id = row.id + '-meter';
       meter.style.backgroundColor = colour(row.id);
-      const scale = slider(length, length.ariaLabel!);
-      if (!parts) {
-        scale.range.onfocus = () => {
-          heldStockMax = lengthOf(scale.range.max) ?? 0;
-        };
-        scale.range.onblur = () => {
-          heldStockMax = 0;
-          scheduleValidation();
-        };
-      }
-      rowScales[list].set(row.id, scale.sync);
       const bar = create('span', 'meter');
       bar.append(meter);
-      track.append(bar, scale.range);
+      track.append(bar);
       const label = field('label', 'Название');
       const name = create('div', 'label control');
       name.append(label, pasteButton(label, label.ariaLabel!));
@@ -277,12 +260,8 @@ export function editor(changed: (draft: Draft) => void) {
       for (const node of [length, count, label]) {
         const note = create('small', 'error');
         note.id = node.id + '-error';
-        const box = create(
-          'div',
-          'messages ' + (node === length ? 'length-note' : node === count ? 'qty-note' : 'label-note'),
-        );
-        box.append(note);
-        root.append(box);
+        note.hidden = true;
+        root.append(note);
       }
       fragment.append(root);
     }
@@ -346,13 +325,7 @@ export function editor(changed: (draft: Draft) => void) {
   for (const field of fields) {
     const node = input(field);
     const title = node.labels![0].textContent!.trim();
-    const control = node.parentElement!;
-    control.append(pasteButton(node, title));
-    if (field !== 'limit') {
-      const scale = slider(node, title, field !== 'standard');
-      sizes.set(field, scale.sync);
-      control.after(scale.range);
-    }
+    node.parentElement!.append(pasteButton(node, title));
     node.oninput = () => {
       draft[field] = node.value;
       if (field !== 'threshold' && field !== 'limit') redraw = true;

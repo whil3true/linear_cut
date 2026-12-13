@@ -1,3 +1,4 @@
+import { refreshHint, setError } from './fieldHint.ts';
 import { sheetExample } from './sheet.ts';
 import { cancelPaste, pasteButton } from './clipboard.ts';
 import { preview, type List } from '../io/import.ts';
@@ -10,13 +11,14 @@ export function importer() {
   const raw = el<HTMLTextAreaElement>('paste-text');
   const layout = el<HTMLSelectElement>('layout');
   const apply = el<HTMLButtonElement>('apply');
-  const error = el('paste-error');
   const review = dialog.querySelector('.review')!;
   let frame = 0;
   function oversized() {
     cancelAnimationFrame(frame);
     frame = 0;
-    error.textContent = 'Слишком много текста. Вставьте до 100 000 знаков.';
+    raw.focus();
+    setError(raw, 'Слишком много текста. Вставьте до 100 000 знаков.');
+    refreshHint(true);
     apply.disabled = true;
     review.replaceChildren();
   }
@@ -33,6 +35,8 @@ export function importer() {
     cancelAnimationFrame(frame);
     frame = 0;
     raw.value = '';
+    setError(raw, '');
+    el('import-status').textContent = '';
     review.replaceChildren();
   }
   dialog.onclose = () => {
@@ -53,7 +57,8 @@ export function importer() {
     const refresh = () => {
       const { rows, errors } = read();
       apply.disabled = !!errors.length;
-      error.textContent = raw.value ? errors.slice(0, 3).join(' ') : '';
+      setError(raw, raw.value ? errors.slice(0, 3).join(' ') : '', errors[0]);
+      refreshHint();
       review.replaceChildren();
       if (rows.length) {
         const t = table(['Длина, мм', 'Количество', 'Название']);

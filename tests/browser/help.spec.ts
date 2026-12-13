@@ -90,6 +90,7 @@ for (const scheme of ['light', 'dark'] as const) {
         await next.click();
         await next.click();
         await expect(open).toBeFocused();
+        await expect(page.locator('#help')).toBeHidden();
       }
       expect(await saved()).toBe(original);
       expect(workers).toBe(0);
@@ -195,3 +196,114 @@ test('queued dialog close never takes focus or clears a reopened import', async 
   await expect(page.locator('#apply')).toBeEnabled();
   await expect(page.locator('.review tbody td')).toHaveText(['400', '2', '']);
 });
+
+for (const theme of ['light', 'dark']) {
+  test(
+    'stable guide geometry across demo choices, viewport changes and text zoom in ' + theme,
+    async ({ tool: page }) => {
+      await page.goto('./');
+      await page.locator('#' + theme).click();
+      await page.locator('[data-help=material]').click();
+      const compact = await page.locator('#help').boundingBox();
+      await page.locator('#open-guide').click();
+      expect((await page.locator('#help').boundingBox())!.height).toBeGreaterThan(compact!.height);
+      for (const [width, height] of [
+        [360, 740],
+        [390, 844],
+        [768, 900],
+        [1280, 800],
+        [1920, 1080],
+        [740, 360],
+        [360, 500],
+      ]) {
+        await page.setViewportSize({ width, height });
+        if (height === 500)
+          await page.evaluate(() => (document.documentElement.style.fontSize = '150%'));
+        const result = await page.evaluate(() => {
+          const id = (key: string) => document.getElementById(key)!;
+          const body = id('guide-body');
+          const rect = (key: string) => id(key).getBoundingClientRect();
+          const fixed = () =>
+            ['help', 'help-title', 'help-close', 'steps', 'guide-back', 'guide-next'].map((key) => {
+              const { x, y, width, height } = rect(key);
+              return [x, y, width, height];
+            });
+          const baseline = JSON.stringify(fixed());
+          const errors: string[] = [];
+          let scrollable = false;
+          function check(step: number) {
+            const box = body.getBoundingClientRect();
+            if (JSON.stringify(fixed()) !== baseline) errors.push('moved ' + step);
+            if (
+              rect('help').top < 0 ||
+              rect('help').bottom > innerHeight ||
+              rect('steps').bottom > box.top ||
+              box.bottom > rect('guide-next').top ||
+              box.height <= 0
+            )
+              errors.push('bounds ' + step);
+            if (
+              body.scrollWidth > body.clientWidth ||
+              id('help').scrollHeight > id('help').clientHeight ||
+              id('help').scrollWidth > id('help').clientWidth
+            )
+              errors.push('overflow ' + step);
+            if ((id('steps') as HTMLProgressElement).value !== step || body.scrollTop !== 0)
+              errors.push('step ' + step);
+            scrollable ||= body.scrollHeight > body.clientHeight;
+            body.scrollTop = body.scrollHeight;
+            const end = body.querySelector('section:not([hidden])')!.getBoundingClientRect().bottom;
+            if (end > box.bottom + 1 || JSON.stringify(fixed()) !== baseline)
+              errors.push('clipped ' + step);
+            body.scrollTop = 0;
+          }
+          const next = () => id('guide-next').click();
+          const option = (attr: string, value: string | number) =>
+            body.querySelector<HTMLButtonElement>('[data-' + attr + '="' + value + '"]')!.click();
+          for (const kerf of [0, 3])
+            for (const qty of [1, 2]) {
+              option('kerf', kerf);
+              check(1);
+              next();
+              option('qty', qty);
+              check(2);
+              next();
+              check(3);
+              id('try-calc').click();
+              check(3);
+              const remainder = 6000 - qty * (2000 + kerf);
+              if (
+                !id('guide-total')
+                  .textContent?.replace(/\s/g, '')
+                  .includes('остаток' + remainder + 'мм')
+              )
+                errors.push('total');
+              next();
+              check(4);
+              const segment = id('guide-map').querySelector('button')!;
+              segment.click();
+              check(4);
+              segment.click();
+              check(4);
+              next();
+              option('format', 'csv');
+              check(5);
+              option('format', 'print');
+              check(5);
+              for (let step = 4; step > 0; step--) {
+                id('guide-back').click();
+                check(step);
+              }
+            }
+          return { errors, scrollable };
+        });
+        expect(result.errors, String(width) + '×' + height).toEqual([]);
+        if (height <= 500) expect(result.scrollable).toBe(true);
+        await noOverflow(page);
+      }
+      await page.keyboard.press('Escape');
+      await expect(page.locator('[data-help=material]')).toBeFocused();
+      await expect(page.locator('#help')).toBeHidden();
+    },
+  );
+}

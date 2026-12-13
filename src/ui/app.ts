@@ -23,13 +23,14 @@ const status = el('saved');
 
 function persist(draft: Draft | null) {
   if (incompatible) return;
-  status.textContent = save(draft)
+  const message = save(draft)
     ? draft
       ? 'Проект сохранён в этом браузере.'
       : 'Локальный проект удалён.'
     : draft
       ? 'Не удалось сохранить проект. Расчёт доступен.'
       : 'Не удалось удалить локальные данные.';
+  if (status.textContent !== message) status.textContent = message;
 }
 
 let pending: Draft | undefined;
