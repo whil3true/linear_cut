@@ -63,7 +63,7 @@
 }
 @media (hover: hover) and (pointer: fine) {
   .intro .help-button:hover {
-    background: var(--rest);
+    background: var(--action);
   }
 }
 dialog {

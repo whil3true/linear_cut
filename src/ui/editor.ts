@@ -17,7 +17,7 @@ const lists = ['parts', 'stock'] as const;
 function focusField(field: HTMLElement) {
   field.focus();
   const list = field.closest('.long-list');
-  requestAnimationFrame(() => {
+  function reveal() {
     if (document.activeElement !== field) return;
     const { top, bottom } = field.getBoundingClientRect();
     const bounds = list?.getBoundingClientRect();
@@ -28,6 +28,11 @@ function focusField(field: HTMLElement) {
       bottom > Math.min(edge + (viewport?.height ?? innerHeight), bounds?.bottom ?? innerHeight)
     )
       field.scrollIntoView({ block: 'center' });
+  }
+  requestAnimationFrame(() => {
+    reveal();
+    // In a deferred list the inner scroll can settle one frame later.
+    if (list) requestAnimationFrame(reveal);
   });
 }
 

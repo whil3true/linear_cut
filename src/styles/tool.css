@@ -87,11 +87,11 @@ button:disabled {
 }
 @media (hover: hover) and (pointer: fine) {
   button:where(:enabled:hover),
-  .theme button:not([aria-pressed='true']):hover,
-  .remove:hover,
-  .link:hover {
+  .theme button:not([aria-pressed='true']):hover {
     background: var(--rest);
   }
+  .remove:hover,
+  .link:hover,
   summary:hover,
   .mode-card:not(:has(:checked)):hover {
     background: var(--action);
@@ -629,7 +629,8 @@ dialog::backdrop {
 .mode-card:has(:checked) {
   background: var(--selected);
 }
-.mode-card:has(:focus-visible) {
+/* WebKit can move radio focus with arrows without setting :focus-visible. */
+.mode-card:has(:focus) {
   outline: 2px solid var(--strong);
   outline-offset: 1px;
 }

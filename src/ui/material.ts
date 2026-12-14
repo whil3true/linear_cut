@@ -2,21 +2,35 @@ import { themeKey } from '../io/storage.ts';
 import { lengthOf } from '../domain/parse.ts';
 import { el, input, mm } from './dom.ts';
 
+// Page lifecycle, density and size notifications often arrive together.
+// An immediate input/theme paint also satisfies any pending recovery.
+let frame = 0;
+let density: MediaQueryList | undefined;
+let lastDpr = 0;
+
+function watchDensity(ratio: number) {
+  // A page may resume on a different screen without receiving the old change event.
+  if (lastDpr === ratio) return;
+  density?.removeEventListener('change', recover);
+  lastDpr = ratio;
+  density = matchMedia('(resolution: ' + ratio + 'dppx)');
+  density.addEventListener('change', recover);
+}
+
+function cancelRecovery() {
+  if (frame) cancelAnimationFrame(frame);
+  frame = 0;
+}
+function recover() {
+  if (!document.hidden && !frame) frame = requestAnimationFrame(dimension);
+}
+
 // A live dimension diagram. Trim bands use the same physical scale as the face.
 export function dimension() {
+  cancelRecovery();
   const canvas = el<HTMLCanvasElement>('bar');
-  const ctx = canvas.getContext('2d');
-  if (!ctx) return;
   const w = canvas.clientWidth,
     h = canvas.clientHeight;
-  if (!w || !h) return;
-  const ratio = window.devicePixelRatio || 1;
-  canvas.width = Math.round(w * ratio);
-  canvas.height = Math.round(h * ratio);
-  const factor = Math.min(w / 390, h / 100);
-  ctx.setTransform(factor * ratio, 0, 0, factor * ratio, ((w - 390 * factor) * ratio) / 2, 0);
-  const style = getComputedStyle(canvas);
-  const token = (key: string) => style.getPropertyValue('--' + key).trim();
   const length = lengthOf(input('standard').value);
   const start = lengthOf(input('start').value, true);
   const end = lengthOf(input('end').value, true);
@@ -41,6 +55,19 @@ export function dimension() {
   if (length && !overlap && (leftTrim !== 0 || rightTrim !== 0))
     label.push('Торцовка в начале ' + describe(leftTrim) + ', в конце ' + describe(rightTrim));
   el('dimension').ariaLabel = label.filter(Boolean).join('. ');
+
+  // The text alternative remains current even while the bitmap is unavailable.
+  if (!w || !h || document.hidden) return;
+  const ctx = canvas.getContext('2d');
+  if (!ctx || ctx.isContextLost?.()) return;
+  const ratio = window.devicePixelRatio || 1;
+  watchDensity(ratio);
+  canvas.width = Math.round(w * ratio);
+  canvas.height = Math.round(h * ratio);
+  const factor = Math.min(w / 390, h / 100);
+  ctx.setTransform(factor * ratio, 0, 0, factor * ratio, ((w - 390 * factor) * ratio) / 2, 0);
+  const style = getComputedStyle(canvas);
+  const token = (key: string) => style.getPropertyValue('--' + key).trim();
 
   // Project each front interval along the same depth vector (+26, −17).
   const topFace = (x: number, width: number, colour: string) => {
@@ -123,18 +150,13 @@ export function material() {
     };
   el('dimension').onclick = () => input('standard').select();
   system.onchange = refresh;
-  // Moving the window to another display can change DPR without a CSS resize.
-  function watchDensity() {
-    matchMedia('(resolution: ' + window.devicePixelRatio + 'dppx)').addEventListener(
-      'change',
-      () => {
-        dimension();
-        watchDensity();
-      },
-      { once: true },
-    );
-  }
-  watchDensity();
-  new ResizeObserver(dimension).observe(el('bar'));
+  const canvas = el('bar');
+  new ResizeObserver(recover).observe(canvas);
+  // Keep the browser's default context restoration; draw from live fields on return.
+  canvas.addEventListener('contextlost', cancelRecovery);
+  canvas.addEventListener('contextrestored', recover);
+  document.addEventListener('visibilitychange', () => (document.hidden ? cancelRecovery() : recover()));
+  window.addEventListener('pagehide', cancelRecovery);
+  window.addEventListener('pageshow', recover);
   refresh();
 }
