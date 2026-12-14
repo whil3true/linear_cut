@@ -50,14 +50,20 @@ test('CSV follows cut order, protects formula labels, quotes separators, keeps e
   assert.equal(lines.length, 6);
   assert.ok(data.includes('"\u0027=1;""A"""'));
   assert.ok(data.includes('"\u0027\u200b+1"'));
-  assert.ok(data.includes('"2500,3"'));
+  assert.ok(data.includes(';2500,3;'));
+  const header = data.slice(1).split('\r\n')[0].split(';');
+  assert.equal(header.length, 22);
+  assert.equal(header[6], 'Деталь №');
+  assert.equal(header[8], 'Длина детали, мм');
+  assert.doesNotMatch(data, /закуп|покуп|купить|\b[ps]\d+\b/iu);
   let n = 0;
   for (const b of out.plan.bars)
     b.cuts.forEach(({ part }, i) => {
       const line = lines[n++];
       assert.ok(line.startsWith(b.number + ';'));
-      assert.ok(line.includes(';' + (i + 1) + ';"' + part.id + '";'));
-      assert.ok(line.includes('"' + String(b.remainder / 10).replace('.', ',') + '"'));
+      const index = d.parts.findIndex((r) => r.id === part.id) + 1;
+      assert.ok(line.includes(';' + (i + 1) + ';' + index + ';'));
+      assert.ok(line.includes(';' + String(b.remainder / 10).replace('.', ',') + ';'));
     });
 });
 
@@ -129,4 +135,36 @@ test('TSV reuses a free ID without changing surviving IDs or consuming a unit', 
     existing.map((row) => row.id),
     ['p1', 'p3'],
   );
+});
+
+test('CSV uses editor order after ID reuse, Russian decimals, explicit zero and protected titles', () => {
+  const d = demo();
+  d.parts = [
+    { id: 'p94', length: '1500,1', quantity: '1', label: '＠ссылка' },
+    { id: 'p1', length: '100', quantity: '1', label: '-20' },
+  ];
+  d.stock = [{ id: 's77', length: '2000', quantity: '1', label: '\u200b=1+1' }];
+  d.limit = '0';
+  const parsed = parse(d);
+  assert.ok(parsed.ok);
+  const result = solve(parsed.project);
+  assert.equal(result.status, 'found');
+  const rows = csv(result.plan)
+    .trimEnd()
+    .split('\r\n')
+    .map((line) => line.split(';'));
+  assert.ok(rows.every((row) => row.length === 22));
+  for (const [i, cut] of result.plan.bars[0].cuts.entries()) {
+    const row = rows[i + 1];
+    assert.deepEqual(row.slice(0, 4), ['1', '"Склад"', '1', '"\u0027\u200b=1+1"']);
+    assert.equal(+row[6], d.parts.findIndex((r) => r.id === cut.part.id) + 1);
+    assert.equal(row[7], '"\u0027' + cut.part.label + '"');
+    assert.equal(row[18], '0');
+    for (const field of [4, 5, 6, 8, 9, 10, 11, 12, 13, 14, 16, 17, 18])
+      assert.match(row[field], /^\d+(,\d)?$/);
+    assert.deepEqual(
+      row.slice(8, 11).map((s) => Math.round(Number(s.replace(',', '.')) * 10)),
+      [cut.part.length, cut.from, cut.to],
+    );
+  }
 });

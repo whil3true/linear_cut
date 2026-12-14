@@ -101,7 +101,9 @@ test('clipboard TSV preview, correction, stock priorities, safe export and actua
   await expect(page.locator('#consumed')).toContainText('1 600 мм');
   await expect(page.locator('#map')).toContainText('Отход 97 мм');
   await page.locator('#details summary').click();
-  await expect(page.locator('#stats')).toContainText('Потери 100 мм');
+  await expect(page.locator('#stats dt').filter({ hasText: 'Общие потери' }).locator('+ dd')).toHaveText(
+    '100 мм',
+  );
   await expect(page.locator('#list')).toContainText('Полка А');
   await noOverflow(page);
   const event = page.waitForEvent('download');
@@ -110,13 +112,16 @@ test('clipboard TSV preview, correction, stock priorities, safe export and actua
   const text = await readFile(await download.path(), 'utf8');
   expect(text).toContain('"\u0027=1+2"');
   expect(text).toContain('"Полка А"');
-  expect(text).toContain('"97";"Короткий отход"');
+  expect(text).toContain(';97;"Короткий отход"');
   await page.locator('#dark').click();
   await page.locator('#details summary').click();
   const pdf = info.outputPath('stock.pdf');
   await page.pdf({ path: pdf, format: 'A4', printBackground: true });
   const printed = execFileSync('pdftotext', [pdf, '-'], { encoding: 'utf8' }).replace(/\s+/g, ' ');
   for (const value of [
+    'Карта раскроя материала',
+    'Рассчитано в Liner Cut',
+    'Деталь №1',
     'Полка А',
     'Полка Б',
     'Торцовка',
@@ -128,6 +133,7 @@ test('clipboard TSV preview, correction, stock priorities, safe export and actua
   ])
     expect(printed).toContain(value);
   expect(printed).not.toContain('Вставить из Excel');
+  expect(printed).not.toMatch(/закуп|купить|покуп|\b[ps]\d+\b/iu);
   await page.evaluate(() => {
     window.print = () => (document.body.dataset.printed = 'yes');
   });
@@ -218,4 +224,38 @@ test('cancel and edit while worker loads, then recompute without a late result',
   await page.unrouteAll({ behavior: 'wait' });
   await page.locator('#calculate').click();
   await expect(page.locator('#left')).toHaveText('1 576 мм');
+});
+
+test('long A4 sequence repeats its bar and column headings with every coordinate in order', async ({
+  tool: page,
+}, info) => {
+  await page.goto('./');
+  await page.getByLabel('Длина детали 1', { exact: true }).fill('30,5');
+  await page.getByLabel('Количество детали 1', { exact: true }).fill('154');
+  await page.locator('#parts-names').check();
+  await page.getByLabel('Название детали 1', { exact: true }).fill('Вертикаль А');
+  await page.locator('#calculate').click();
+  await expect(page.locator('#output')).toBeVisible();
+  const pdf = info.outputPath('sequence.pdf');
+  await page.pdf({ path: pdf, format: 'A4', printBackground: false });
+  const pages = execFileSync('pdftotext', ['-layout', pdf, '-'], { encoding: 'utf8' })
+    .trim()
+    .split('\f');
+  expect(pages.length).toBeGreaterThan(2);
+  const records: string[] = [];
+  for (const sheet of pages) {
+    const normalized = sheet.replace(/[ \u00a0]+/g, ' ');
+    expect(normalized.trim()).not.toBe('');
+    if (!normalized.includes('Вертикаль А')) continue;
+    expect(normalized).toContain('Заготовка №1');
+    expect(normalized).toContain('Начало – конец, мм');
+    for (const line of normalized.split('\n'))
+      if (line.includes('Вертикаль А')) records.push(line.replace(/\s/g, ''));
+  }
+  expect(records).toHaveLength(154);
+  const mm = (n: number) => String(n / 10).replace('.', ',');
+  records.forEach((line, i) =>
+    expect(line).toBe(i + 1 + 'Деталь№1·ВертикальА30,5' + mm(i * 335) + '–' + mm(i * 335 + 305)),
+  );
+  expect(pages.at(-1)).toContain('Рассчитано в Liner Cut');
 });

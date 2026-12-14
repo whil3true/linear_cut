@@ -2,7 +2,9 @@ import { csv } from '../io/csv.ts';
 import { modes } from '../domain/project.ts';
 import type { Plan } from '../solver/verify.ts';
 import { button, create, dot, el, mm, num } from './dom.ts';
-import { cutList, diagram, groupBars, partName, summary, type Group } from './map.ts';
+import { rowName } from '../io/labels.ts';
+import { diagram, groupBars, type Group } from './map.ts';
+import { cutList, sequenceHeading, summary, printReport, limitation } from './report.ts';
 
 const pageSize = 24;
 
@@ -45,13 +47,25 @@ export function resultView() {
     for (const name of ['map', 'legend', 'stats', 'list', 'selection']) el(name).replaceChildren();
   }
 
+  function selectionInfo(name = '', dimensions = '') {
+    const area = el('selection');
+    if (!name) {
+      area.textContent = 'Нажмите на деталь, чтобы выделить её';
+      return;
+    }
+    const label = create('span', 'selection-name', name);
+    label.title = name;
+    area.replaceChildren(label, ' ', create('span', '', dimensions));
+  }
+
   function choose(id: string) {
     if (!current) return;
     selected = selected === id ? '' : id;
     const part = current.project.parts.find((row) => row.id === selected);
-    el('selection').textContent = part
-      ? `${partName(part)} · ${mm(part.length)} × ${part.quantity} шт.`
-      : '';
+    selectionInfo(
+      part ? rowName(current.project, part) : '',
+      part ? mm(part.length) + ' × ' + num(part.quantity) + ' шт.' : '',
+    );
     highlight();
   }
 
@@ -59,11 +73,12 @@ export function resultView() {
   function showList() {
     el('list').replaceChildren();
     if (details.open && current) {
+      el('list').append(sequenceHeading(current));
       if (groups.length > pageSize)
         el('list').append(
           create('p', 'hint', 'Резы текущей страницы. Печать и CSV включают весь расчёт.'),
         );
-      el('list').append(...visible().map(cutList));
+      el('list').append(...visible().map((group) => cutList(group, current!)));
       highlight();
     }
   }
@@ -77,7 +92,7 @@ export function resultView() {
     el<HTMLButtonElement>('prev').disabled = page === 0;
     el<HTMLButtonElement>('next').disabled = (page + 1) * pageSize >= groups.length;
     showList();
-    highlight();
+    if (!details.open) highlight();
   }
 
   function show(plan: Plan, timedOut = false) {
@@ -92,17 +107,17 @@ export function resultView() {
     output.hidden = false;
     el('ok').hidden = false;
     el('buy').textContent = num(s.purchases) + ' шт.';
-    el('standard-length').textContent = 'по ' + mm(p.standard);
+    selectionInfo();
     el('usage').textContent = num(t.utilization * 100) + '%';
     panel.querySelector<HTMLElement>('.ring')!.style.setProperty('--pct', t.utilization * 100 + '%');
     el('left').textContent = mm(t.remainder);
     el('left').classList.toggle('long', el('left').textContent!.length > 10);
-    el('consumed').textContent = p.stock.length
-      ? `Со склада ${t.stockCount} шт. · ${mm(s.stockLength)}`
-      : '';
+    el('consumed').textContent =
+      'Стандартная заготовка ' +
+      mm(p.standard) +
+      (p.stock.length ? ` · Со склада ${num(t.stockCount)} шт. · ${mm(s.stockLength)}` : '');
     for (const r of p.parts) {
-      const duplicate = p.parts.some((o) => o.id !== r.id && o.length === r.length);
-      const text = (r.label || duplicate ? partName(r) + ' · ' : '') + mm(r.length);
+      const text = rowName(p, r) + ' · ' + mm(r.length);
       const entry = button('', text + ', ' + r.quantity + ' шт.', () => choose(r.id));
       entry.dataset.part = r.id;
       entry.append(dot(r.id), create('span', '', text));
@@ -119,7 +134,7 @@ export function resultView() {
     if (t.kerf) key('Пропил', 'kerf');
     el('stats').replaceChildren(summary(plan));
     el('assumptions').textContent =
-      `${modes[p.mode]} · По ${mm(p.kerf)} на каждую деталь, включая последнюю. Лучший из проверенных вариантов. Минимум покупки не гарантирован.`;
+      `${modes[p.mode]} · По ${mm(p.kerf)} на каждую деталь, включая последнюю. Лучший из проверенных вариантов. ${limitation}`;
     showPage(0);
   }
 
@@ -143,24 +158,11 @@ export function resultView() {
     setTimeout(() => URL.revokeObjectURL(url), 2000);
   };
   window.onbeforeprint = () => {
-    paper.replaceChildren(create('h1', '', 'Liner Cut · Карта раскроя'));
-    if (!current) {
-      paper.append(create('p', '', 'Нет актуальной карты. Выполните расчёт перед печатью.'));
-      return;
-    }
-    paper.append(
-      create(
-        'p',
-        '',
-        interrupted
-          ? 'Поиск остановлен по времени. Карта проверена.'
-          : 'Проверенный вариант. Минимум покупки не гарантирован.',
-      ),
-      summary(current),
+    paper.replaceChildren(
+      current
+        ? printReport(current, groups, interrupted)
+        : create('p', '', 'Нет актуальной карты. Выполните расчёт перед печатью.'),
     );
-    const fragment = document.createDocumentFragment();
-    for (const group of groups) fragment.append(diagram(group, current), cutList(group));
-    paper.append(fragment);
   };
   window.onafterprint = () => paper.replaceChildren();
   el('print').onclick = () => {

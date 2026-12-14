@@ -1,0 +1,230 @@
+.stats,
+.sequence-heading {
+  margin-block: 18px;
+}
+.stats h3,
+.sequence-heading h3 {
+  margin: 0 0 6px;
+  font-size: 1rem;
+}
+.stats section {
+  margin-bottom: 16px;
+}
+.stats dl {
+  margin: 0;
+  font-size: 0.875rem;
+}
+.stats dl > div {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  border-bottom: 1px solid var(--border);
+  padding-block: 6px;
+}
+.stats dt {
+  color: var(--muted);
+}
+.stats dd {
+  margin: 0;
+  text-align: right;
+  font-weight: 650;
+  max-width: 59%;
+}
+.sequence th,
+.sequence td,
+.inventory th,
+.inventory td {
+  padding: 8px;
+  text-align: right;
+}
+.sequence th.sequence-title,
+.sequence :is(td, th):nth-child(2),
+.inventory :is(td, th):first-child {
+  text-align: left;
+}
+.sequence .sequence-title {
+  color: var(--ink);
+  padding-inline: 0;
+  background: none;
+  font-size: 0.875rem;
+}
+.sequence col:first-child {
+  width: 10%;
+}
+.sequence col:nth-child(3) {
+  width: 19%;
+}
+.sequence col:last-child {
+  width: 31%;
+}
+.inventory th:first-child {
+  width: 36%;
+}
+@container (max-width: 520px) {
+  .sequence :is(th, td),
+  .inventory :is(th, td) {
+    font-size: 0.75rem;
+    padding: 7px 3px;
+  }
+  .sequence col:first-child {
+    width: 13%;
+  }
+  .sequence col:nth-child(3),
+  .inventory th:nth-child(2) {
+    width: 25%;
+  }
+  .sequence col:last-child {
+    width: 29%;
+  }
+  .inventory th:first-child {
+    width: 28%;
+  }
+  .stats dl {
+    font-size: 0.8125rem;
+  }
+  .stats dl > div {
+    flex-wrap: wrap;
+    gap: 2px 12px;
+  }
+  .stats dd {
+    max-width: 100%;
+    margin-left: auto;
+  }
+}
+
+@page {
+  size: A4;
+  margin: 11mm 14mm;
+}
+@media print {
+  :root,
+  :root[data-theme='dark'] {
+    color-scheme: light;
+    --surface: white;
+    --ink: #191a1c;
+    --muted: #393b3e;
+    --field: #eceef0;
+    --rest: #eee;
+    --border: #bec1c5;
+    --trim-face: #555;
+    --trim-top: #bbb;
+  }
+  body {
+    background: white;
+    color: var(--ink);
+    font-size: 10pt;
+    line-height: 1.28;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+  header,
+  .intro,
+  .workspace,
+  .help,
+  dialog {
+    display: none !important;
+  }
+  main {
+    padding: 0;
+    max-width: none;
+  }
+  #paper {
+    display: block;
+  }
+  #paper h1 {
+    font-size: 18pt;
+    margin-bottom: 6pt;
+  }
+  #paper h3 {
+    font-size: 11pt;
+    margin: 7pt 0 3pt;
+    break-after: avoid;
+  }
+  #paper .overview {
+    border-block: 1pt solid var(--ink);
+    padding-block: 6pt;
+    color: var(--ink);
+    white-space: pre-wrap;
+    font-weight: 650;
+  }
+  .stats,
+  .stats section,
+  .sequence-heading {
+    margin: 0 0 4pt;
+  }
+  .stats dl {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 16pt;
+    font-size: 9pt;
+  }
+  .stats dl > div {
+    padding: 1.5pt 0;
+    gap: 6pt;
+  }
+  .stats section:first-child dl > div:last-child {
+    grid-column: 1/-1;
+  }
+  #paper .note,
+  #paper .credit {
+    font-size: 9pt;
+  }
+  #paper .report-end {
+    break-before: avoid;
+  }
+  #paper .credit {
+    padding-top: 6pt;
+    margin-top: 8pt;
+    border-top: 1px solid var(--border);
+    text-align: right;
+  }
+  #paper .cutrow {
+    margin: 6pt 0;
+  }
+  #paper .cuthead {
+    margin-bottom: 3pt;
+  }
+  #paper .cutbar {
+    height: 23pt;
+    border: 1px solid #444;
+    border-radius: 3pt;
+  }
+  #paper .segment {
+    box-shadow: inset -1px 0 #555;
+  }
+  #paper .scrap {
+    background: repeating-linear-gradient(45deg, #fff 0 4px, #aaa 4px 5px);
+  }
+  #paper .scale {
+    margin-top: 2pt;
+    font-size: 8pt;
+  }
+  #paper table {
+    margin: 3pt 0 6pt;
+    font-size: 9pt;
+  }
+  #paper caption,
+  #paper thead,
+  #paper .note:not(.report-end .note),
+  .sequence-heading {
+    break-after: avoid;
+  }
+  #paper thead {
+    display: table-header-group;
+  }
+  #paper tr,
+  #paper .report-end,
+  #paper .stats section,
+  #paper thead {
+    break-inside: avoid;
+  }
+  #paper td,
+  #paper th {
+    padding: 2.5pt 4pt;
+  }
+  #paper .sequence-title {
+    font-size: 10pt;
+    padding-left: 0;
+  }
+}

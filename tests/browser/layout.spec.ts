@@ -79,7 +79,8 @@ async function composition(page: Page, stacked: boolean) {
   );
   for (const { id, width, height, lines } of size.icons) {
     const slot = slots[id];
-    expect([width, height], id).toEqual([slot.width, slot.height]);
+    // Empty metric slots keep their declared dimensions but take no space.
+    expect([width, height], id).toEqual(slot.text ? [slot.width, slot.height] : [0, 0]);
     expect(lines, id).toBe(slot.text ? 1 : 0);
   }
   expect(size.stacked).toBe(stacked);
@@ -127,7 +128,9 @@ for (const width of [360, 390, 768, 1024, 1280, 1440, 1920]) {
         await expect(page.locator('#map button.active')).toHaveCount(0);
         await page.locator('#details summary').press('Enter');
         await expect(page.locator('#list tbody tr')).toHaveCount(6);
-        await expect(page.locator('#stats')).toContainText('Пропил 18 мм');
+        await expect(
+          page.locator('#stats dt').filter({ hasText: 'Потери на пропил' }).locator('+ dd'),
+        ).toHaveText('18 мм');
         await page.locator('#advanced summary').press('Enter');
         await noOverflow(page);
         const results = await new AxeBuilder({ page }).analyze();

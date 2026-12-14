@@ -13,7 +13,7 @@ import Slot from './Slot.astro';
     <div class="metrics">
       <div class="metric">
         <Slot name="purchase"/>
-        <strong id="buy"></strong><span>Новые заготовки<br/><span id="standard-length"></span></span>
+        <strong id="buy"></strong><span>Новые заготовки</span>
       </div>
       <div class="metric">
         <div class="ring"><strong id="usage"></strong></div><span>Использовано</span>
@@ -25,9 +25,9 @@ import Slot from './Slot.astro';
     </div>
     <p id="consumed" class="consumed"></p>
     <div class="map-title">
-      <h2>Как нарезать материал</h2><small>Нажмите на деталь</small>
+      <h2>Как нарезать материал</h2>
     </div>
-    <p id="selection" role="status"></p>
+    <p id="selection" role="status" aria-atomic="true"></p>
     <div id="map"></div>
     <div class="pages" hidden>
       <button id="prev">Назад</button>

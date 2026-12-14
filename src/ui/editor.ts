@@ -1,5 +1,6 @@
 import { defaults, isMode, LIMIT, modes, nextId, type Project } from '../domain/project.ts';
 import { parse, lengthOf, quantityOf, type Issue } from '../domain/parse.ts';
+import { rowTitle } from '../io/labels.ts';
 import type { EditorDraft } from '../io/storage.ts';
 import type { List } from '../io/import.ts';
 import { tooLong } from '../solver/solve.ts';
@@ -214,10 +215,7 @@ export function editor(changed: (draft: EditorDraft, dataChanged?: boolean) => v
       name.append(label);
       label.placeholder = 'Название (по желанию)';
       const heading = create('div', 'row-title');
-      heading.append(
-        dot(row.id),
-        create('strong', '', (parts ? 'Деталь №' : 'Остаток №') + (index + 1)),
-      );
+      heading.append(dot(row.id), create('strong', '', rowTitle(list, index + 1)));
       root.append(
         heading,
         create('span', 'quantity-title', 'Количество'),
