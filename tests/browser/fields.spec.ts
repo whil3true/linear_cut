@@ -277,7 +277,7 @@ test('one inset field contour with error priority and forced colour focus', asyn
           probe.style.color = 'var(--' + name + ')';
           return getComputedStyle(probe).color;
         };
-        const colours = ['control', 'strong', 'error'].map(token);
+        const colours = ['strong', 'error'].map(token);
         probe.remove();
         const { width, height } = node.getBoundingClientRect();
         return {
@@ -290,8 +290,8 @@ test('one inset field contour with error priority and forced colour focus', asyn
         };
       });
     const initial = await state();
-    const [normal, focus, error] = initial.colours;
-    expect(initial.border).toBe(normal);
+    const [focus, error] = initial.colours;
+    expect(initial.border).toBe('rgba(0, 0, 0, 0)');
     expect(initial.shadow).toBe('none');
     const check = async (colour: string, depth: number) => {
       const st = await state();

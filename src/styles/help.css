@@ -58,7 +58,9 @@
   font-size: 13px;
   background: var(--surface);
   min-height: 40px;
-  border: 1px solid var(--control);
+}
+.intro .help-button:hover {
+  background: var(--rest);
 }
 dialog {
   overflow: auto;
