@@ -1,0 +1,575 @@
+<!doctype html>
+<html lang="ru" data-theme="light">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="robots" content="noindex,nofollow" />
+  <title>Liner Cut · Прототип компоновки II-B.2</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --page: #f3f2ef;
+      --panel: white;
+      --ink: #292b30;
+      --muted: #595c63;
+      --field: #f0efeb;
+      --rest: #dedcd6;
+      --accent: #eab044;
+      --strong: #855500;
+      --selection: #fff0d3;
+    }
+    [data-theme='dark'] {
+      color-scheme: dark;
+      --page: #141517;
+      --panel: #232529;
+      --ink: #f1eee8;
+      --muted: #b7b7bb;
+      --field: #16181b;
+      --rest: #50535a;
+      --accent: #efb547;
+      --strong: #efb547;
+      --selection: #514027;
+    }
+    * {
+      box-sizing: border-box;
+    }
+    [hidden] {
+      display: none !important;
+    }
+    body {
+      margin: 0;
+      color: var(--ink);
+      background: var(--page);
+      font:
+        15px/1.45 system-ui,
+        sans-serif;
+      font-variant-numeric: tabular-nums;
+    }
+    header,
+    section {
+      background: var(--panel);
+    }
+    header div,
+    main {
+      max-width: 1280px;
+      margin: auto;
+      padding-inline: 24px;
+    }
+    header div,
+    .line,
+    .actions,
+    .key {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    header div {
+      height: 56px;
+    }
+    header b {
+      font-size: 22px;
+      letter-spacing: -0.7px;
+    }
+    header b::before {
+      content: '///';
+      font: 800 20px/1 system-ui;
+      letter-spacing: -1px;
+      display: inline-block;
+      text-align: center;
+      color: var(--strong);
+      width: 26px;
+      margin-right: 8px;
+    }
+    header small {
+      margin-left: auto;
+      color: var(--strong);
+    }
+    button,
+    .action,
+    output {
+      display: grid;
+      border: 0;
+      border-radius: 10px;
+      padding: 0 10px;
+      min-height: 44px;
+      background: var(--field);
+      color: inherit;
+      font: 600 13px system-ui;
+      place-items: center;
+    }
+    output {
+      display: flex;
+      justify-content: space-between;
+      margin-top: 4px;
+      font-size: 16px;
+    }
+    output span {
+      color: var(--muted);
+      font: 13px system-ui;
+    }
+    button,
+    summary {
+      cursor: pointer;
+    }
+    :focus-visible {
+      outline: 3px solid var(--strong);
+      outline-offset: 2px;
+    }
+    header button {
+      font:
+        24px/1 'DejaVu Sans',
+        sans-serif;
+      width: 44px;
+      padding: 0;
+    }
+    header [aria-pressed='true'],
+    .primary {
+      background: var(--accent);
+      color: #292b30;
+    }
+    main {
+      padding-block: 20px 36px;
+    }
+    h1,
+    h2,
+    p {
+      margin: 0;
+    }
+    h1 {
+      font-size: 27px;
+      letter-spacing: -0.7px;
+    }
+    h2 {
+      font-size: 19px;
+      letter-spacing: -0.35px;
+    }
+    p,
+    small,
+    label {
+      color: var(--muted);
+      font-size: 13px;
+    }
+    .workspace {
+      display: grid;
+      grid-template-columns: clamp(376px, 33vw, 408px) minmax(0, 1fr);
+      align-items: start;
+      gap: 24px;
+      margin-top: 18px;
+    }
+    #editor {
+      display: grid;
+      gap: 12px;
+    }
+    section {
+      min-width: 0;
+      padding: 16px 18px;
+      border-radius: 16px;
+    }
+    canvas {
+      width: 100%;
+      display: block;
+      aspect-ratio: 3.9;
+      max-height: 102px;
+    }
+    .fields,
+    .part,
+    .metrics {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+    summary {
+      display: flex;
+      align-items: center;
+      min-height: 42px;
+      font-weight: 600;
+    }
+    summary::after {
+      content: '+';
+      margin-left: auto;
+    }
+    details[open] summary::after {
+      content: '−';
+    }
+    #advanced {
+      color: var(--muted);
+      font-size: 13px;
+    }
+    #advanced[open] + small {
+      display: none;
+    }
+    .compact {
+      padding-block: 5px;
+    }
+    .part {
+      grid-template-columns: minmax(0, 1fr) 38%;
+      padding: 8px 10px;
+      margin: 0 -10px;
+      row-gap: 6px;
+      border-radius: 12px;
+    }
+    .part.active {
+      background: var(--selection);
+    }
+    .track {
+      height: 6px;
+      background: var(--rest);
+      border-radius: 4px;
+      grid-column: 1/-1;
+    }
+    .track div {
+      height: 100%;
+      border-radius: 4px;
+    }
+    .dot {
+      display: inline-block;
+      width: 10px;
+      height: 10px;
+      border-radius: 3px;
+      margin-right: 6px;
+    }
+    .actions {
+      margin-top: 10px;
+    }
+    .actions > * {
+      flex: 1;
+      text-align: center;
+    }
+    .line {
+      justify-content: space-between;
+    }
+    .line button {
+      background: transparent;
+      color: var(--strong);
+    }
+    .primary {
+      font-size: 16px;
+      height: 50px;
+    }
+    #result {
+      padding: 22px;
+    }
+    .metrics {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      margin: 16px 0 24px;
+    }
+    .metrics div {
+      display: grid;
+      align-content: center;
+      text-align: center;
+      border-radius: 12px;
+      background: var(--field);
+      min-height: 128px;
+      gap: 6px;
+    }
+    .metrics strong {
+      font-size: 25px;
+    }
+    .metrics .ratio {
+      margin: auto;
+      font-size: 16px;
+      border: 6px solid var(--accent);
+      border-left-color: var(--rest);
+      border-radius: 50%;
+      width: 70px;
+      height: 70px;
+      display: grid;
+      place-items: center;
+    }
+    .cutbar {
+      height: 48px;
+      display: flex;
+      border-radius: 8px;
+      overflow: hidden;
+      background: var(--ink);
+      margin: 6px 0;
+    }
+    .cutbar button,
+    .cutbar span {
+      display: grid;
+      place-items: center;
+      color: #212329;
+      padding: 0;
+      border-radius: 0;
+      box-shadow: inset -1px 0 #292b3066;
+    }
+    .cutbar span {
+      background: var(--rest);
+      color: var(--ink);
+      font-size: 12px;
+    }
+    .cutbar [aria-pressed='true'],
+    .cutbar button:focus-visible {
+      outline: 3px solid #643900;
+      outline-offset: -3px;
+      text-decoration: underline;
+    }
+    #map > .line {
+      margin-top: 18px;
+    }
+    .key {
+      flex-wrap: wrap;
+      margin: 18px 0;
+    }
+    .key button {
+      display: flex;
+      background: none;
+      padding: 0 5px;
+      min-height: 36px;
+    }
+    .key [aria-pressed='true'] {
+      color: var(--strong);
+      text-decoration: underline;
+    }
+    #result p {
+      margin-top: 14px;
+    }
+    @media (max-width: 979px), (max-height: 559px) {
+      main,
+      header div {
+        max-width: 680px;
+        padding-inline: 16px;
+      }
+      .workspace {
+        grid-template-columns: minmax(0, 1fr);
+      }
+      h1 {
+        font-size: 23px;
+      }
+    }
+    @media (max-width: 480px) {
+      #result,
+      section {
+        padding: 14px;
+      }
+      .metrics strong {
+        font-size: 17px;
+      }
+      .metrics small {
+        font-size: 11px;
+      }
+      .metrics {
+        gap: 6px;
+      }
+      .actions > * {
+        padding: 6px;
+        font-size: 12px;
+      }
+      .cutbar button,
+      .cutbar span {
+        font-size: 11px;
+      }
+      .line button {
+        padding: 0;
+      }
+    }
+  </style>
+  <header>
+    <div>
+      <b>Liner Cut</b><small>Пример</small>
+      <button id="light" aria-label="Светлая тема" aria-pressed="true">☀︎</button>
+      <button id="dark" aria-label="Тёмная тема" aria-pressed="false">☾</button>
+    </div>
+  </header>
+  <main>
+    <h1>Рассчитайте раскрой материала</h1>
+    <p>Прототип · Выберите тему, раскройте параметры или нажмите на деталь в карте.</p>
+    <div class="workspace">
+      <div id="editor">
+        <section>
+          <h2>Из чего будем резать?</h2>
+          <canvas aria-label="Заготовка длиной 6 000 мм" role="img"></canvas>
+          <div class="fields">
+            <label
+              >Длина заготовки<output>6000 <span>мм</span></output></label
+            >
+            <label
+              >Ширина пропила<output>3 <span>мм</span></output></label
+            >
+          </div>
+          <details id="advanced">
+            <summary>Дополнительные параметры</summary>
+            <div class="fields">
+              <label
+                >Торцовка в начале<output>0 <span>мм</span></output></label
+              >
+              <label
+                >Торцовка в конце<output>0 <span>мм</span></output></label
+              >
+              <label
+                >Полезный остаток от<output>200 <span>мм</span></output></label
+              >
+              <label>Лимит покупки<output>Без лимита</output></label>
+            </div>
+          </details>
+          <small>Без торцовки · Порог 200 мм · Без лимита</small>
+        </section>
+        <section class="compact">
+          <details>
+            <summary>Есть остатки материала?</summary>
+            <p>В этом примере склад пуст.</p>
+          </details>
+        </section>
+        <section>
+          <h2>Необходимые детали</h2>
+          <p>Укажите длину и количество деталей, которые хотите получить после раскроя.</p>
+          <label><input id="names" type="checkbox" /> Указать названия деталей</label>
+          <div id="parts"></div>
+          <div class="actions">
+            <span class="action">+ Добавить деталь</span><span class="action">Вставить из Excel</span>
+          </div>
+        </section>
+        <button class="primary" id="show">Рассчитать раскрой →</button>
+        <div class="line">
+          <button id="example">Загрузить пример</button><button id="clear">Очистить проект</button>
+        </div>
+      </div>
+      <section id="result">
+        <h2 id="status">Ваш раскрой готов</h2>
+        <div id="output">
+          <div class="metrics">
+            <div><small>Нужно купить</small><strong>2 шт.</strong><small>по 6 000 мм</small></div>
+            <div><strong class="ratio">86,7%</strong><small>Использовано</small></div>
+            <div><small>Общий остаток</small><strong>1 582 мм</strong></div>
+          </div>
+          <h2>Как нарезать материал</h2>
+          <div id="map"></div>
+          <div class="key" id="legend"></div>
+          <details>
+            <summary>Подробный расчёт</summary>
+            <p>Готовых деталей 6 шт. · 10 400 мм. Пропил 18 мм. Полезный остаток 1 582 мм.</p>
+            <p>Заготовка 1 · 2 500 + 3 + 1 200 + 3 + 1 200 + 3 + 1 091 = 6 000 мм</p>
+            <p>Заготовка 2 · 1 500 + 3 + 1 500 + 3 + 2 500 + 3 + 491 = 6 000 мм</p>
+          </details>
+          <div class="actions">
+            <span class="action">Распечатать / PDF</span><span class="action">Экспорт CSV</span>
+          </div>
+          <p>
+            Экономия материала · По 3 мм на каждую деталь, включая последнюю. Лучший из проверенных
+            вариантов. Минимум покупки не гарантирован.
+          </p>
+        </div>
+      </section>
+    </div>
+  </main>
+  <script>
+    const byId = (id) => document.getElementById(id);
+    const canvas = document.querySelector('canvas');
+    function draw() {
+      const w = canvas.clientWidth,
+        h = canvas.clientHeight,
+        d = devicePixelRatio;
+      canvas.width = Math.round(w * d);
+      canvas.height = Math.round(h * d);
+      const ctx = canvas.getContext('2d'),
+        k = Math.min(w / 390, h / 100);
+      ctx.setTransform(k * d, 0, 0, k * d, ((w - 390 * k) * d) / 2, 0);
+      ctx.fillStyle = '#757982';
+      ctx.fillRect(20, 30, 320, 30);
+      function face(colour, points) {
+        ctx.fillStyle = colour;
+        ctx.beginPath();
+        for (const [x, y] of points) ctx.lineTo(x, y);
+        ctx.fill();
+      }
+      face('#b5b7bc', [
+        [20, 30],
+        [46, 13],
+        [366, 13],
+        [340, 30],
+      ]);
+      face('#44484f', [
+        [340, 30],
+        [366, 13],
+        [366, 43],
+        [340, 60],
+      ]);
+      ctx.strokeStyle = ctx.fillStyle = getComputedStyle(canvas).color;
+      ctx.beginPath();
+      ctx.moveTo(20, 65);
+      ctx.lineTo(20, 91);
+      ctx.moveTo(20, 81);
+      ctx.lineTo(143, 81);
+      ctx.moveTo(243, 81);
+      ctx.lineTo(366, 81);
+      ctx.moveTo(366, 51);
+      ctx.lineTo(366, 91);
+      ctx.stroke();
+      ctx.textAlign = 'center';
+      ctx.font = 'bold 14px system-ui';
+      ctx.fillText('6 000 мм', 193, 85);
+    }
+    new ResizeObserver(draw).observe(canvas);
+    for (const name of ['light', 'dark'])
+      byId(name).onclick = () => {
+        document.documentElement.dataset.theme = name;
+        for (const button of document.querySelectorAll('header button'))
+          button.ariaPressed = String(button.id === name);
+        draw();
+      };
+
+    // Fixed verified example from dev. No solver or storage in this prototype.
+    const lengths = [2500, 1500, 1200],
+      colours = ['#efb547', '#d5ba82', '#9da5b3'];
+    const dot = (i) => '<span class="dot" style="background:' + colours[i] + '"></span>';
+    function rows() {
+      byId('parts').innerHTML = lengths
+        .map(
+          (length, i) => `
+      <div class="part" data-id="${i}">
+        <label>${dot(i)}Деталь №${i + 1}<output>${length} <span>мм</span></output></label>
+        <label>Количество<output>2 <span>шт.</span></output></label>
+        <div class="track"><div style="width:${length / 60}%;background:${colours[i]}"></div></div>
+        ${byId('names').checked ? '<output style="grid-column:1/-1">Название детали ' + (i + 1) + '</output>' : ''}
+      </div>`,
+        )
+        .join('');
+      select(null);
+    }
+    function select(id) {
+      document.querySelectorAll('[data-id]').forEach((node) => {
+        const active = node.dataset.id === id;
+        if (node.matches('button')) node.ariaPressed = String(active);
+        else node.classList.toggle('active', active);
+      });
+    }
+    const format = (n) => n.toLocaleString('ru-RU');
+    [
+      [0, 2, 2],
+      [1, 1, 0],
+    ].forEach((list, index) => {
+      const rest = 6000 - list.reduce((total, id) => total + lengths[id] + 3, 0);
+      const segments = list
+        .map(
+          (id) =>
+            `<button data-id="${id}" style="width:${lengths[id] / 60}%;margin-right:0.05%;background:${colours[id]}">${format(lengths[id])}</button>`,
+        )
+        .join('');
+      byId('map').insertAdjacentHTML(
+        'beforeend',
+        `
+      <div class="line"><b>Заготовка ${index + 1}</b><small>Остаток ${format(rest)} мм</small></div>
+      <div class="cutbar">${segments}<span style="width:${rest / 60}%">${format(rest)}</span></div>
+      <small class="line">0<span>6 000 мм</span></small>`,
+      );
+    });
+    byId('legend').innerHTML =
+      lengths
+        .map((length, i) => `<button data-id="${i}">${dot(i)}${format(length)} мм</button>`)
+        .join('') + '<small>Полезный остаток · Пропил</small>';
+    for (const button of document.querySelectorAll('button[data-id]'))
+      button.onclick = () => select(button.ariaPressed === 'true' ? null : button.dataset.id);
+    byId('names').onchange = rows;
+    function show(example) {
+      byId('output').hidden = byId('parts').hidden = !example;
+      byId('status').textContent = example ? 'Ваш раскрой готов' : 'Добавьте детали';
+      byId('show').disabled = !example;
+      byId('show').textContent = example ? 'Рассчитать раскрой →' : 'Загрузите пример для просмотра';
+      document.querySelector('header small').hidden = !example;
+      select(null);
+    }
+    byId('example').onclick = () => show(true);
+    byId('clear').onclick = () => show(false);
+    byId('show').onclick = () => byId('result').scrollIntoView();
+    rows();
+  </script>
+</html>
