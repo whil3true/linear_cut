@@ -1,20 +1,20 @@
 :root {
   color-scheme: light;
-  --bg: #f3f2ef;
+  --bg: #e3e4e6;
   --surface: #fff;
   --ink: #292b30;
-  --muted: #595c63;
-  --border: #dcd9d2;
-  --field: #f0efeb;
-  --action: #e9e8e4;
+  --muted: #50545b;
+  --border: #c6c9ce;
+  --field: #ebecee;
+  --action: #dfe1e4;
   --selected: #ffedc9;
   --accent: #eab044;
   --trim-face: #bb514a;
   --trim-top: #df8179;
   --trim-side: #89332d;
-  --strong: #855500;
-  --rest: #dedcd6;
-  --control: #8b8881;
+  --strong: #764900;
+  --rest: #cfd3d8;
+  --control: #747881;
   --error: #a33320;
   --gutter: 24px;
   --panel-inset: 18px;
@@ -78,8 +78,31 @@ button:disabled {
   opacity: 0.55;
   cursor: default;
 }
-button:where(:enabled:hover) {
-  background: var(--rest);
+/* Keep native editing, selection and keyboard focus. Only replace tap feedback. */
+:where(button, a, summary, label, input, textarea, select) {
+  -webkit-tap-highlight-color: transparent;
+}
+:is(button:enabled, a, summary, .mode-card, .check):active {
+  filter: brightness(0.86);
+}
+@media (hover: hover) and (pointer: fine) {
+  button:where(:enabled:hover),
+  .theme button:not([aria-pressed='true']):hover {
+    background: var(--rest);
+  }
+  .remove:hover,
+  .link:hover,
+  summary:hover,
+  .mode-card:not(:has(:checked)):hover {
+    background: var(--action);
+  }
+  .link:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .primary:enabled:hover {
+    background: #f9c05c;
+  }
 }
 :focus-visible {
   outline: 3px solid var(--strong);
@@ -148,11 +171,6 @@ main {
   font-size: 13px;
   margin-left: 6px;
 }
-#sample {
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--strong);
-}
 .theme {
   margin-left: auto;
   display: flex;
@@ -171,9 +189,6 @@ main {
     22px/20px 'DejaVu Sans',
     'Segoe UI Symbol',
     sans-serif;
-}
-.theme button:hover {
-  background: var(--rest);
 }
 .theme button[aria-pressed='true'],
 .primary {
@@ -361,27 +376,47 @@ summary {
   display: flex;
   align-items: center;
   gap: 8px;
-  min-height: 42px;
+  min-height: 44px;
+  background: var(--field);
+  border-radius: 10px;
+  padding: 10px 15px 10px 12px;
+  color: var(--ink);
+  font-size: 14px;
 }
 summary::-webkit-details-marker {
   display: none;
 }
-summary::after {
-  content: '+';
-  font-size: 18px;
-  color: var(--muted);
+summary::after,
+.select-field::after {
+  content: '';
+  border: solid var(--strong);
+  border-width: 0 2px 2px 0;
+  width: 7px;
+  height: 7px;
+  flex: none;
   margin-left: auto;
+  transform: translateY(-2px) rotate(45deg);
 }
 details[open] > summary::after {
-  content: '−';
+  transform: translateY(2px) rotate(225deg);
 }
 .advanced {
-  margin-top: 2px;
+  margin-top: 14px;
 }
-.advanced summary {
-  justify-content: start;
-  color: var(--muted);
-  font-size: 13px;
+.select-field {
+  position: relative;
+}
+.select-field select {
+  appearance: none;
+  padding-right: 36px;
+  text-overflow: ellipsis;
+}
+.select-field::after {
+  position: absolute;
+  right: 15px;
+  top: 50%;
+  pointer-events: none;
+  transform: translateY(-70%) rotate(45deg);
 }
 .advanced[open] + #settings {
   display: none;
@@ -389,6 +424,7 @@ details[open] > summary::after {
 /* A kerf edit can invalidate a trim while the summary wraps onto two lines. */
 #settings {
   display: grid;
+  margin-top: 7px;
 }
 #settings > span {
   grid-area: 1 / 1;
@@ -414,11 +450,10 @@ details[open] > summary::after {
   font-size: 12px;
 }
 .compact {
-  padding-block: 5px;
+  padding-block: 10px;
 }
 .compact summary {
   font-size: 15px;
-  min-height: 2lh;
 }
 #warehouse[open] {
   padding-bottom: 12px;
@@ -434,15 +469,12 @@ details[open] > summary::after {
 .order > .hint {
   margin: 5px 0;
 }
-.rows {
-  margin-inline: -10px;
-}
 .part {
   display: grid;
   grid-template-columns: minmax(0, 1fr) clamp(100px, 33%, 132px) 36px;
   column-gap: 8px;
   align-items: center;
-  padding: 8px 10px;
+  padding: 8px;
   border-radius: 12px;
 }
 .part.active {
@@ -482,21 +514,12 @@ details[open] > summary::after {
   min-height: 36px;
   border-radius: 4px;
 }
-.link:hover,
-.link[aria-pressed='true'] {
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
 .dot {
   display: inline-block;
   width: 10px;
   height: 10px;
   flex-shrink: 0;
   border-radius: 3px;
-}
-.remove:hover,
-.link:hover {
-  background: var(--rest);
 }
 .remove {
   grid-area: 2 / 3;
@@ -552,9 +575,6 @@ details[open] > summary::after {
   padding: 12px 18px;
   font-size: 17px;
 }
-.primary:hover {
-  background: #f9c05c;
-}
 .project {
   display: flex;
   justify-content: space-between;
@@ -563,7 +583,7 @@ details[open] > summary::after {
   flex-wrap: wrap;
 }
 .project p {
-  flex-basis: 100%;
+  flex: 1 1 170px;
 }
 .error {
   color: var(--error);
@@ -586,6 +606,41 @@ dialog::backdrop {
   gap: 7px;
   min-height: 40px;
 }
+#mode {
+  display: grid;
+  gap: 6px;
+}
+.mode-card {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: var(--field);
+  padding: 10px 12px;
+  margin: 0;
+  border-radius: 10px;
+  font-weight: 400;
+  cursor: pointer;
+}
+.mode-card strong {
+  display: block;
+  color: var(--ink);
+  font-size: 14px;
+}
+.mode-card:has(:checked) {
+  background: var(--selected);
+}
+/* WebKit can move radio focus with arrows without setting :focus-visible. */
+.mode-card:has(:focus) {
+  outline: 2px solid var(--strong);
+  outline-offset: 1px;
+}
+.mode-card input {
+  flex: none;
+  padding: 0;
+  margin: 0;
+  cursor: inherit;
+}
+.mode-card input,
 .check input {
   width: 18px;
   min-height: 18px;
@@ -681,7 +736,7 @@ textarea {
 }
 @media (prefers-reduced-motion: no-preference) {
   button {
-    transition: background-color 0.15s;
+    transition: filter 0.1s;
   }
 }
 

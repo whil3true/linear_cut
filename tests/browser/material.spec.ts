@@ -240,3 +240,143 @@ test('trim geometry survives an invalid neighbour or kerf without bypassing calc
   await expect(page.locator('#buy')).toHaveText('0 шт.');
   await expect(page.locator('#map .trim')).toHaveCount(2);
 });
+
+test('resume coalesces bitmap recovery with current trims, theme and no stale Worker result', async ({
+  tool: page,
+}) => {
+  let jobs = 0;
+  page.on('worker', () => jobs++);
+  await page.goto('./');
+  await page.locator('#advanced summary').click();
+  await page.locator('#standard').fill('4000');
+  await page.locator('#start').fill('200');
+  await page.locator('#end').fill('200');
+  await page.locator('[id="p1.length"]').fill('1000');
+  await page.locator('#calculate').click();
+  await page.locator('#legend button').click();
+  await page.locator('#dark').click();
+  const bar = page.locator('#bar');
+  const recover = (event: string) =>
+    bar.evaluate(async (canvas: HTMLCanvasElement, event) => {
+      const ctx = canvas.getContext('2d')!;
+      const frames = () =>
+        new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      await frames();
+      const text = ctx.fillText;
+      let draws = 0;
+      ctx.fillText = function (...args) {
+        draws++;
+        text.apply(this, args);
+      };
+      // Simulate a cleared backing store, not an actual GPU failure.
+      canvas.width = canvas.width;
+      if (event === 'contextrestored') canvas.dispatchEvent(new Event('contextlost'));
+      if (event === 'pageshow')
+        window.dispatchEvent(new PageTransitionEvent('pagehide', { persisted: true }));
+      for (let i = 0; i < 5; i++) {
+        if (event === 'visibilitychange' || event === 'all')
+          document.dispatchEvent(new Event('visibilitychange'));
+        if (event === 'pageshow' || event === 'all')
+          window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }));
+        if (event === 'contextrestored' || event === 'all')
+          canvas.dispatchEvent(new Event('contextrestored'));
+      }
+      await frames();
+      await frames();
+      ctx.fillText = text;
+      const pixel = (x: number, y = 42) => {
+        const p = ctx.getTransform().transformPoint({ x, y });
+        return Array.from(ctx.getImageData(p.x, p.y, 1, 1).data);
+      };
+      return {
+        draws,
+        left: pixel(27),
+        right: pixel(334),
+        middle: pixel(200),
+        transparent: pixel(193, 72)[3],
+        crisp:
+          canvas.width === Math.round(devicePixelRatio * canvas.clientWidth) &&
+          canvas.height === Math.round(devicePixelRatio * canvas.clientHeight),
+      };
+    }, event);
+  const dark = [201, 93, 85, 255];
+  const plain = [117, 121, 130, 255];
+  for (const event of ['visibilitychange', 'pageshow', 'contextrestored', 'all']) {
+    expect(await recover(event)).toEqual({
+      draws: 1,
+      left: dark,
+      right: dark,
+      middle: plain,
+      transparent: 0,
+      crisp: true,
+    });
+    await expect(page.locator('#map button[aria-pressed=true]')).toHaveCount(1);
+    await expect(page.locator('#selection')).toContainText('Деталь №1');
+  }
+  await page.locator('#start').fill('1');
+  await page.locator('#light').click();
+  await page.setViewportSize({ width: 844, height: 390 });
+  expect(await recover('all')).toEqual({
+    draws: 1,
+    left: plain,
+    right: [187, 81, 74, 255],
+    middle: plain,
+    transparent: 0,
+    crisp: true,
+  });
+  await expect(page.locator('#dimension')).toHaveAccessibleName(/4.000 мм.*в конце 200 мм/);
+  await expect(page.locator('#output')).toBeHidden();
+  await expect(page.locator('#map button')).toHaveCount(0);
+  expect(jobs).toBe(1);
+});
+
+test('density and container resize recover a temporarily invisible bar', async ({
+  tool: page,
+  browserName,
+}) => {
+  test.skip(browserName !== 'chromium', 'CDP emulates a new screen density');
+  await page.goto('./');
+  const bar = page.locator('#bar');
+  await bar.evaluate((n) => (n.style.display = 'none'));
+  await page.locator('#standard').fill('3200');
+  await page.locator('#dark').click();
+  await bar.evaluate((n) => {
+    n.style.width = '78%';
+    n.style.display = 'block';
+  });
+  const cdp = await page.context().newCDPSession(page);
+  for (const [width, height, deviceScaleFactor] of [
+    [390, 844, 2],
+    [844, 390, 2],
+    [844, 390, 1.5],
+    // The container is capped at this width. Window resize delivers the media query event.
+    [845, 390, 1],
+  ]) {
+    await cdp.send('Emulation.setDeviceMetricsOverride', {
+      width,
+      height,
+      deviceScaleFactor,
+      mobile: false,
+    });
+    // CDP silently changes DPR alone. Exercise a density change during suspension.
+    if (deviceScaleFactor === 1.5)
+      await page.evaluate(() =>
+        window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true })),
+      );
+    await expect
+      .poll(() =>
+        bar.evaluate((canvas: HTMLCanvasElement) => {
+          const ctx = canvas.getContext('2d')!;
+          const p = ctx.getTransform().transformPoint({ x: 100, y: 40 });
+          return [
+            canvas.width === Math.round(devicePixelRatio * canvas.clientWidth),
+            canvas.height === Math.round(devicePixelRatio * canvas.clientHeight),
+            ctx.getImageData(p.x, p.y, 1, 1).data[3],
+            devicePixelRatio,
+          ];
+        }),
+      )
+      .toEqual([true, true, 255, deviceScaleFactor]);
+  }
+  await expect(page.locator('#dimension')).toHaveAccessibleName(/3.200 мм/);
+});

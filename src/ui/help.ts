@@ -98,7 +98,7 @@ export function help() {
   el('try-calc').onclick = () => {
     const { score, totals } = example();
     el('guide-total').textContent =
-      'Купить ' +
+      'Новых заготовок ' +
       score.purchases +
       ' шт. · пропил ' +
       mm(totals.kerf) +

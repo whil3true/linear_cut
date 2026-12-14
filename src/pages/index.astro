@@ -1,6 +1,7 @@
 ---
 import '../styles/tool.css';
 import '../styles/map.css';
+import '../styles/report.css';
 import '../styles/help.css';
 import Help from '../components/Help.astro';
 import HelpButton from '../components/HelpButton.astro';
@@ -29,7 +30,6 @@ import {modes} from '../domain/project.ts';
     <div class="header">
       <Slot name="mark"/><span class="brand">Liner Cut</span>
       <span class="sub">Калькулятор линейного раскроя</span>
-      <span id="sample" hidden>Пример</span>
       <div class="theme" role="group" aria-label="Тема оформления">
         <button id="light" aria-label="День, светлая тема" title="Светлая тема"><Slot name="day"/></button>
         <button id="dark" aria-label="Ночь, тёмная тема" title="Тёмная тема"><Slot name="night"/></button>
@@ -64,14 +64,22 @@ import {modes} from '../domain/project.ts';
             <div class="with-help"><p class="hint">Торцовка — сколько убрать с края каждой заготовки вместе с пропилом. Укажите 0 или не меньше ширины пропила.</p><HelpButton topic="trim"/></div>
             <div class="fields">
               <Field id="threshold" title="Полезный остаток от" value="200"/>
-              <Field id="limit" title="Лимит покупки" value="" count/>
+              <Field id="limit" title="Лимит новых заготовок" value="" count/>
             </div>
-            <div class="with-help"><p class="hint">Обрезки короче порога считаем отходами. Пустой лимит разрешает любую закупку, 0 оставляет только склад.</p><HelpButton topic="threshold"/></div>
-            <div class="field-title"><label for="mode">Режим расчёта</label><HelpButton topic="mode"/></div>
-            <select id="mode">
-              {Object.entries(modes).map(([id,name])=><option value={id}>{name}</option>)}
-            </select>
-            <p class="hint" id="priority"></p>
+            <div class="with-help"><p class="hint">Обрезки короче порога считаем отходами. Оставьте лимит пустым, чтобы снять ограничение. При нуле используем только склад.</p><HelpButton topic="threshold"/></div>
+            <div class="field-title"><strong id="priority-title">Приоритет раскроя</strong><HelpButton topic="mode"/></div>
+            <div id="mode" role="radiogroup" aria-labelledby="priority-title" aria-describedby="priority">
+              {Object.entries(modes).map(([id,name]) =>
+                <label class="mode-card">
+                  <input type="radio" name="mode" value={id} checked={id==='economy'} />
+                  <span><strong>{name}</strong>
+                    {id==='economy'
+                      ? 'Сокращает количество материала, который придётся выбросить.'
+                      : 'Старается использовать меньше материала из имеющихся остатков.'}
+                  </span>
+                </label>)}
+            </div>
+            <p class="hint" id="priority">Оба варианта стремятся использовать как можно меньше новых заготовок. Без складских остатков результат может совпасть.</p>
           </details>
           <p class="note" id="settings">
             <span id="settings-warning" hidden>Проверьте дополнительные параметры.</span>
@@ -96,9 +104,8 @@ import {modes} from '../domain/project.ts';
         <button class="primary" type="submit" id="calculate">Рассчитать раскрой <span aria-hidden="true">→</span></button>
         <button type="button" id="cancel" hidden>Отменить расчёт</button>
         <div class="project">
-          <button type="button" class="link" id="example">Загрузить пример</button>
-          <button type="button" class="link" id="reset">Очистить проект</button>
           <p id="saved" class="note" role="status"></p>
+          <button type="button" class="link" id="reset">Очистить проект</button>
         </div>
       </form>
       <Result/>
@@ -118,10 +125,12 @@ import {modes} from '../domain/project.ts';
     </div>
     <p class="hint">Длина в мм без единиц, до одного знака после точки или запятой. Количество — целое от 1. Название необязательно. Три столбца разделяйте табуляцией, два можно разделить пробелами. Для двух выберите длину первой.</p>
     <label for="layout">Порядок столбцов</label>
+    <div class="select-field">
     <select id="layout">
       <option value="last">Длина, количество, название</option>
       <option value="first">Название, длина, количество</option>
     </select>
+    </div>
     <label class="check"><input type="checkbox" id="heading"/> Пропустить заголовок в первой строке</label>
     <label for="paste-text">Вставьте ячейки из буфера обмена</label>
     <div class="control"><textarea id="paste-text" aria-describedby="paste-error" rows="3" placeholder="2500&#9;2&#9;Стойка" autofocus></textarea></div>

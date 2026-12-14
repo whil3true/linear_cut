@@ -37,9 +37,11 @@
   border: 1px solid currentColor;
   border-radius: 50%;
 }
-.help-button:hover,
-#help-close:hover {
-  background: var(--field);
+@media (hover: hover) and (pointer: fine) {
+  .help-button:hover,
+  #help-close:hover {
+    background: var(--field);
+  }
 }
 .status .help-button {
   margin-left: auto;
@@ -59,8 +61,10 @@
   background: var(--surface);
   min-height: 40px;
 }
-.intro .help-button:hover {
-  background: var(--rest);
+@media (hover: hover) and (pointer: fine) {
+  .intro .help-button:hover {
+    background: var(--action);
+  }
 }
 dialog {
   overflow: auto;
@@ -196,13 +200,15 @@ dialog[open] {
   background: var(--ink);
 }
 .options button {
+  font-weight: 650;
   min-height: 40px;
   padding: 7px 12px;
 }
 .options [aria-pressed='true'] {
   color: #292b30;
   background: var(--accent);
-  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 .sheet-sample {
   padding: 8px 12px;
@@ -272,4 +278,40 @@ dialog[open] {
   #guide-next {
     padding-block: 8px;
   }
+}
+.comparison {
+  gap: 16px;
+}
+.comparison-case {
+  display: grid;
+  gap: 4px;
+}
+.example-bar {
+  --cut: var(--ink);
+  display: flex;
+  overflow: hidden;
+  border-radius: 5px;
+}
+.example-bar .finished {
+  background: var(--accent);
+  color: #292b30;
+  text-align: center;
+  font-weight: 700;
+  padding-block: 3px;
+}
+.example-bar .kerf {
+  outline: 0.5px solid var(--ink);
+  z-index: 1;
+}
+.comparison .balance {
+  text-align: right;
+  font-weight: 600;
+}
+.untouched {
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 12px;
+  border-radius: 5px;
+  padding: 4px;
+  text-align: center;
 }

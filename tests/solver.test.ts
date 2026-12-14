@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { defaults, demo, LIMIT, type Draft, type Project } from '../src/domain/project.ts';
+import { demo } from '../scripts/demo.ts';
+import { defaults, LIMIT, type Draft, type Project } from '../src/domain/project.ts';
 import { parse, lengthOf, quantityOf } from '../src/domain/parse.ts';
 import { compare, verify, type Plan } from '../src/solver/verify.ts';
 import { solve } from '../src/solver/solve.ts';

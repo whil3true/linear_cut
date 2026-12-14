@@ -1,6 +1,7 @@
 ---
-import { defaults } from '../domain/project.ts';
+import { defaults, modes, type Mode } from '../domain/project.ts';
 import { parse } from '../domain/parse.ts';
+import { mm } from '../ui/dom.ts';
 import { solve } from '../solver/solve.ts';
 
 // Prepare the four tiny tutorial maps once at build time. Fail the build on a bad example.
@@ -12,6 +13,25 @@ const plans = [3,0].flatMap(kerf => [1,2].map(quantity => {
   if (result.status !== 'found' || result.plan.bars.length !== 1) throw Error('Invalid guide plan');
   return result.plan;
 }));
+
+// Use the very same verified plans as the calculator, with one shared physical scale.
+const stock = ['1600', '2000'].map((length,i) => ({ id:'s'+(i+1), length, label:'', quantity:'1' }));
+const comparison = (Object.keys(modes) as Mode[]).map(mode => {
+  const input = parse({...defaults(), mode, stock,
+    parts:[{id:'p1',label:'',length:'1500',quantity:'1'}]});
+  if (!input.ok) throw Error('Invalid priority input');
+  const result = solve(input.project);
+  if (result.status !== 'found' || result.plan.score.purchases || result.plan.bars.length !== 1)
+    throw Error('Invalid priority plan');
+  const bar = result.plan.bars[0];
+  const unused = input.project.stock.find(row => row.id !== bar.stock?.id)!;
+  const economy = mode === 'economy';
+  if (bar.remainder !== (economy ? 4970 : 970) || bar.kind !== (economy ? 'useful' : 'scrap') ||
+      unused.length !== (economy ? 16000 : 20000)) throw Error('Unexpected priority comparison');
+  return { mode, bar, unused, kerf:input.project.kerf };
+});
+const scale = Math.max(...comparison.map(({bar}) => bar.length));
+const width = (length:number) => ({width:length / scale * 100 + '%'});
 ---
 <dialog id="help" aria-labelledby="help-title">
   <div class="help-head">
@@ -20,8 +40,8 @@ const plans = [3,0].flatMap(kerf => [1,2].map(quantity => {
   </div>
   <div id="tip">
     <section id="tip-material" hidden>
-      <div class="illustration"><b>Покупка · 6 000 мм</b><div class="mini-bar"></div><span>Лимит 2 → до двух заготовок</span></div>
-      <p>Укажите полную длину одной заготовки. Пустой лимит разрешает любую закупку, ноль оставляет только склад. Все отрезки должны быть одного сечения и материала.</p>
+      <div class="illustration"><b>Стандартная заготовка · 6 000 мм</b><div class="mini-bar"></div><span>Лимит 2 → до двух заготовок</span></div>
+      <p>Укажите полную длину одной заготовки. Пустое поле снимает ограничение на новые заготовки. Ноль оставляет только склад. Все отрезки должны быть одного сечения и материала.</p>
     </section>
     <section id="tip-kerf" hidden>
       <div class="illustration"><div class="equation"><b>2 000 мм</b> + <b class="loss">3 мм</b> = 2 003 мм</div><small>Деталь + пропил = расход на деталь</small></div>
@@ -36,18 +56,23 @@ const plans = [3,0].flatMap(kerf => [1,2].map(quantity => {
       <p>Положительный остаток от заданного порога пригоден для новой работы. Более короткий отрезок входит в потери вместе с пропилом и торцовками.</p>
     </section>
     <section id="tip-mode" hidden>
-      <div class="illustration">
-        <b>Деталь 1 500 мм · пропил 3 мм</b>
-        <table>
-          <thead><tr><th>Режим</th><th>Со склада</th><th>Остаток</th></tr></thead>
-          <tbody>
-            <tr><td>Экономия материала</td><td>2 000 мм</td><td class="rest">497 мм</td></tr>
-            <tr><td>Сохранение остатков</td><td>1 600 мм</td><td class="scrap">97 мм</td></tr>
-          </tbody>
-        </table>
-        <small>Порог 200 мм, без торцовок. В обоих случаях покупать ничего не нужно.</small>
+      <p>Нужна деталь 1 500 мм. На складе два отрезка, 1 600 и 2 000 мм. Пропил 3 мм, порог 200 мм, без торцовок.</p>
+      <div class="illustration comparison">
+        {comparison.map(({mode,bar,unused,kerf}) => (
+          <div class="comparison-case">
+            <strong>{modes[mode]}</strong>
+            <small>Разрезаем {mm(bar.length)} · пропил {mm(kerf)}</small>
+            <div class="example-bar" aria-hidden="true">
+              <span class="finished" style={width(bar.cuts[0].part.length)}>1 500</span>
+              <span class="kerf" style={width(kerf)}></span>
+              <span class={bar.kind==='useful' ? 'rest' : 'scrap'} style={width(bar.remainder)}></span>
+            </div>
+            <small class="balance">{bar.kind==='useful' ? 'Полезный остаток' : 'Короткий отход'} {mm(bar.remainder)}</small>
+            <div class="untouched" style={width(unused.length)}>Нетронутый отрезок · {mm(unused.length)}</div>
+          </div>
+        ))}
       </div>
-      <p>Сначала сокращаем закупку. Затем «Экономия» уменьшает потери, а «Сохранение» бережёт склад. При прочих равных предпочтительнее длинные полезные остатки.</p>
+      <p>В первом варианте остаток пригодится для следующей работы. Во втором расходуем меньше складского материала и сохраняем длинный отрезок целиком, но теряем 97 мм. Новые заготовки не требуются.</p>
     </section>
     <section id="tip-parts" hidden>
       <div class="illustration"><b>Деталь №1 · Стойка</b><div class="mini-bar part-demo"></div><span>2 000 мм × 2 шт. · шкала 6 000 мм</span></div>
@@ -55,7 +80,7 @@ const plans = [3,0].flatMap(kerf => [1,2].map(quantity => {
     </section>
     <section id="tip-stock" hidden>
       <div class="illustration"><b>Склад · 2 500 мм</b><div class="mini-bar stock-demo"></div><span>2 × (1 200 + 3) мм → остаток 94 мм</span></div>
-      <p>Укажите длину и количество имеющихся отрезков. Здесь две детали помещаются без покупки при нулевой торцовке. К складу применяются те же торцовки. Неиспользованные отрезки остаются на складе.</p>
+      <p>Укажите длину и количество имеющихся отрезков. Здесь две детали помещаются на одном отрезке при нулевой торцовке. К складу применяются те же торцовки. Неиспользованные отрезки остаются на складе.</p>
     </section>
     <section id="tip-excel" hidden>
       <div class="illustration"><b>Ячейки → Вставка → Проверка</b>
@@ -100,7 +125,7 @@ const plans = [3,0].flatMap(kerf => [1,2].map(quantity => {
         <button id="try-calc" class="primary">Рассчитать пример</button>
         <p id="guide-total" role="status"></p>
       </div>
-      <p>В проекте нажмите «Рассчитать раскрой». Алгоритм сравнит варианты и проверит карту. Минимум покупки не гарантирован. После изменения данных повторите расчёт.</p>
+      <p>В проекте нажмите «Рассчитать раскрой». Алгоритм сравнит варианты и проверит карту. Минимальное количество новых заготовок не гарантируется. После изменения данных повторите расчёт.</p>
     </section>
     <section hidden>
       <div class="illustration">

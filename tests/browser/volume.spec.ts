@@ -63,7 +63,21 @@ for (const [name, draft] of Object.entries(samples)) {
     await page.pdf({ path: pdf, format: 'A4', printBackground: true });
     const printText = execFileSync('pdftotext', [pdf, '-'], { encoding: 'utf8', maxBuffer: 10_000_000 });
     const last = expected.plan.bars.at(-1)!;
-    expect(printText).toContain(last.cuts.at(-1)!.part.id);
+    const lastNumber = draft.parts.findIndex((p) => p.id === last.cuts.at(-1)!.part.id) + 1;
+    const compact = printText.replace(/\s/g, '');
+    expect(compact).toContain('Деталь№' + lastNumber);
+    expect(compact).toContain('РассчитановLinerCut');
+    expect(
+      printText
+        .trim()
+        .split('\f')
+        .every((page) => page.trim().length > 0),
+    ).toBe(true);
+    if (name === 'maximum') {
+      const records = csv.trim().split('\r\n').slice(1);
+      expect(new Set(records.map((r) => r.split(';')[6])).size).toBe(500);
+      expect(new Set([...printText.matchAll(/Деталь\s*№(\d+)\b/g)].map((m) => m[1])).size).toBe(500);
+    }
     expect(printText).toContain('Карта раскроя');
     console.log(
       JSON.stringify({ name, count, inputMs, ...frames, pages: printText.split('\f').length - 1 }),
