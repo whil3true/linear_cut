@@ -21,18 +21,26 @@ export function dimension() {
   const start = lengthOf(input('start').value, true);
   const end = lengthOf(input('end').value, true);
   const kerf = lengthOf(input('kerf').value, true);
-  const caption = length ? mm(length) : 'Проверьте длину';
-  const validTrim =
-    length &&
-    start !== undefined &&
-    end !== undefined &&
-    kerf !== undefined &&
-    start + end <= length &&
-    (!start || start >= kerf) &&
-    (!end || end >= kerf);
-  const label =
-    validTrim && (start || end) ? '. Торцовка в начале ' + mm(start) + ', в конце ' + mm(end) : '';
-  el('dimension').ariaLabel = 'Изменить длину заготовки. ' + caption + label;
+  // The drawing describes only the standard bar. A longer warehouse bar
+  // may still work, so an overlap here must not change project validation.
+  const overlap = length && (start ?? 0) + (end ?? 0) > length;
+  const visibleTrim = (value: number | undefined) => {
+    if (!length || overlap || value === undefined) return;
+    if (value && kerf !== undefined && value < kerf) return;
+    return value;
+  };
+  const leftTrim = visibleTrim(start);
+  const rightTrim = visibleTrim(end);
+  let warning = '';
+  if (!length) warning = 'Проверьте длину';
+  else if (overlap) warning = 'Торцовки длиннее заготовки';
+  else if (kerf === undefined) warning = 'Проверьте пропил';
+  const describe = (value: number | undefined) => (value === undefined ? 'требует проверки' : mm(value));
+  const size = length ? mm(length) : '';
+  const label = ['Изменить длину заготовки', size, warning];
+  if (length && !overlap && (leftTrim !== 0 || rightTrim !== 0))
+    label.push('Торцовка в начале ' + describe(leftTrim) + ', в конце ' + describe(rightTrim));
+  el('dimension').ariaLabel = label.filter(Boolean).join('. ');
 
   // Project each front interval along the same depth vector (+26, −17).
   const topFace = (x: number, width: number, colour: string) => {
@@ -45,7 +53,7 @@ export function dimension() {
     ctx.fill();
   };
   topFace(20, 320, '#b5b7bc');
-  ctx.fillStyle = validTrim && end ? token('trim-side') : '#44484f';
+  ctx.fillStyle = rightTrim ? token('trim-side') : '#44484f';
   ctx.beginPath();
   ctx.moveTo(340, 30);
   ctx.lineTo(366, 13);
@@ -54,9 +62,9 @@ export function dimension() {
   ctx.fill();
   ctx.fillStyle = length ? '#757982' : token('muted');
   ctx.fillRect(20, 30, 320, 30);
-  if (validTrim) {
-    const left = (320 * start) / length;
-    const right = (320 * end) / length;
+  if (length) {
+    const left = (320 * (leftTrim ?? 0)) / length;
+    const right = (320 * (rightTrim ?? 0)) / length;
     for (const [x, width] of [
       [20, left],
       [340 - right, right],
@@ -82,13 +90,14 @@ export function dimension() {
   }
   ctx.font = '700 14px system-ui';
   ctx.textAlign = 'center';
+  const caption = warning || size;
   const space = Math.max(100, ctx.measureText(caption).width + 28);
   ctx.moveTo(20, 81);
   ctx.lineTo(193 - space / 2, 81);
   ctx.moveTo(193 + space / 2, 81);
   ctx.lineTo(366, 81);
   ctx.stroke();
-  ctx.fillStyle = token('ink');
+  ctx.fillStyle = token(warning ? 'error' : 'ink');
   ctx.fillText(caption, 193, 85);
 }
 
