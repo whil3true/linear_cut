@@ -25,6 +25,11 @@ async function composition(page: Page, stacked: boolean) {
       right: result.width,
       map: rect('#map .cutbar').width,
       metrics: rect('#buy').top - rect('#left').top,
+      metricLines: Array.from(document.querySelectorAll('#buy,#left'), (node) => {
+        const range = document.createRange();
+        range.selectNodeContents(node);
+        return new Set(Array.from(range.getClientRects(), (line) => line.top)).size;
+      }),
       decorative: Array.from(
         document.querySelectorAll(
           'header,.panel, dialog, .actions button,.part,.metric,.theme button,.intro button',
@@ -66,6 +71,7 @@ async function composition(page: Page, stacked: boolean) {
   ]);
   expect(size.decorative).toEqual([]);
   expect(size.metrics).toBe(0);
+  expect(size.metricLines).toEqual([1, 1]);
   expect(size.icons.map((icon) => icon.id).sort()).toEqual(
     Object.keys(slots)
       .filter((name) => name !== 'favicon')
@@ -144,6 +150,18 @@ for (const width of [360, 390, 768, 1024, 1280, 1440, 1920]) {
   }
 }
 
+test('wide system font keeps example metrics on one line across phone widths', async ({
+  tool: page,
+}) => {
+  await opened(page);
+  await page.addStyleTag({ content: 'body { font-family: "DejaVu Sans", sans-serif; }' });
+  for (const width of [360, 381, 390, 400]) {
+    await page.setViewportSize({ width, height: 840 });
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await composition(page, true);
+  }
+});
+
 test.describe('short landscape', () => {
   test.use({ hasTouch: true });
   for (const theme of ['light', 'dark']) {
@@ -182,8 +200,8 @@ test('named equal lengths select by ID without moving any editor controls', asyn
     page.locator('#parts .part, #parts .part > *, #parts .meter b').evaluateAll((nodes) =>
       nodes.map((node) => {
         if (!node.getClientRects().length) return null;
-        const { x, y, width, height } = node.getBoundingClientRect();
-        return [x, +(y + scrollY).toFixed(3), width, height];
+        const { x, top, width, bottom } = node.getBoundingClientRect();
+        return [x, +(top + scrollY).toFixed(3), width, +(bottom + scrollY).toFixed(3)];
       }),
     );
   for (const [width, height] of [
@@ -220,12 +238,13 @@ test('named equal lengths select by ID without moving any editor controls', asyn
             const box = row.getBoundingClientRect();
             return Array.from(row.querySelectorAll('.control')).every((field) => {
               const r = field.getBoundingClientRect();
-              return (
-                r.left >= box.left + 8 &&
-                r.right <= box.right - 8 &&
-                r.top >= box.top + 8 &&
-                r.bottom <= box.bottom - 8
-              );
+              // Firefox can report 7.99997 for an 8px gap after scrolling.
+              return [
+                r.left - box.left,
+                box.right - r.right,
+                r.top - box.top,
+                box.bottom - r.bottom,
+              ].every((gap) => +gap.toFixed(3) >= 8);
             });
           }),
         ).toBe(true);

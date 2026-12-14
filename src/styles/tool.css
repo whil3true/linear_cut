@@ -687,6 +687,8 @@ textarea {
 
 .rows.long-list {
   max-height: min(60vh, 590px);
+  /* Keep the focused field visible while WebKit lays out deferred rows. */
+  scroll-padding-block: min(44px, 10vh);
   overflow-y: auto;
 }
 /* Let the browser skip offscreen controls while preserving native search,
