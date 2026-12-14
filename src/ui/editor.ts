@@ -1,25 +1,14 @@
-import {
-  defaults,
-  isMode,
-  LIMIT,
-  modes,
-  nextId,
-  type Draft,
-  type Project,
-  type Row,
-} from '../domain/project.ts';
+import { defaults, isMode, LIMIT, modes, nextId, type Draft, type Project } from '../domain/project.ts';
 import { parse, lengthOf, quantityOf, type Issue } from '../domain/parse.ts';
 import type { List } from '../io/import.ts';
 import { tooLong } from '../solver/solve.ts';
 import { el, input, create, button, colour, dot, mm } from './dom.ts';
 import { dimension } from './material.ts';
-import { cancelPaste, pasteButton } from './clipboard.ts';
 import { refreshHint, setError } from './fieldHint.ts';
 import { importer } from './paste.ts';
 
 const fields = ['standard', 'kerf', 'start', 'end', 'threshold', 'limit'] as const;
 const lists = ['parts', 'stock'] as const;
-type Line = Row<string>;
 
 // WebKit can focus a deferred row but leave its outer scroller in place.
 // Check after layout and don't move the page if focus has already moved on.
@@ -47,7 +36,6 @@ export function editor(changed: (draft: Draft) => void) {
   const warehouse = el<HTMLDetailsElement>('warehouse');
   const select = el<HTMLSelectElement>('mode');
   const names = { stock: false, parts: false };
-  const removed: Partial<Record<List, { row: Line; index: number }>> = {};
   const touched = new Set<string>();
   let errors = new Set<string>();
   let frame = 0;
@@ -200,30 +188,15 @@ export function editor(changed: (draft: Draft) => void) {
       const length = field('length', 'Длина');
       const unit = create('div', 'unit control');
       length.placeholder = 'Длина';
-      unit.append(length, create('span', 'suffix', 'мм'), pasteButton(length, length.ariaLabel!));
-      const qty = create('div', 'qty control');
+      unit.append(length, create('span', 'suffix', 'мм'));
+      const qty = create('div', 'unit control');
       const count = field('quantity', 'Количество');
-      function step(delta: number) {
-        const n = quantityOf(row.quantity);
-        if (n === undefined) {
-          count.select();
-          return;
-        }
-        if (n + delta < 1 || n + delta > LIMIT.units) return;
-        count.value = String(n + delta);
-        count.dispatchEvent(new Event('input', { bubbles: true }));
-      }
-      qty.append(
-        button('−', 'Уменьшить количество ' + position, () => step(-1)),
-        count,
-        button('+', 'Увеличить количество ' + position, () => step(1)),
-        pasteButton(count, count.ariaLabel!),
-      );
+      qty.append(count, create('span', 'suffix', 'шт.'));
       const remove = button(
         '×',
         'Удалить ' + (parts ? 'деталь ' : 'остаток ') + (index + 1),
         () => {
-          removed[list] = { row, index };
+          touched.delete(row.id);
           rows.splice(index, 1);
           render(list);
           edit();
@@ -241,7 +214,7 @@ export function editor(changed: (draft: Draft) => void) {
       track.append(bar);
       const label = field('label', 'Название');
       const name = create('div', 'label control');
-      name.append(label, pasteButton(label, label.ariaLabel!));
+      name.append(label);
       label.placeholder = 'Название (по желанию)';
       const heading = create('div', 'row-title');
       heading.append(
@@ -268,7 +241,6 @@ export function editor(changed: (draft: Draft) => void) {
     container.replaceChildren(fragment);
     container.classList.toggle('long-list', rows.length > 8);
     el(list + '-skip').hidden = rows.length <= 8;
-    el(list + '-undo').hidden = !removed[list] || rows.length >= LIMIT.rows;
     el<HTMLButtonElement>(list + '-add').disabled = rows.length >= LIMIT.rows;
     toggleNames(list, names[list]);
   }
@@ -278,23 +250,12 @@ export function editor(changed: (draft: Draft) => void) {
     el(list + '-add').onclick = () => {
       const rows = draft[list];
       if (rows.length >= LIMIT.rows) return;
-      const reserved = removed[list]?.row;
-      const id = nextId(reserved ? [...rows, reserved] : rows, prefix);
+      const id = nextId(rows, prefix);
       touched.delete(id);
       rows.push({ id, length: '', quantity: '1', label: '' });
       render(list);
       edit();
       focusField(input(id + '.length'));
-    };
-    el(list + '-undo').onclick = () => {
-      const last = removed[list];
-      const rows = draft[list];
-      if (!last || rows.length >= LIMIT.rows) return;
-      rows.splice(last.index, 0, last.row);
-      delete removed[list];
-      render(list);
-      edit();
-      focusField(input(last.row.id + '.length'));
     };
     el(list + '-paste').onclick = () => {
       const current = draft[list];
@@ -308,24 +269,17 @@ export function editor(changed: (draft: Draft) => void) {
         first.label === ''
           ? []
           : current;
-      paste(
-        list,
-        existing,
-        (rows) => {
-          draft[list] = existing.concat(rows);
-          if (rows.some((r) => r.label)) names[list] = true;
-          render(list);
-          edit();
-          focusField(input(rows[0].id + '.length'));
-        },
-        removed[list]?.row,
-      );
+      paste(list, existing, (rows) => {
+        draft[list] = existing.concat(rows);
+        if (rows.some((r) => r.label)) names[list] = true;
+        render(list);
+        edit();
+        focusField(input(rows[0].id + '.length'));
+      });
     };
   }
   for (const field of fields) {
     const node = input(field);
-    const title = node.labels![0].textContent!.trim();
-    node.parentElement!.append(pasteButton(node, title));
     node.oninput = () => {
       draft[field] = node.value;
       if (field !== 'threshold' && field !== 'limit') redraw = true;
@@ -338,13 +292,11 @@ export function editor(changed: (draft: Draft) => void) {
   };
   return {
     load(data: Draft) {
-      cancelPaste();
       touched.clear();
       draft = data;
       for (const f of fields) input(f).value = draft[f];
       select.value = draft.mode;
       for (const list of lists) {
-        delete removed[list];
         names[list] = draft[list].some((row) => row.label.length > 0);
         render(list);
       }

@@ -125,7 +125,8 @@ test('Excel instructions and copied examples follow order and optional header, p
       const text = await page.evaluate(() => navigator.clipboard.readText());
       expect(text.split('\n')).toHaveLength(header ? 3 : 2);
       expect(text.split('\n')[+header]).toBe(first ? 'Стойка\t1250,5\t2' : '1250,5\t2\tСтойка');
-      await page.locator('#importer .paste-button').click();
+      await page.locator('#paste-text').press('Control+a');
+      await page.keyboard.press('Control+v');
       await expect(page.locator('.review tbody td')).toHaveText([
         '1250,5',
         '2',

@@ -71,10 +71,10 @@ function completed(outcome: Outcome, focus: boolean) {
   stale = false;
   if (outcome.status === 'found' || (outcome.status === 'timeout' && outcome.plan)) {
     view.show(outcome.plan!, outcome.status === 'timeout');
-    if (
-      focus &&
-      (matchMedia('(max-width: 850px)').matches || el('result').getBoundingClientRect().top < 0)
-    ) {
+    // Use the rendered flow, including short landscape phones and zoom.
+    if (!focus) return;
+    const top = el('result').getBoundingClientRect().top;
+    if (top < 0 || top >= el('editor').getBoundingClientRect().bottom) {
       el('result').focus({ preventScroll: true });
       el('result').scrollIntoView({
         block: 'start',

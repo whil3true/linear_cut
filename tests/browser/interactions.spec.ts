@@ -2,7 +2,9 @@ import { test, expect, opened, noOverflow, reset } from './fixtures.ts';
 import { execFileSync } from 'node:child_process';
 import { readFile } from 'node:fs/promises';
 
-test('keyboard inputs, undo, validation, reset, theme and local recovery', async ({ tool: page }) => {
+test('keyboard inputs, deletion, validation, reset, theme and local recovery', async ({
+  tool: page,
+}) => {
   await page.goto('./');
   await page.keyboard.press('Tab');
   await expect(page.locator('#light')).toBeFocused();
@@ -22,11 +24,13 @@ test('keyboard inputs, undo, validation, reset, theme and local recovery', async
   await expect(length).toBeFocused();
   await expect(page.locator('#output')).toBeHidden();
   await length.fill('103,5');
-  await page.getByLabel('Увеличить количество детали 4', { exact: true }).click();
+  await page.getByLabel('Количество детали 4', { exact: true }).fill('2');
   await page.locator('#parts-names').click();
   await page.getByLabel('Название детали 4', { exact: true }).fill('Рама');
-  await page.getByLabel('Удалить деталь 4').click();
-  await page.locator('#parts-undo').click();
+  await page.locator('#parts-add').click();
+  await page.getByLabel('Удалить деталь 5').click();
+  await expect(length).toBeFocused();
+  await expect(page.locator('#parts-undo')).toHaveCount(0);
   await page.reload();
   await expect(page.locator('#sample')).toBeHidden();
   await expect(length).toHaveValue('103,5');

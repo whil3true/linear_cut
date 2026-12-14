@@ -10,6 +10,8 @@ test('manifest and named placeholders agree on unique filenames and pixel densit
     text('src/pages/index.astro') +
     text('src/components/Result.astro') +
     text('src/components/HelpButton.astro');
+  assert.equal(Object.keys(slots).length, 8);
+  assert.equal(manifest.filter((s) => s.startsWith('| ') && s.includes('.png |')).length, 8);
   const files = new Set();
   for (const [id, slot] of Object.entries(slots)) {
     assert.ok(templates.includes(`name="${id}"`) || templates.includes(`data-slot="${id}"`));

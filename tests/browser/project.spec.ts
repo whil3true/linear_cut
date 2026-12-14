@@ -48,7 +48,7 @@ test('first visit, unfinished restore, protected replacements and cleared reload
   expect(await page.evaluate(() => localStorage.getItem('liner-cut:project'))).toBeNull();
 });
 
-test('visible numbers follow order, undo preserves IDs and names through additions, TSV and reload', async ({
+test('visible numbers follow order and surviving IDs keep names and colours through deletion, additions, TSV and reload', async ({
   tool: page,
 }) => {
   await opened(page);
@@ -57,26 +57,64 @@ test('visible numbers follow order, undo preserves IDs and names through additio
   const colour = () => page.locator('#p2-meter').evaluate((el) => el.style.backgroundColor);
   const original = await colour();
   await page.getByLabel('Указать названия деталей').check();
-  const name = page.getByLabel('Название детали 2', { exact: true });
+  const name = page.locator('[id="p2.label"]');
   await name.fill('Боковина');
   await page.locator('#parts-names').press('Space');
   await expect(name).toBeHidden();
   await page.locator('#parts-names').press('Space');
   await expect(name).toHaveValue('Боковина');
-  await page.getByLabel('Удалить деталь 2', { exact: true }).click();
+  await page.locator('#calculate').click();
+  await expect(page.locator('#output')).toBeVisible();
+  await page.getByLabel('Удалить деталь 1', { exact: true }).press('Enter');
+  await expect(second).toBeFocused();
+  await expect(page.locator('#output')).toBeHidden();
+  await expect(page.locator('dialog[open], [id$="-undo"]')).toHaveCount(0);
+  await expect(page.getByText('Вернуть удалённую строку')).toHaveCount(0);
   await expect(titles).toHaveText(['Деталь №1', 'Деталь №2']);
   await page.locator('#parts-add').click();
   await page.getByLabel('Длина детали 3', { exact: true }).fill('50');
   await page.locator('#parts-paste').click();
   await page.locator('#paste-text').fill('105\t3\tПолка');
   await page.locator('#apply').click();
-  await page.locator('#parts-undo').click();
+  await expect(second).toHaveAccessibleName('Длина детали 1');
   await expect(second).toHaveValue('1500');
   expect(await colour()).toBe(original);
   await expect(name).toHaveValue('Боковина');
   await page.reload();
-  await expect(titles).toHaveText(Array.from({ length: 5 }, (_, i) => 'Деталь №' + (i + 1)));
-  await expect(page.getByLabel('Название детали 5', { exact: true })).toHaveValue('Полка');
+  await expect(second).toHaveValue('1500');
+  expect(await colour()).toBe(original);
+  await expect(titles).toHaveText(Array.from({ length: 4 }, (_, i) => 'Деталь №' + (i + 1)));
+  await expect(page.getByLabel('Название детали 4', { exact: true })).toHaveValue('Полка');
   await expect(page.locator('#legend')).toContainText('Боковина');
   await expect(page.locator('#legend')).toContainText('Полка');
+});
+
+test('warehouse deletion updates validation, focus, numbering and the saved list without a restore action', async ({
+  tool: page,
+}) => {
+  await opened(page);
+  await page.locator('#warehouse summary').click();
+  await page.locator('#stock-paste').click();
+  await page.locator('#paste-text').fill('1200\t1\tА\n1450\t2\tБ\n2000\t1\tВ');
+  await page.locator('#apply').click();
+  const first = page.locator('[id="s1.length"]');
+  const last = page.locator('[id="s3.length"]');
+  await page.locator('[id="s2.quantity"]').fill('0');
+  await expect(page.locator('#available')).toHaveText('Есть ошибка');
+  await page.getByLabel('Удалить остаток 2', { exact: true }).click();
+  await expect(last).toBeFocused();
+  await expect(page.locator('#stock-undo,dialog[open],#stock [aria-invalid=true]')).toHaveCount(0);
+  await expect(page.locator('#available')).toHaveText('2 шт.');
+  await expect(page.locator('#stock .row-title')).toHaveText(['Остаток №1', 'Остаток №2']);
+  await page.reload();
+  await expect(last).toHaveValue('2000');
+  await expect(last).toHaveAccessibleName('Длина остатка 2');
+  await expect(page.locator('#output')).toBeVisible();
+  await page.getByLabel('Удалить остаток 2', { exact: true }).press('Enter');
+  await expect(first).toBeFocused();
+  await expect(page.locator('#output')).toBeHidden();
+  await page.locator('#stock .remove').click();
+  await expect(page.locator('#stock-add')).toBeFocused();
+  await page.reload();
+  await expect(page.locator('#stock .part')).toHaveCount(0);
 });

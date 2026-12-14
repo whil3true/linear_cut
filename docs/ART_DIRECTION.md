@@ -1,6 +1,16 @@
 # ART DIRECTION — v0.4-draft
 Date: 2026-12-12. Scope: Liner Cut / MicroTools M02.
 
+## Действующая композиция · Phase II-B.2, 14.12.2026
+
+[Восемь решений владельца](PHASE_II_B2_REFINEMENT.md) уточняют исторические требования ниже. [Прототип v3](../prototypes/liner-cut-ux-v3.html) фиксирует выбор пропорций. Для визуальной приёмки используйте приложение с проверенным расчётом.
+
+- Общая ось шапки и сетки, контейнер до 1280 CSS px с полями по 24 px. Слева 376–408 px, между колонками 24 px, справа до 800 px. Естественная высота блоков, единая прокрутка страницы. На узком или низком экране до 680 px вместе с полями по 16 px. При ширине 360 px карта занимает 300 px. Ввод идёт первым.
+- Шапка 56 px без линии снизу. Знак слева, Liner Cut и компактный переключатель темы с целями 44×44, именами и aria-pressed. Временная типографика и размеры слотов описаны в [манифесте восьми PNG](ASSET_MANIFEST.md).
+- Сохраняются Graphite & Amber, размерная схема и технические обозначения. Поля #F0EFEB / #16181B, вторичные действия #E9E8E4 / #35383E. Декоративные серые обводки отменены. Радиусы основных панелей и окон 16 px, карточек и показателей 12 px, полей и основных кнопок 10 px. Один контур фокуса поля, приоритет красной ошибки, видимый клавиатурный фокус, системные цвета и пунктир для ошибки в forced-colors. Сохраняются границы таблиц и схем, знак помощи и функциональные состояния карты.
+- Встроенная вставка, шаговые кнопки количества и возврат удалённой строки отменены. Сохраняются действия добавления, массовый импорт и штатная вставка. В строках длины и количества одинаковая структура с единицами «мм» и «шт.». Удаление вынесено из полей. Выбранная строка получает фон #FFEDC9 / #524027 без вертикальной линии. Отступы 8 px сверху и снизу, 10 px по бокам во всех состояниях. Сохраняются индикатор, пропорциональная полоска и выделение всех экземпляров по ID.
+- На прозрачном Canvas каждый допустимый торец сохраняет красные грани при ошибке с другой стороны. Предупреждение о пропиле, длине или превышении длины суммой торцовок помещается в разрыв размерной линии. Без изменения экранной длины материала и резервирования дополнительной высоты.
+
 ## Owner-approved requirements (2026-12-12)
 - Professional, modern, responsive interface; understandable on first use even to people unfamiliar with cutting optimization. No assumption of technical expertise in the UI.
 - Both light and dark themes with equal functional completeness.
@@ -83,7 +93,7 @@ Use only raster image assets for UI graphics, icons, logos and illustrations. No
 ## Approved visual reference
 Owner reviewed `prototypes/liner-cut-ux-v2.html` and approved it as the design and interaction reference. PNGs remain outside the repo. No production SVG, no reuse of prototype solver, no deployment of prototype. Chromium checks for both themes at 360, 768, 1280 and 1920 CSS px include axe, keyboard interaction, emulated touch and horizontal overflow. Control borders and secondary text were adjusted for contrast. The stock dimension is drawn dynamically on Canvas. The [raster manifest](ASSET_MANIFEST.md) defines text fallbacks pending integration. Physical-device checks, assistive technology testing and owner review remain open.
 
-## Phase II-B и [II-B.1](PHASE_II_B1_POLISH.md) · уточнение UX v2 после тестирования владельцем
+## История Phase II-B и [II-B.1](PHASE_II_B1_POLISH.md) · уточнение UX v2 после тестирования владельцем
 
 Прототип остаётся историческим визуальным ориентиром. Первое открытие теперь показывает пустой проект. «Необходимые детали» с нумерацией и переключатели названий заменяют прежний вопрос и «Метки». Основные панели, палитра Graphite & Amber, иерархия карты и оба режима темы сохранены.
 

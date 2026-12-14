@@ -106,9 +106,6 @@ import {modes} from '../domain/project.ts';
     <section id="paper" aria-label="Печатная карта"></section>
   </main>
   <Help/>
-  <template id="paste-template">
-    <button type="button" class="paste-button"><Slot name="paste"/></button>
-  </template>
   <Confirmation/>
   <dialog id="importer" aria-labelledby="import-title">
     <div class="heading"><h2 id="import-title">Вставить из Excel</h2><HelpButton topic="excel"/></div>
@@ -127,7 +124,7 @@ import {modes} from '../domain/project.ts';
     </select>
     <label class="check"><input type="checkbox" id="heading"/> Пропустить заголовок в первой строке</label>
     <label for="paste-text">Вставьте ячейки из буфера обмена</label>
-    <div class="control clipboard-text"><textarea id="paste-text" aria-describedby="paste-error" rows="3" placeholder="2500&#9;2&#9;Стойка" autofocus></textarea></div>
+    <div class="control"><textarea id="paste-text" aria-describedby="paste-error" rows="3" placeholder="2500&#9;2&#9;Стойка" autofocus></textarea></div>
     <p id="paste-error" hidden></p>
     <div id="import-status" class="sr-only" role="status"></div>
     <p class="hint">Сверьте предпросмотр перед добавлением.</p>

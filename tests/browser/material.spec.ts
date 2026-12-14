@@ -156,3 +156,87 @@ test('trim colours only the removed ends in the lesson, map and legend', async (
     await expect(page.locator('#map .trim, #legend .trim')).toHaveCount(0);
   }
 });
+
+test('trim geometry survives an invalid neighbour or kerf without bypassing calculation checks', async ({
+  tool: page,
+}) => {
+  let jobs = 0;
+  page.on('worker', () => jobs++);
+  await page.goto('./');
+  await page.locator('#advanced summary').click();
+  await page.locator('[id="p1.length"]').fill('1000');
+  const dimension = page.locator('#dimension');
+  // Sample 5 canvas units from each edge, inside a true 200/6000 band.
+  const read = () =>
+    page.locator('#bar').evaluate(async (canvas: HTMLCanvasElement) => {
+      await new Promise(requestAnimationFrame);
+      const ctx = canvas.getContext('2d')!;
+      const sample = (x: number, y: number) => {
+        const p = ctx.getTransform().transformPoint({ x, y });
+        return Array.from(ctx.getImageData(p.x, p.y, 1, 1).data);
+      };
+      return {
+        left: sample(25, 40),
+        right: sample(335, 40),
+        side: sample(350, 36),
+        beyondLeft: sample(34, 40),
+        beyondRight: sample(325, 40),
+        middle: sample(180, 40),
+      };
+    });
+  const ends = async (start: string, end: string) => {
+    await page.locator('#start').fill(start);
+    await page.locator('#end').fill(end);
+    return read();
+  };
+  for (const theme of ['light', 'dark']) {
+    await page.locator('#' + theme).click();
+    await page.locator('#standard').fill('6000');
+    await page.locator('#kerf').fill('3');
+    const plain = await ends('0', '0');
+    const both = await ends('200', '200');
+    expect(both.left).toEqual(both.right);
+    expect(both.left).not.toEqual(plain.left);
+    expect(both.side).not.toEqual(plain.side);
+    expect(both.beyondLeft).toEqual(plain.left);
+    expect(both.beyondRight).toEqual(plain.right);
+    for (const bad of ['1', '-1', '']) {
+      expect(await ends(bad, '200')).toEqual({ ...both, left: plain.left });
+      await expect(page.locator('#start')).toHaveAttribute('aria-invalid', 'true');
+      await expect(dimension).toHaveAccessibleName(/в конце 200 мм/);
+      expect(await ends('200', bad)).toEqual({ ...both, right: plain.right, side: plain.side });
+      await expect(page.locator('#end')).toHaveAttribute('aria-invalid', 'true');
+      await expect(dimension).toHaveAccessibleName(/в начале 200 мм/);
+    }
+    await page.locator('#calculate').click();
+    await expect(page.locator('#end')).toBeFocused();
+    await ends('200', '200');
+    await page.locator('#kerf').fill('3,11');
+    expect(await read()).toEqual(both);
+    await expect(dimension).toHaveAccessibleName(/Проверьте пропил.*в начале 200 мм.*в конце 200 мм/);
+    await page.locator('#calculate').click();
+    await expect(page.locator('#kerf')).toBeFocused();
+    await expect(page.locator('#output')).toBeHidden();
+    await page.locator('#kerf').fill('3');
+    await page.locator('#standard').fill('0');
+    const invalid = await read();
+    expect(invalid.left).toEqual(invalid.middle);
+    expect(invalid.right).toEqual(invalid.middle);
+    expect(invalid.side).toEqual(plain.side);
+    await expect(dimension).toHaveAccessibleName(/Проверьте длину/);
+    await page.locator('#standard').fill('6000');
+    expect(await ends('4000', '2001')).toEqual(plain);
+    await expect(dimension).toHaveAccessibleName(/Торцовки длиннее заготовки/);
+    expect(await ends('0', '200')).toEqual({ ...both, left: plain.left });
+    expect(await ends('200', '0')).toEqual({ ...both, right: plain.right, side: plain.side });
+  }
+  expect(jobs).toBe(0);
+  // A larger warehouse bar can still be valid when the standard cannot be trimmed.
+  await ends('4000', '2001');
+  await page.locator('#warehouse summary').click();
+  await page.locator('#stock-add').click();
+  await page.locator('[id="s1.length"]').fill('8000');
+  await page.locator('#calculate').click();
+  await expect(page.locator('#buy')).toHaveText('0 шт.');
+  await expect(page.locator('#map .trim')).toHaveCount(2);
+});

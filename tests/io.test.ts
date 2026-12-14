@@ -119,10 +119,14 @@ test('all displayed spreadsheet examples round-trip through the actual TSV parse
     }
 });
 
-test('a reserved undo ID is excluded without consuming a row or a unit', () => {
+test('TSV reuses a free ID without changing surviving IDs or consuming a unit', () => {
   const existing = demo().parts;
-  const reserved = existing.splice(1, 1)[0];
-  const result = preview('1\t9996', 'parts', existing, false, false, reserved);
+  existing.splice(1, 1);
+  const result = preview('1\t9996', 'parts', existing);
   assert.deepEqual(result.errors, []);
-  assert.equal(result.rows[0].id, 'p4');
+  assert.equal(result.rows[0].id, 'p2');
+  assert.deepEqual(
+    existing.map((row) => row.id),
+    ['p1', 'p3'],
+  );
 });

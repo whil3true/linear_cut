@@ -1,5 +1,5 @@
 .result {
-  padding: 23px;
+  padding: 22px;
   scroll-margin-top: 12px;
 }
 .status {
@@ -22,9 +22,10 @@
   background: var(--accent);
   color: #292b30;
   font-weight: 800;
-  font-size: 11px;
+  font-size: 10px;
+  line-height: 1;
 }
-#message {
+#message:has(+ #output:not([hidden])) {
   margin-bottom: 12px;
 }
 .metrics {
@@ -45,6 +46,10 @@
   min-height: 130px;
   gap: 4px;
 }
+/* Keep the figures aligned even when a caption wraps. */
+.metric:has(> .slot) {
+  justify-content: flex-start;
+}
 .metric strong {
   font-size: 25px;
   letter-spacing: -0.7px;
@@ -54,11 +59,6 @@
 .metric span {
   font-size: 12px;
   color: var(--muted);
-}
-.metric .slot {
-  font-size: 13px;
-  font-weight: 650;
-  color: var(--strong);
 }
 .metric .long {
   font-size: 18px;
@@ -234,10 +234,6 @@ tr.active {
   font-weight: 600;
   margin: 0 0 14px;
 }
-.detail {
-  border-top: 1px solid var(--border);
-  padding-top: 6px;
-}
 .stats p {
   padding: 5px 0;
   font-size: 14px;
@@ -274,9 +270,17 @@ caption {
 #paper {
   display: none;
 }
-@media (max-width: 850px), (min-width: 851px) and (max-width: 1080px) {
+@media (min-width: 980px) and (min-height: 560px) {
+  #map .cutbar {
+    height: 48px;
+  }
+  #map .cutrow {
+    margin-bottom: 22px;
+  }
+}
+@media (max-width: 1080px) {
   .result {
-    padding: 17px;
+    padding: 16px var(--panel-inset);
   }
   .metrics {
     gap: 7px;
@@ -286,7 +290,7 @@ caption {
     padding: 11px 5px;
   }
   .metric strong {
-    font-size: 20px;
+    font-size: clamp(16px, 4.6vw, 20px);
   }
   .metric .long {
     font-size: 15px;
@@ -303,12 +307,6 @@ caption {
   }
 }
 @media (max-width: 380px) {
-  .metric strong {
-    font-size: 17px;
-  }
-  .ring strong {
-    font-size: 14px;
-  }
   .metric span {
     font-size: 11px;
   }

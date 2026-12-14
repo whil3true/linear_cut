@@ -1,82 +1,84 @@
 import { test, expect, noOverflow } from './fixtures.ts';
 
-test('paste is explicit, local and validated across fields, quantity, names and TSV', async ({
+test('native paste validates fields, names, quantities and TSV without requesting clipboard reads', async ({
   tool: page,
   context,
 }) => {
-  await context.grantPermissions(['clipboard-write', 'clipboard-read']);
+  await context.grantPermissions(['clipboard-write']);
+  await page.addInitScript(() => {
+    navigator.clipboard.readText = () => {
+      throw Error('Unexpected clipboard read');
+    };
+  });
   await page.goto('./');
-  const write = (text: string) => page.evaluate((t) => navigator.clipboard.writeText(t), text);
-  const paste = (name: string) =>
-    page.getByRole('button', { name: 'Вставить из буфера обмена — ' + name, exact: true });
-  await write('123.45');
-  const length = paste('Длина детали 1');
-  await expect(length).toHaveAttribute('title', /Вставить/);
-  await expect(length).not.toContainText('Вставить');
-  await length.press('Enter');
-  await expect(page.locator('[id="p1.length-error"]')).toContainText('один знак');
-  await write('123,4\r\n');
-  await length.click();
-  await expect(page.locator('[id="p1.length"]')).toHaveValue('123,4');
-  await write('3');
-  await paste('Количество детали 1').click();
-  await expect(page.getByLabel('Количество детали 1', { exact: true })).toHaveValue('3');
+  const paste = async (id: string, text: string) => {
+    const field = page.locator('[id="' + id + '"]');
+    await page.evaluate((t) => navigator.clipboard.writeText(t), text);
+    await field.press('Control+a');
+    await field.press('Control+v');
+    await expect(field).toHaveValue(text);
+  };
+  await page.locator('#advanced summary').click();
+  await page.locator('#warehouse summary').click();
+  await page.locator('#stock-add').click();
   await page.locator('#parts-names').check();
-  await write('<b>рама</b>');
-  await paste('Название детали 1').click();
+  await page.locator('#stock-names').check();
+  for (const [id, value] of Object.entries({
+    standard: '6000,5',
+    kerf: '3.1',
+    start: '4',
+    end: '6',
+    threshold: '250',
+    limit: '5',
+    's1.length': '1350',
+    's1.quantity': '1',
+    's1.label': 'Склад А',
+    'p1.length': '123.45',
+    'p1.quantity': '3',
+    'p1.label': '<b>рама</b>',
+  }))
+    await paste(id, value);
+  await expect(page.locator('[id="p1.length-error"]')).toContainText('один знак');
+  await paste('p1.length', '123,4');
   await page.locator('#calculate').click();
   await expect(page.locator('#legend')).toContainText('<b>рама</b>');
   await expect(page.locator('#legend b')).toHaveCount(0);
-  await write('2\n3');
-  await paste('Ширина пропила').click();
-  await expect(page.locator('#kerf')).toHaveValue('3');
-  await expect(page.locator('.paste-note')).toContainText('ячейку');
   await page.locator('#parts-paste').click();
-  await write('1800\t2');
-  await paste('Таблица').click();
+  await paste('paste-text', '1800\t2');
   await expect(page.locator('#apply')).toBeEnabled();
-  await write('9'.repeat(100001));
-  await paste('Таблица').click();
+  await page.evaluate(() => navigator.clipboard.writeText('9'.repeat(100001)));
+  await page.locator('#paste-text').press('Control+v');
   await expect(page.locator('#paste-error')).toContainText('100 000');
   await expect(page.locator('#apply')).toBeDisabled();
   await expect(page.locator('#paste-text')).toHaveValue('1800\t2');
 });
 
-test('missing or denied Clipboard API preserves content and stale reads never win', async ({
+test('plain quantity fields validate whole units and keep manual editing without Clipboard API', async ({
   tool: page,
 }) => {
-  await page.addInitScript(() =>
-    Object.defineProperty(navigator, 'clipboard', { value: undefined, configurable: true }),
-  );
+  await page.addInitScript(() => Object.defineProperty(navigator, 'clipboard', { value: undefined }));
   await page.goto('./');
-  const paste = page.locator('#editor .paste-button').first();
-  const field = page.locator('#standard');
-  await paste.click();
-  await expect(page.locator('.paste-note')).toContainText('вручную');
-  await expect(field).toBeFocused();
-  await page.evaluate(() =>
-    Object.defineProperty(navigator, 'clipboard', {
-      value: {
-        readText: async () => {
-          throw new DOMException('Denied', 'NotAllowedError');
-        },
-      },
-    }),
-  );
-  await paste.press('Enter');
-  await expect(page.locator('.paste-note')).toContainText('Нет доступа');
-  await expect(field).toHaveValue('6000');
-  await page.evaluate(() => {
-    navigator.clipboard.readText = () =>
-      new Promise((resolve) =>
-        window.addEventListener('resolve-read', () => resolve('25'), { once: true }),
-      );
-  });
-  await paste.click();
-  await field.fill('5100');
-  await page.evaluate(() => window.dispatchEvent(new Event('resolve-read')));
-  await expect(field).toHaveValue('5100');
-  await expect(page.locator('.paste-note')).toHaveCount(0);
+  await page.locator('#warehouse summary').click();
+  await page.locator('#stock-add').click();
+  for (const list of ['parts', 'stock']) {
+    const row = page.locator('#' + list + ' .part');
+    const field = row.locator('[id$=".quantity"]');
+    await expect(row.locator('button')).toHaveCount(1);
+    await expect(row.locator('button')).toHaveClass('remove');
+    await expect(field).toHaveAttribute('inputmode', 'numeric');
+    await expect(row.locator('.suffix')).toHaveText(['мм', 'шт.']);
+    for (const text of ['', '0', '-1', '1.2', '1e2', '10001']) {
+      await field.fill(text);
+      await expect(field).toHaveAttribute('aria-invalid', 'true');
+      await expect(field).toHaveAccessibleDescription(/целое число/);
+    }
+    await field.fill('10000');
+    await expect(field).not.toHaveAttribute('aria-invalid');
+    await field.fill('2');
+  }
+  await page.reload();
+  for (const list of ['parts', 'stock'])
+    await expect(page.locator('#' + list + ' [id$=".quantity"]')).toHaveValue('2');
 });
 
 test('every dimension keeps exact tenths and manual limits without solving on edit', async ({
@@ -163,8 +165,8 @@ for (const width of [360, 390, 768, 1280, 1920]) {
       expect(await control.evaluate((el) => getComputedStyle(el).borderTopColor)).not.toBe(color);
       await expect(left).toHaveCSS('outline-style', 'none');
       await left.press('Tab');
-      await expect(control.locator('button')).toBeFocused();
-      await expect(control.locator('button')).toHaveCSS('outline-style', 'solid');
+      await expect(page.locator('[data-help=kerf]')).toBeFocused();
+      await expect(page.locator('[data-help=kerf]')).toHaveCSS('outline-style', 'solid');
       const after = await control.boundingBox();
       expect([after!.width, after!.height]).toEqual([before!.width, before!.height]);
       await left.fill('0');
@@ -215,93 +217,49 @@ test('warehouse preview and parts keep a shared scale without interactive handle
   await expect(page.locator('.preview :is(input, button, [tabindex])')).toHaveCount(0);
 });
 
-test('paste stays transparent and centred inside all controls even during activation', async ({
+test('unobstructed controls and numeric suffixes fit in both lists, settings and import', async ({
   tool: page,
 }) => {
-  await page.addInitScript(() => {
-    Object.defineProperty(navigator, 'clipboard', {
-      value: {
-        readText: async () => {
-          document.body.dataset.read = 'yes';
-          return '42';
-        },
-      },
-    });
-  });
   await page.goto('./');
   await page.locator('#advanced summary').click();
   await page.locator('#warehouse summary').click();
   await page.locator('#stock-add').click();
-  for (const list of ['stock', 'parts']) await page.locator('#' + list + '-names').check();
-  for (const width of [360, 390, 768, 1280, 1920]) {
-    await page.setViewportSize({ width, height: 800 });
+  for (const list of ['parts', 'stock']) await page.locator('#' + list + '-names').check();
+  await page.locator('#editor .unit input').evaluateAll((fields) => {
+    for (const node of fields as HTMLInputElement[])
+      node.value = node.inputMode === 'numeric' ? '10000' : '999999,9';
+  });
+  for (const width of [360, 390, 768, 1024, 1280, 1440, 1920]) {
+    await page.setViewportSize({ width, height: 820 });
     for (const theme of ['light', 'dark']) {
       await page.locator('#' + theme).click();
-      for (const scope of ['#editor', '#importer']) {
-        if (scope === '#importer') await page.locator('#parts-paste').click();
-        const all = page.locator(scope + ' .paste-button');
-        await expect(all).toHaveCount(scope === '#editor' ? 12 : 1);
-        expect(
-          await all.evaluateAll((buttons) =>
-            buttons.every((button) => {
-              const parent = button.parentElement!;
-              const rect = parent.getBoundingClientRect();
-              const icon = button.querySelector('[data-slot=paste]')!.getBoundingClientRect();
-              const box = button.getBoundingClientRect();
-              const style = getComputedStyle(button);
-              const field = parent.querySelector('input,textarea')!;
-              const input = field.getBoundingClientRect();
-              const textEnd = input.right - parseFloat(getComputedStyle(field).paddingRight);
-              // Adjacent flex item edges differ by ~0.00002px in Firefox.
-              const epsilon = 0.001;
-              const suffix = parent.querySelector('.suffix')?.getBoundingClientRect();
-              return (
-                button.ariaLabel?.startsWith('Вставить') &&
-                style.backgroundColor === 'rgba(0, 0, 0, 0)' &&
-                style.borderWidth === '0px' &&
-                box.width >= 32 &&
-                box.height >= 40 &&
-                box.right < rect.right &&
-                box.top > rect.top &&
-                box.bottom < rect.bottom &&
-                icon.width === 18 &&
-                icon.height === 18 &&
-                Math.abs(icon.top + icon.bottom - rect.top - rect.bottom) < 1 &&
-                Math.abs(icon.left + icon.right - box.left - box.right) < 1 &&
-                input.width > 0 &&
-                input.right <= box.left + epsilon &&
-                (!suffix ||
-                  (textEnd + 2 < suffix.left &&
-                    input.right <= suffix.left + epsilon &&
-                    suffix.right <= box.left + epsilon))
-              );
-            }),
-          ),
-        ).toBe(true);
-        if (scope === '#importer') await page.locator('#dismiss').click();
-      }
+      await expect(
+        page.locator('.control button,.paste-button,[data-slot=paste],#paste-template'),
+      ).toHaveCount(0);
+      const issues = await page.locator('#editor .control').evaluateAll((nodes) =>
+        nodes.flatMap((node) => {
+          const field = node.querySelector('input')!;
+          const box = field.getBoundingClientRect();
+          const unit = node.querySelector('.suffix')?.getBoundingClientRect();
+          const control = node.getBoundingClientRect();
+          return field.scrollWidth > field.clientWidth ||
+            box.width < 65 ||
+            box.height < 42 ||
+            (unit &&
+              (unit.left < box.right - 0.1 ||
+                unit.right > control.right - 5 ||
+                Math.abs(unit.top + unit.height / 2 - box.top - box.height / 2) > 1))
+            ? [field.id]
+            : [];
+        }),
+      );
+      expect(issues).toEqual([]);
+      await noOverflow(page);
     }
   }
-  for (const scope of ['.unit', '.qty', '.label', '.clipboard-text']) {
-    if (scope === '.clipboard-text') await page.locator('#parts-paste').click();
-    const paste = page.locator(scope + ' .paste-button').first();
-    const transparent = async () => {
-      await expect(paste).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
-      await expect(paste).toHaveCSS('background-image', 'none');
-      await expect(paste).toHaveCSS('box-shadow', 'none');
-    };
-    await paste.focus();
-    await transparent();
-    await paste.hover();
-    await transparent();
-    await page.mouse.down();
-    await transparent();
-    await expect(page.locator('body')).not.toHaveAttribute('data-read');
-    await page.mouse.move(0, 0);
-    await page.mouse.up();
-  }
-  await page.locator('#importer .paste-button').press('Enter');
-  await expect(page.locator('#paste-text')).toHaveValue('42');
+  await page.locator('#parts-paste').click();
+  await expect(page.locator('#paste-text')).toBeFocused();
+  await expect(page.locator('#importer .control button')).toHaveCount(0);
 });
 
 test('one inset field contour with error priority and forced colour focus', async ({ tool: page }) => {
@@ -319,7 +277,7 @@ test('one inset field contour with error priority and forced colour focus', asyn
           probe.style.color = 'var(--' + name + ')';
           return getComputedStyle(probe).color;
         };
-        const colours = ['control', 'strong', 'error'].map(token);
+        const colours = ['strong', 'error'].map(token);
         probe.remove();
         const { width, height } = node.getBoundingClientRect();
         return {
@@ -332,8 +290,8 @@ test('one inset field contour with error priority and forced colour focus', asyn
         };
       });
     const initial = await state();
-    const [normal, focus, error] = initial.colours;
-    expect(initial.border).toBe(normal);
+    const [focus, error] = initial.colours;
+    expect(initial.border).toBe('rgba(0, 0, 0, 0)');
     expect(initial.shadow).toBe('none');
     const check = async (colour: string, depth: number) => {
       const st = await state();
@@ -350,8 +308,8 @@ test('one inset field contour with error priority and forced colour focus', asyn
     await expect(field).toHaveAttribute('aria-invalid', 'true');
     await check(error, 3);
     await field.press('Tab');
-    await expect(control.locator('button')).toBeFocused();
-    await check(error, 3);
+    await expect(page.locator('[data-help=kerf]')).toBeFocused();
+    await check(error, 1);
     await page.locator('#kerf').focus();
     await check(error, 1);
     await field.fill('6000');
@@ -364,6 +322,6 @@ test('one inset field contour with error priority and forced colour focus', asyn
   await expect(control).toHaveCSS('border-style', 'dashed');
   await expect(control).toHaveCSS('outline-offset', '-3px');
   await page.keyboard.press('Tab');
-  await expect(control.locator('button')).toBeFocused();
-  await expect(control.locator('button')).toHaveCSS('outline-style', 'solid');
+  await expect(page.locator('[data-help=kerf]')).toBeFocused();
+  await expect(page.locator('[data-help=kerf]')).toHaveCSS('outline-style', 'solid');
 });

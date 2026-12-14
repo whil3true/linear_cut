@@ -3,20 +3,21 @@
   --bg: #f3f2ef;
   --surface: #fff;
   --ink: #292b30;
-  --muted: #60636a;
+  --muted: #595c63;
   --border: #dcd9d2;
-  --field: #f7f6f3;
+  --field: #f0efeb;
+  --action: #e9e8e4;
+  --selected: #ffedc9;
   --accent: #eab044;
   --trim-face: #bb514a;
   --trim-top: #df8179;
   --trim-side: #89332d;
   --strong: #855500;
-  --rest: #e5e3dd;
-  --shadow: 0 2px 6px #292b3008;
+  --rest: #dedcd6;
   --control: #8b8881;
   --error: #a33320;
-  --row: minmax(0, 1fr) min(48%, 162px);
-  --gap: 10px;
+  --gutter: 24px;
+  --panel-inset: 18px;
 }
 :root[data-theme='dark'] {
   color-scheme: dark;
@@ -25,14 +26,15 @@
   --ink: #f1eee8;
   --muted: #b7b7bb;
   --border: #484a50;
-  --field: #191b1e;
+  --field: #16181b;
+  --action: #35383e;
+  --selected: #524027;
   --accent: #efb547;
   --trim-face: #c95d55;
   --trim-top: #eb938a;
   --trim-side: #9e4039;
   --strong: #efb547;
   --rest: #50535a;
-  --shadow: none;
   --control: #81858c;
   --error: #ffad98;
 }
@@ -66,8 +68,8 @@ select {
 }
 button {
   cursor: pointer;
-  background: var(--surface);
-  border: 1px solid var(--control);
+  background: var(--action);
+  border: 0;
   border-radius: 10px;
   padding: 10px 14px;
   min-height: 44px;
@@ -76,8 +78,8 @@ button:disabled {
   opacity: 0.55;
   cursor: default;
 }
-button:not(:disabled):hover {
-  border-color: var(--strong);
+button:where(:enabled:hover) {
+  background: var(--rest);
 }
 :focus-visible {
   outline: 3px solid var(--strong);
@@ -88,8 +90,8 @@ textarea,
 select {
   width: 100%;
   background: var(--field);
-  border: 1px solid var(--control);
-  border-radius: 9px;
+  border: 1px solid transparent;
+  border-radius: 10px;
   padding: 12px;
   min-height: 44px;
   font-size: 16px;
@@ -107,38 +109,44 @@ summary {
   scroll-margin-block: 30px;
 }
 header {
-  border-bottom: 1px solid var(--border);
   background: var(--surface);
 }
 .header,
 main {
-  max-width: 1220px;
-  margin: auto;
+  max-width: 1280px;
+  margin-inline: auto;
+  padding-inline: var(--gutter);
 }
 .header {
-  padding: 17px 24px;
+  padding-block: 6px;
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: 10px;
 }
 .slot {
   display: inline-grid;
   place-items: center;
-  min-width: var(--w);
+  white-space: nowrap;
+  width: var(--w);
   height: var(--h);
   flex-shrink: 0;
 }
+.slot[data-slot='mark'] {
+  color: var(--strong);
+  font-size: 20px;
+  font-weight: 800;
+  letter-spacing: -1px;
+}
 .brand {
   font-weight: 760;
-  font-size: 23px;
+  font-size: 22px;
   letter-spacing: -0.7px;
   white-space: nowrap;
 }
 .sub {
   color: var(--muted);
   font-size: 13px;
-  border-left: 1px solid var(--border);
-  padding-left: 16px;
+  margin-left: 6px;
 }
 #sample {
   font-size: 12px;
@@ -149,28 +157,37 @@ main {
   margin-left: auto;
   display: flex;
   align-items: center;
-  gap: 7px;
+  gap: 6px;
 }
 .theme button {
-  font-size: 13px;
-  padding: 7px 10px;
-  min-height: 38px;
-  min-width: 53px;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  padding: 0;
+  background: var(--field);
+}
+.theme .slot {
+  font:
+    22px/20px 'DejaVu Sans',
+    'Segoe UI Symbol',
+    sans-serif;
+}
+.theme button:hover {
+  background: var(--rest);
 }
 .theme button[aria-pressed='true'],
 .primary {
   background: var(--accent);
   color: #292b30;
-  border-color: transparent;
 }
 main {
-  padding: 27px 24px 40px;
+  padding-block: 20px 36px;
 }
 h1 {
-  font-size: 30px;
+  font-size: 27px;
   letter-spacing: -0.9px;
   line-height: 1.2;
-  margin: 0 0 7px;
+  margin: 0 0 5px;
 }
 h2 {
   font-size: 19px;
@@ -182,34 +199,33 @@ p {
   color: var(--muted);
 }
 .intro {
-  margin-bottom: 24px;
+  margin-bottom: 18px;
 }
 .workspace {
   display: grid;
-  grid-template-columns: minmax(0, 0.87fr) minmax(0, 1.13fr);
-  gap: 22px;
+  grid-template-columns: clamp(376px, 33vw, 408px) minmax(0, 1fr);
+  gap: 24px;
   align-items: start;
 }
 .stack {
   display: grid;
-  gap: 14px;
+  gap: 12px;
   grid-template-columns: minmax(0, 1fr);
 }
 .panel,
 dialog {
   background: var(--surface);
   color: var(--ink);
-  border: 1px solid var(--border);
+  border: 0;
   border-radius: 16px;
-  padding: 20px;
-  box-shadow: var(--shadow);
+  padding: 16px var(--panel-inset);
   min-width: 0;
 }
 #dimension {
   background: transparent;
   transition: none;
   width: 100%;
-  padding: 8px 0 3px;
+  padding: 0;
   border: 0;
   display: block;
 }
@@ -247,9 +263,9 @@ label {
   display: flex;
   min-width: 0;
   align-items: center;
-  border: 1px solid var(--control);
+  border: 1px solid transparent;
   background: var(--field);
-  border-radius: 9px;
+  border-radius: 10px;
 }
 .control:focus-within,
 select:focus {
@@ -271,50 +287,17 @@ select:focus {
   border: none;
   outline: none;
   background: transparent;
-  padding: 9px 5px 9px 10px;
+  padding: 9px 10px;
   min-height: 42px;
 }
 .unit input {
+  padding-right: 4px;
   font-weight: 650;
 }
 .suffix {
+  margin-right: 10px;
   color: var(--muted);
   font-size: 13px;
-}
-.control button {
-  border: 0;
-  background: transparent;
-  padding: 0;
-  min-height: 42px;
-  border-radius: 7px;
-  font-size: 19px;
-  flex: none;
-  width: 30px;
-}
-.control button:focus-visible {
-  outline: 2px solid var(--ink);
-  outline-offset: -4px;
-}
-.control .paste-button {
-  display: grid;
-  place-items: center;
-  color: var(--muted);
-  width: 38px;
-  transition: none;
-  -webkit-tap-highlight-color: transparent;
-}
-.paste-button:is(:hover, :active, :focus-visible) .slot {
-  color: var(--strong);
-}
-.paste-button .slot {
-  width: var(--w);
-  font:
-    bold 18px/1 'DejaVu Sans',
-    Arial,
-    sans-serif;
-  text-decoration: underline 1.5px;
-  text-decoration-skip-ink: none;
-  text-underline-offset: 1px;
 }
 .field-tip {
   position: fixed;
@@ -328,13 +311,10 @@ select:focus {
   color: var(--error);
   background: var(--surface);
   border: 1px solid currentColor;
-  border-radius: 9px;
+  border-radius: 10px;
   box-shadow: 0 3px 12px #10111524;
   pointer-events: none;
   overflow: auto;
-}
-.field-tip.paste-note {
-  color: var(--strong);
 }
 @media print {
   .field-tip {
@@ -342,12 +322,28 @@ select:focus {
   }
 }
 @media (forced-colors: active) {
+  .control,
+  select {
+    border-color: FieldText;
+  }
+  dialog,
+  button:not(.segment) {
+    outline: 1px solid ButtonText;
+    outline-offset: -1px;
+  }
+  button:not(.segment):focus-visible {
+    outline: 3px solid Highlight;
+    outline-offset: -3px;
+  }
+  button[aria-pressed='true'],
+  .part.active .row-title {
+    text-decoration: underline;
+  }
   .control:has([aria-invalid='true']) {
     border-style: dashed;
   }
-  .control button:focus-visible {
-    outline-color: ButtonText;
-    outline-offset: -6px;
+  .control:focus-within:has([aria-invalid='true']) {
+    outline-style: dashed;
   }
   .control:focus-within,
   select:focus {
@@ -380,15 +376,12 @@ details[open] > summary::after {
   content: '−';
 }
 .advanced {
-  margin-top: 6px;
+  margin-top: 2px;
 }
 .advanced summary {
   justify-content: start;
   color: var(--muted);
   font-size: 13px;
-}
-.advanced summary::after {
-  margin: 0;
 }
 .advanced[open] + #settings {
   display: none;
@@ -421,13 +414,12 @@ details[open] > summary::after {
   font-size: 12px;
 }
 .compact {
-  padding: 7px 20px;
+  padding-block: 5px;
 }
 .compact summary {
   font-size: 15px;
   min-height: 2lh;
 }
-.compact[open],
 #warehouse[open] {
   padding-bottom: 12px;
 }
@@ -439,17 +431,26 @@ details[open] > summary::after {
 #available:not(:empty) {
   flex: 0 0 7.5em;
 }
-.order h2 {
-  margin-bottom: 6px;
+.order > .hint {
+  margin: 5px 0;
+}
+.rows {
+  margin-inline: -10px;
 }
 .part {
   display: grid;
-  grid-template-columns: var(--row);
-  column-gap: var(--gap);
+  grid-template-columns: minmax(0, 1fr) clamp(100px, 33%, 132px) 36px;
+  column-gap: 8px;
   align-items: center;
+  padding: 8px 10px;
+  border-radius: 12px;
+}
+.part.active {
+  background: var(--selected);
 }
 .row-title,
 .quantity-title {
+  margin-bottom: 5px;
   color: var(--muted);
   font-size: 12px;
 }
@@ -460,17 +461,16 @@ details[open] > summary::after {
   color: var(--ink);
 }
 .quantity-title {
-  grid-area: 1/2;
-  padding-right: 35px;
+  grid-area: 1 / 2 / 2 / -1;
 }
 .names-switch {
   cursor: pointer;
   width: fit-content;
+  margin-bottom: 0;
 }
 .danger {
   background: var(--error);
   color: var(--surface);
-  border-color: transparent;
 }
 .link {
   padding: 4px 0;
@@ -487,17 +487,6 @@ details[open] > summary::after {
   text-decoration: underline;
   text-underline-offset: 3px;
 }
-.part {
-  padding: 5px 0;
-  border-bottom: 1px solid var(--border);
-}
-.part:first-child {
-  padding-top: 4px;
-}
-.part.active {
-  box-shadow: inset 3px 0 var(--strong);
-  background: color-mix(in srgb, var(--accent) 8%, transparent);
-}
 .dot {
   display: inline-block;
   width: 10px;
@@ -505,20 +494,15 @@ details[open] > summary::after {
   flex-shrink: 0;
   border-radius: 3px;
 }
-.control button:not(.paste-button):hover,
 .remove:hover,
 .link:hover {
   background: var(--rest);
 }
-.qty input {
-  padding: 4px 0;
-  text-align: center;
-}
 .remove {
-  grid-area: 1/2;
+  grid-area: 2 / 3;
   justify-self: end;
   width: 36px;
-  min-height: 34px;
+  min-height: 40px;
   padding: 0;
   border: 0;
   color: var(--muted);
@@ -527,7 +511,7 @@ details[open] > summary::after {
 }
 .preview {
   grid-area: 3/1/4/-1;
-  margin-block: 9px 5px;
+  margin-top: 7px;
 }
 .meter {
   display: block;
@@ -542,7 +526,7 @@ details[open] > summary::after {
 }
 .label {
   grid-area: 4/1/5/-1;
-  margin-block: 4px;
+  margin-top: 8px;
 }
 .rows:not(.names) .label {
   display: none;
@@ -551,7 +535,7 @@ details[open] > summary::after {
   display: flex;
   gap: 8px;
   flex-wrap: wrap;
-  margin-top: 14px;
+  margin-top: 12px;
 }
 .actions button {
   flex: 1 1 auto;
@@ -559,15 +543,14 @@ details[open] > summary::after {
   font-weight: 600;
   font-size: 13px;
 }
-.order {
-  padding-bottom: 30px;
+.rows + .error:empty + .actions {
+  margin-top: 6px;
 }
 .primary,
 #cancel {
   font-weight: 760;
-  padding: 15px 18px;
+  padding: 12px 18px;
   font-size: 17px;
-  box-shadow: 0 2px 5px #0000000c;
 }
 .primary:hover {
   background: #f9c05c;
@@ -576,7 +559,7 @@ details[open] > summary::after {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  gap: 4px 14px;
+  gap: 2px 14px;
   flex-wrap: wrap;
 }
 .project p {
@@ -590,6 +573,7 @@ details[open] > summary::after {
 }
 dialog {
   width: min(540px, 94%);
+  padding: 20px;
   max-height: 92dvh;
   overscroll-behavior: contain;
 }
@@ -620,56 +604,41 @@ textarea {
   top: 0;
   background: var(--field);
 }
-@media (max-width: 850px) {
+/* Keep wide but short phones in the sequential flow. */
+@media (width < 980px), (height < 560px) {
   :root {
-    --row: minmax(0, 1fr) min(48%, 150px);
-    --gap: 7px;
+    --gutter: 16px;
   }
   .workspace {
     grid-template-columns: minmax(0, 1fr);
     gap: 16px;
   }
+  .header,
   main {
-    max-width: 620px;
-    padding: 20px 16px 30px;
+    max-width: 680px;
   }
-  .header {
-    padding: 13px 16px;
+  main {
+    padding-block: 16px 30px;
   }
   .sub {
     display: none;
   }
   h1 {
-    font-size: 25px;
+    font-size: 24px;
   }
-  .intro {
-    margin-bottom: 18px;
+}
+@media (max-width: 480px) {
+  :root {
+    --panel-inset: 14px;
   }
-  .panel {
-    padding: 17px;
-  }
-  .compact {
-    padding: 7px 17px;
-  }
-  .order {
-    padding-bottom: 27px;
-  }
-  .theme button {
-    padding: 6px 8px;
+  .panel:not(.compact) {
+    padding-block: 14px;
   }
   .actions button {
     padding-inline: 7px;
   }
-}
-@media (max-width: 430px), (min-width: 851px) and (max-width: 1000px) {
   .fields {
     column-gap: 8px;
-  }
-  .control button {
-    width: 26px;
-  }
-  .control .paste-button {
-    width: 33px;
   }
   .unit input {
     padding-inline: 7px 3px;
@@ -678,6 +647,7 @@ textarea {
     font-size: 12px;
   }
   .suffix {
+    margin-right: 7px;
     font-size: 12px;
   }
 }
@@ -690,9 +660,6 @@ textarea {
   }
   .theme {
     gap: 5px;
-  }
-  .theme button {
-    min-width: 48px;
   }
   .actions {
     gap: 6px;
@@ -720,18 +687,18 @@ textarea {
 
 .rows.long-list {
   max-height: min(60vh, 590px);
+  /* Keep the focused field visible while WebKit lays out deferred rows. */
+  scroll-padding-block: min(44px, 10vh);
   overflow-y: auto;
-  padding-inline: 5px;
-  margin-inline: -5px;
 }
 /* Let the browser skip offscreen controls while preserving native search,
    keyboard focus and the measured height of already visited rows. */
 .long-list .part {
   content-visibility: auto;
-  contain-intrinsic-block-size: auto 98px;
+  contain-intrinsic-block-size: auto 80px;
 }
 .long-list.names .part {
-  contain-intrinsic-block-size: auto 150px;
+  contain-intrinsic-block-size: auto 132px;
 }
 .sr-only,
 .skip:not(:focus) {
