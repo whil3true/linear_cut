@@ -53,7 +53,7 @@ function schedule() {
   if (anchor && !frame) frame = requestAnimationFrame(position);
 }
 
-function show(control: HTMLElement, message: string, paste = false) {
+function show(control: HTMLElement, message: string) {
   const dialog = control.closest('dialog');
   const host = dialog ?? document.body;
   if (anchor !== control) {
@@ -64,14 +64,8 @@ function show(control: HTMLElement, message: string, paste = false) {
     observer.observe(control);
     observer.observe(host);
   }
-  tip.classList.toggle('paste-note', paste);
   if (tip.textContent !== message) tip.textContent = message;
   schedule();
-}
-
-export function pasteHint(field: HTMLElement, message: string) {
-  show(field.parentElement!, message, true);
-  announce(field, message);
 }
 
 function announce(field: HTMLElement, message: string) {
@@ -83,7 +77,7 @@ export function refreshHint(submit = false) {
   const field = document.activeElement;
   if (!(field instanceof HTMLElement) || !field.matches('.control [aria-invalid=true]')) {
     dismissed = '';
-    if (anchor && !tip.classList.contains('paste-note')) hide();
+    if (anchor) hide();
     return;
   }
   const note = el(field.getAttribute('aria-describedby')!);
@@ -124,13 +118,6 @@ document.addEventListener('keydown', (event) => {
   dismissed = tip.textContent ?? '';
   hide();
 });
-document.addEventListener(
-  'input',
-  () => {
-    if (anchor && tip.classList.contains('paste-note')) hide();
-  },
-  true,
-);
 document.addEventListener('scroll', schedule, true);
 window.addEventListener('resize', schedule);
 viewport?.addEventListener('resize', schedule);

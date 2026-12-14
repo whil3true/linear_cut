@@ -1,6 +1,5 @@
 import { refreshHint, setError } from './fieldHint.ts';
 import { sheetExample } from './sheet.ts';
-import { cancelPaste, pasteButton } from './clipboard.ts';
 import { preview, type List } from '../io/import.ts';
 import { LIMIT, type Row } from '../domain/project.ts';
 import { addRow, table, el, input } from './dom.ts';
@@ -22,7 +21,6 @@ export function importer() {
     apply.disabled = true;
     review.replaceChildren();
   }
-  raw.after(pasteButton(raw, 'Таблица', oversized));
   raw.onpaste = (event) => {
     const text = event.clipboardData?.getData('text/plain');
     if (text && raw.value.length - raw.selectionEnd + raw.selectionStart + text.length > LIMIT.paste) {
@@ -43,17 +41,11 @@ export function importer() {
     // close is queued and may belong to a previous session.
     if (!dialog.open) reset();
   };
-  return (
-    list: List,
-    existing: Row<string>[],
-    add: (rows: Row<string>[]) => void,
-    reserved?: Row<string>,
-  ) => {
-    cancelPaste();
+  return (list: List, existing: Row<string>[], add: (rows: Row<string>[]) => void) => {
     reset();
     el('import-title').textContent = list === 'parts' ? 'Детали из Excel' : 'Остатки из Excel';
     const read = () =>
-      preview(raw.value, list, existing, layout.value === 'first', input('heading').checked, reserved);
+      preview(raw.value, list, existing, layout.value === 'first', input('heading').checked);
     const refresh = () => {
       const { rows, errors } = read();
       apply.disabled = !!errors.length;
