@@ -8,8 +8,8 @@ export const LIMIT = {
 } as const;
 
 export const modes = {
-  economy: 'Экономия материала',
-  preserve: 'Сохранение остатков',
+  economy: 'Минимум отходов',
+  preserve: 'Сохранение имеющегося материала',
 } as const;
 export type Mode = keyof typeof modes;
 export type Row<T> = { id: string; label: string; length: T; quantity: T };
@@ -47,18 +47,6 @@ export function defaults(): Draft {
 
 export function emptyForm(): Draft {
   return { ...defaults(), parts: [{ id: 'p1', length: '', quantity: '1', label: '' }] };
-}
-
-export function demo(): Draft {
-  return {
-    ...defaults(),
-    parts: ['2500', '1500', '1200'].map((length, i) => ({
-      id: 'p' + (i + 1),
-      length,
-      quantity: '2',
-      label: '',
-    })),
-  };
 }
 
 export function isMode(mode: unknown): mode is Mode {

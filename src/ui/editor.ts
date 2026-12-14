@@ -1,5 +1,6 @@
-import { defaults, isMode, LIMIT, modes, nextId, type Draft, type Project } from '../domain/project.ts';
+import { defaults, isMode, LIMIT, modes, nextId, type Project } from '../domain/project.ts';
 import { parse, lengthOf, quantityOf, type Issue } from '../domain/parse.ts';
+import type { EditorDraft } from '../io/storage.ts';
 import type { List } from '../io/import.ts';
 import { tooLong } from '../solver/solve.ts';
 import { el, input, create, button, colour, dot, mm } from './dom.ts';
@@ -29,12 +30,12 @@ function focusField(field: HTMLElement) {
   });
 }
 
-export function editor(changed: (draft: Draft) => void) {
-  let draft = defaults();
+export function editor(changed: (draft: EditorDraft, dataChanged?: boolean) => void) {
+  let draft: EditorDraft = defaults();
   const paste = importer();
   const advanced = el<HTMLDetailsElement>('advanced');
   const warehouse = el<HTMLDetailsElement>('warehouse');
-  const select = el<HTMLSelectElement>('mode');
+  const choices = el('mode').querySelectorAll<HTMLInputElement>('input');
   const names = { stock: false, parts: false };
   const touched = new Set<string>();
   let errors = new Set<string>();
@@ -137,11 +138,6 @@ export function editor(changed: (draft: Draft) => void) {
       : customSettings()
         ? `Торцовка ${draft.start} / ${draft.end} мм · Порог ${draft.threshold} мм · ${draft.limit ? 'Лимит ' + draft.limit + ' шт.' : 'Без лимита'} · ${modes[draft.mode]}`
         : 'Без торцовки · Порог 200 мм · Без лимита';
-    el('priority').textContent =
-      'В первую очередь сокращаем закупку. Затем ' +
-      (draft.mode === 'economy'
-        ? 'уменьшаем потери, расход склада и отдаём приоритет длинным остаткам.'
-        : 'бережём склад, отдаём приоритет длинным остаткам и уменьшаем потери.');
     refreshHint(submit);
     return parsed.ok ? parsed.project : null;
   }
@@ -168,6 +164,7 @@ export function editor(changed: (draft: Draft) => void) {
     const container = el(list);
     const fragment = document.createDocumentFragment();
     const rows = draft[list];
+    input(list + '-names').parentElement!.hidden = !rows.length;
     for (const [index, row] of rows.entries()) {
       const root = create('div', 'part');
       const position = noun + ' ' + (index + 1);
@@ -246,7 +243,10 @@ export function editor(changed: (draft: Draft) => void) {
   }
   for (const list of lists) {
     const prefix = list === 'parts' ? 'p' : 's';
-    input(list + '-names').onchange = () => toggleNames(list, input(list + '-names').checked);
+    input(list + '-names').onchange = () => {
+      toggleNames(list, input(list + '-names').checked);
+      changed(draft, false);
+    };
     el(list + '-add').onclick = () => {
       const rows = draft[list];
       if (rows.length >= LIMIT.rows) return;
@@ -286,20 +286,24 @@ export function editor(changed: (draft: Draft) => void) {
       edit();
     };
   }
-  select.onchange = () => {
-    if (isMode(select.value)) draft.mode = select.value;
-    edit();
-  };
+  for (const choice of choices) {
+    choice.onchange = () => {
+      if (!choice.checked || !isMode(choice.value)) return;
+      draft.mode = choice.value;
+      edit();
+    };
+  }
   return {
-    load(data: Draft) {
+    load(data: EditorDraft) {
       touched.clear();
       draft = data;
       for (const f of fields) input(f).value = draft[f];
-      select.value = draft.mode;
+      for (const choice of choices) choice.checked = choice.value === draft.mode;
       for (const list of lists) {
-        names[list] = draft[list].some((row) => row.label.length > 0);
+        names[list] = data.showNames?.[list] ?? draft[list].some((row) => row.label.length > 0);
         render(list);
       }
+      draft.showNames = names;
       warehouse.open = !!draft.stock.length;
       advanced.open = false;
       redraw = true;

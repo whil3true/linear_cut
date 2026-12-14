@@ -1,4 +1,5 @@
-import { defaults, demo, type Draft } from '../src/domain/project.ts';
+import { demo } from './demo.ts';
+import { defaults, type Draft } from '../src/domain/project.ts';
 
 function sample(parts: number[][], stock: number[][] = []): Draft {
   const rows = (pairs: number[][], prefix: string) =>

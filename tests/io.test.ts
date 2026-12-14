@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { preview } from '../src/io/import.ts';
 import { restore, save } from '../src/io/storage.ts';
 import { csv } from '../src/io/csv.ts';
-import { demo } from '../src/domain/project.ts';
+import { demo } from '../scripts/demo.ts';
 import { parse } from '../src/domain/parse.ts';
 import { solve } from '../src/solver/solve.ts';
 

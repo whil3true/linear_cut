@@ -3,7 +3,7 @@ interface Props {list:'parts'|'stock'}
 const {list}=Astro.props;
 const parts=list==='parts';
 ---
-<label class="check names-switch">
+<label class="check names-switch" hidden>
   <input type="checkbox" id={list+'-names'} aria-controls={list}/>
   Указать названия {parts?'деталей':'остатков'}
 </label>

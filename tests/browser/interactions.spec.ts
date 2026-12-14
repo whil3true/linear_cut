@@ -1,4 +1,4 @@
-import { test, expect, opened, noOverflow, reset } from './fixtures.ts';
+import { test, expect, opened, enterSample, noOverflow, reset } from './fixtures.ts';
 import { execFileSync } from 'node:child_process';
 import { readFile } from 'node:fs/promises';
 
@@ -11,7 +11,7 @@ test('keyboard inputs, deletion, validation, reset, theme and local recovery', a
   await page.keyboard.press('Tab');
   await page.keyboard.press('Enter');
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
-  await page.locator('#example').click();
+  await enterSample(page);
   await expect(page.locator('#status')).toHaveText('Ваш раскрой готов');
   await page.locator('#dimension').press('Enter');
   await expect(page.locator('#standard')).toBeFocused();
@@ -32,7 +32,7 @@ test('keyboard inputs, deletion, validation, reset, theme and local recovery', a
   await expect(length).toBeFocused();
   await expect(page.locator('#parts-undo')).toHaveCount(0);
   await page.reload();
-  await expect(page.locator('#sample')).toBeHidden();
+  await expect(page.locator('#sample,#example')).toHaveCount(0);
   await expect(length).toHaveValue('103,5');
   await expect(page.getByLabel('Название детали 4', { exact: true })).toHaveValue('Рама');
   await expect(page.getByLabel('Количество детали 4', { exact: true })).toHaveValue('2');
@@ -54,10 +54,9 @@ test('keyboard inputs, deletion, validation, reset, theme and local recovery', a
   await page.getByLabel('Удалить деталь 1', { exact: true }).click();
   await page.locator('#calculate').click();
   await expect(page.locator('#parts-error')).toContainText('хотя бы одну');
-  await page.locator('#example').click();
-  await page.locator('#replace').click();
-  await expect(page.locator('#status')).toHaveText('Ваш раскрой готов');
-  await expect(page.locator('#sample')).toBeVisible();
+  await expect(page.locator('#parts-names')).toBeHidden();
+  await page.locator('#parts-add').click();
+  await expect(page.locator('#parts-names')).toBeVisible();
 });
 
 test('clipboard TSV preview, correction, stock priorities, safe export and actual print PDF', async ({
@@ -96,7 +95,8 @@ test('clipboard TSV preview, correction, stock priorities, safe export and actua
   await page.locator('#calculate').click();
   await expect(page.locator('#consumed')).toContainText('2 000 мм');
   await expect(page.locator('#buy')).toHaveText('0 шт.');
-  await page.locator('#mode').selectOption('preserve');
+  await page.locator('#mode label').last().click();
+  await expect(page.locator('#output')).toBeHidden();
   await page.locator('#calculate').click();
   await expect(page.locator('#consumed')).toContainText('1 600 мм');
   await expect(page.locator('#map')).toContainText('Отход 97 мм');
@@ -120,7 +120,7 @@ test('clipboard TSV preview, correction, stock priorities, safe export and actua
     'Полка А',
     'Полка Б',
     'Торцовка',
-    'Сохранение остатков',
+    'Сохранение имеющегося материала',
     '1 500',
     '=1+2',
     '97 мм',
@@ -160,9 +160,8 @@ test('unknown project version remains untouched until explicit reset', async ({ 
   await expect(page.locator('#saved')).toContainText('Не удалось прочитать');
   await page.locator('#standard').fill('1234');
   expect(await page.evaluate(() => localStorage.getItem('liner-cut:project'))).toBe('{"version":9}');
-  await page.locator('#example').click();
-  await expect(page.locator('#confirm-description')).toContainText('останется в браузере');
-  await page.locator('#replace').click();
+  await page.getByLabel('Длина детали 1', { exact: true }).fill('300');
+  await page.locator('#calculate').click();
   await expect(page.locator('#output')).toBeVisible();
   expect(await page.evaluate(() => localStorage.getItem('liner-cut:project'))).toBe('{"version":9}');
   await reset(page);

@@ -1,5 +1,5 @@
-import { test, expect } from './fixtures.ts';
-import { demo } from '../../src/domain/project.ts';
+import { test, expect, enterSample } from './fixtures.ts';
+import { demo } from '../../scripts/demo.ts';
 import { parse } from '../../src/domain/parse.ts';
 import { solve, type Outcome } from '../../src/solver/solve.ts';
 
@@ -33,7 +33,7 @@ test('late replies and worker deadlines never restore an unverified or obsolete 
       { id, outcome },
     );
   await page.goto('./');
-  await page.locator('#example').click();
+  await enterSample(page);
   await page.locator('#kerf').fill('3,1');
   await expect(page.locator('#status')).toHaveText('Данные изменились');
   await page.locator('#calculate').click();

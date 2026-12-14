@@ -1,11 +1,14 @@
 import { LIMIT, validId, isMode, type Draft, type Row } from '../domain/project.ts';
 
+// Optional UI preferences. Existing version 1 drafts infer them from labels.
+export type EditorDraft = Draft & { showNames?: { parts: boolean; stock: boolean } };
+
 export const projectKey = 'liner-cut:project';
 export const themeKey = 'liner-cut:theme';
 type Store = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
 
 // Preserve even unfinished decimal fields. Only parse() can promote them to a Project.
-function isDraft(d: Draft) {
+function isDraft(d: EditorDraft) {
   const bounded = (s: string) => typeof s === 'string' && s.length <= LIMIT.paste;
   const ids = new Set<string>();
   const list = (items: Row<string>[], prefix: string) =>
@@ -19,13 +22,15 @@ function isDraft(d: Draft) {
     });
   return (
     d &&
+    (d.showNames === undefined ||
+      (typeof d.showNames?.parts === 'boolean' && typeof d.showNames.stock === 'boolean')) &&
     isMode(d.mode) &&
     [d.standard, d.limit, d.kerf, d.start, d.end, d.threshold].every(bounded) &&
     list(d.parts, 'p') &&
     list(d.stock, 's')
   );
 }
-export function restore(store?: Store): Draft | null | 'unavailable' | 'incompatible' {
+export function restore(store?: Store): EditorDraft | null | 'unavailable' | 'incompatible' {
   let raw: string | null;
   try {
     raw = (store ?? localStorage).getItem(projectKey);
@@ -42,7 +47,7 @@ export function restore(store?: Store): Draft | null | 'unavailable' | 'incompat
   }
   return 'incompatible';
 }
-export function save(draft: Draft | null, store?: Store): boolean {
+export function save(draft: EditorDraft | null, store?: Store): boolean {
   try {
     const target = store ?? localStorage;
     if (!draft) target.removeItem(projectKey);

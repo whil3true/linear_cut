@@ -1,15 +1,14 @@
 import { test, expect, opened, reset } from './fixtures.ts';
 
-test('first visit, unfinished restore, protected replacements and cleared reload', async ({
-  tool: page,
-}) => {
+test('first visit, unfinished restore, protected reset and cleared reload', async ({ tool: page }) => {
   let jobs = 0;
   page.on('worker', () => jobs++);
   await page.goto('./');
   const first = page.getByLabel('Длина детали 1', { exact: true });
   await expect(page.locator('#standard')).toHaveValue('6000');
   await expect(page.locator('#kerf')).toHaveValue('3');
-  await expect(page.locator('#sample')).toBeHidden();
+  await expect(page.locator('#sample,#example')).toHaveCount(0);
+  await expect(page.getByText('Загрузить пример')).toHaveCount(0);
   await expect(first).toHaveValue('');
   await expect(page.getByLabel('Количество детали 1', { exact: true })).toHaveValue('1');
   await page.locator('#kerf').fill('4');
@@ -22,21 +21,16 @@ test('first visit, unfinished restore, protected replacements and cleared reload
   await expect(first).toBeFocused();
   await expect(first).toHaveAttribute('aria-invalid', 'true');
   await first.fill('1234,5');
-  for (const id of ['reset', 'example']) {
-    const trigger = page.locator('#' + id);
-    await trigger.press('Enter');
-    await expect(page.locator('#keep')).toBeFocused();
-    await page.keyboard.press('Escape');
-    await expect(trigger).toBeFocused();
-    await expect(first).toHaveValue('1234,5');
-  }
+  const trigger = page.locator('#reset');
+  await trigger.press('Enter');
+  await expect(page.locator('#keep')).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(trigger).toBeFocused();
+  await expect(first).toHaveValue('1234,5');
   await page.reload();
   await expect(page.locator('#output')).toBeVisible();
   await expect(first).toHaveValue('1234,5');
-  await page.locator('#example').click();
-  await page.locator('#replace').press('Enter');
-  await expect(page.locator('#example')).toBeFocused();
-  await expect(page.locator('#buy')).toHaveText('2 шт.');
+  await expect(page.locator('#buy')).toHaveText('1 шт.');
   await first.fill('1375');
   await reset(page);
   await page.reload();
@@ -117,4 +111,48 @@ test('warehouse deletion updates validation, focus, numbering and the saved list
   await expect(page.locator('#stock-add')).toBeFocused();
   await page.reload();
   await expect(page.locator('#stock .part')).toHaveCount(0);
+});
+
+test('priority cards and hidden names survive reload, including a named import into empty lists', async ({
+  tool: page,
+}) => {
+  await page.goto('./');
+  await page.locator('#warehouse summary').click();
+  await page.locator('#parts .remove').click();
+  for (const list of ['stock', 'parts']) {
+    const toggle = page.locator('#' + list + '-names');
+    await expect(toggle).toBeHidden();
+    await page.locator('#' + list + '-add').click();
+    await expect(toggle).toBeVisible();
+    await page.locator('#' + list + ' .remove').click();
+    await expect(toggle).toBeHidden();
+    await page.locator('#' + list + '-paste').click();
+    await page.locator('#paste-text').fill((list === 'parts' ? '1500' : '2000') + '\t1\tИмя ' + list);
+    await page.locator('#apply').click();
+    await expect(toggle).toBeChecked();
+  }
+  await page.locator('#calculate').click();
+  await expect(page.locator('#output')).toBeVisible();
+  for (const list of ['stock', 'parts']) await page.locator('#' + list + '-names').uncheck();
+  await expect(page.locator('#output')).toBeVisible();
+  await page.locator('#advanced summary').click();
+  const radios = page.getByRole('radiogroup', { name: 'Приоритет раскроя' }).getByRole('radio');
+  await expect(radios).toHaveCount(2);
+  await expect(radios.first()).toBeChecked();
+  await expect(radios.last()).toBeVisible();
+  await radios.first().press('ArrowDown');
+  await expect(radios.last()).toBeChecked();
+  await expect(radios.last()).toBeFocused();
+  await expect(page.locator('#mode label').last()).toHaveCSS('outline-style', 'solid');
+  await expect(page.locator('#output')).toBeHidden();
+  await page.reload();
+  await expect(radios.last()).toBeChecked();
+  await expect(page.locator('#output')).toBeVisible();
+  for (const list of ['stock', 'parts']) {
+    const field = page.locator('#' + list + ' .label input');
+    await expect(field).toBeHidden();
+    await page.locator('#' + list + '-names').check();
+    await expect(field).toHaveValue('Имя ' + list);
+  }
+  await expect(page.locator('#output')).toBeVisible();
 });

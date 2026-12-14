@@ -1,3 +1,4 @@
+import { demo } from '../../scripts/demo.ts';
 import { test as base, expect, type Page } from '@playwright/test';
 
 export const test = base.extend<{ tool: Page }>({
@@ -21,9 +22,19 @@ export const test = base.extend<{ tool: Page }>({
 });
 export { expect };
 
+export async function enterSample(page: Page) {
+  await page.locator('#parts-paste').click();
+  await page.locator('#paste-text').fill(
+    demo()
+      .parts.map((r) => r.length + '\t' + r.quantity)
+      .join('\n'),
+  );
+  await page.locator('#apply').click();
+  await page.locator('#calculate').click();
+}
 export async function opened(page: Page) {
   await page.goto('./');
-  await page.locator('#example').click();
+  await enterSample(page);
   await expect(page.locator('#status')).toHaveText('Ваш раскрой готов');
 }
 export async function noOverflow(page: Page) {
