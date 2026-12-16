@@ -60,7 +60,11 @@ for (const count of [1, 49, 50, 51, 100, 101, 1500]) {
       await next.press('Enter');
       await check(1);
       // A one-row last page can shorten the document past the old viewport bottom.
-      expect(await nav.evaluate((n) => n.getBoundingClientRect().top + scrollY)).toBe(position);
+      // Firefox rounds the client rect and scroll offset separately.
+      expect(await nav.evaluate((n) => n.getBoundingClientRect().top + scrollY)).toBeCloseTo(
+        position,
+        3,
+      );
       await expect(nav).toBeInViewport({ ratio: 1 });
       await expect(page.locator('#list thead')).toBeInViewport({ ratio: 1 });
       await previous.press('Space');
