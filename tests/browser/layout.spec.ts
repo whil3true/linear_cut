@@ -126,7 +126,9 @@ for (const width of [360, 390, 768, 1024, 1280, 1440, 1920]) {
         await expect(page.locator('#legend button[aria-pressed=true]')).toHaveCount(1);
         await page.locator('#legend button').first().press('Enter');
         await expect(page.locator('#map button.active')).toHaveCount(0);
-        await page.locator('#details summary').press('Enter');
+        await page.locator('#details > summary').press('Enter');
+        await expect(page.locator('#list summary')).toHaveCount(2);
+        for (const section of await page.locator('#list summary').all()) await section.press('Enter');
         await expect(page.locator('#list tbody tr')).toHaveCount(6);
         await expect(
           page.locator('#stats dt').filter({ hasText: 'Потери на пропил' }).locator('+ dd'),
@@ -181,11 +183,13 @@ test.describe('short landscape', () => {
         await page.locator('#calculate').tap();
         await expect(page.locator('#result')).toBeFocused();
         await expect(page.locator('#status')).toBeInViewport();
-        await page.locator('#details summary').press('Enter');
+        await page.locator('#details > summary').press('Enter');
+        await expect(page.locator('#list summary')).toHaveCount(2);
+        for (const section of await page.locator('#list summary').all()) await section.press('Enter');
         await expect(page.locator('#list tbody tr')).toHaveCount(6);
         await page.locator('#csv').focus();
         await expect(page.locator('#csv')).toBeInViewport({ ratio: 0.99 });
-        await page.locator('#details summary').press('Enter');
+        await page.locator('#details > summary').press('Enter');
         await noOverflow(page);
       }
     });
@@ -288,14 +292,15 @@ test('500 named rows and long maps allow selection, paging and keyboard access t
     await expect(selected).toHaveValue('Профиль 25');
     await selected.focus();
     await expect(selected).toBeInViewport({ ratio: 0.99 });
-    await page.locator('#details summary').press('Enter');
+    await page.locator('#details > summary').press('Enter');
+    await page.locator('#list summary').first().press('Enter');
     await expect(page.locator('#list tr.active')).toHaveCount(1);
     await page.locator('#print').focus();
     await page.keyboard.press('Tab');
     await expect(page.locator('#csv')).toBeFocused();
     await expect(page.locator('#csv')).toBeInViewport({ ratio: 0.99 });
     await expect(page.locator('#result')).toHaveCSS('overflow-y', 'visible');
-    await page.locator('#details summary').press('Enter');
+    await page.locator('#details > summary').press('Enter');
     await page.locator('#map button.active').press('Enter');
     await expect(page.locator('#parts .active')).toHaveCount(0);
     await page.locator('#prev').press('Enter');

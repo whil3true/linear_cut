@@ -1,7 +1,7 @@
 import { modes } from '../domain/project.ts';
 import { kinds, rowName } from '../io/labels.ts';
 import type { Plan } from '../solver/verify.ts';
-import { addRow, create, mm, num, size, table } from './dom.ts';
+import { addRow, button, create, mm, num, size, table } from './dom.ts';
 import { description, diagram, type Group } from './map.ts';
 
 export const limitation = 'Минимальное количество новых заготовок не гарантируется.';
@@ -86,22 +86,34 @@ export function sequenceHeading(plan: Plan) {
   return heading;
 }
 
-export function cutList(group: Group, plan: Plan) {
+function barInfo(group: Group, plan: Plan) {
   const { bar } = group;
+  const source = description(group, plan.project) + ' · ' + mm(bar.length);
+  const rest = bar.kind === 'none' ? kinds.none : kinds[bar.kind] + ' ' + mm(bar.remainder);
+  return { source, rest };
+}
+
+function cutTable(title: string) {
   const t = table(['Рез', 'Деталь', 'Длина, мм', 'Начало – конец, мм']);
   t.className = 'sequence';
   const columns = create('colgroup');
   for (let i = 0; i < 4; i++) columns.append(create('col'));
   t.prepend(columns);
-  const rest = bar.kind === 'none' ? kinds.none : kinds[bar.kind] + ' ' + mm(bar.remainder);
-  const title = description(group, plan.project) + ' · ' + mm(bar.length) + ' · ' + rest;
-  // Keep the bar reference with the column names on continued pages.
-  const heading = create('th', 'sequence-title', title);
-  heading.colSpan = 4;
-  heading.scope = 'colgroup';
-  t.tHead!.insertRow(0).append(heading);
   t.setAttribute('aria-label', title);
-  bar.cuts.forEach(({ part, from, to }, i) => {
+  return t;
+}
+
+function fillCuts(
+  t: HTMLTableElement,
+  { bar }: Group,
+  plan: Plan,
+  start: number,
+  end: number,
+  selected = '',
+) {
+  t.tBodies[0].replaceChildren();
+  for (let i = start; i < end; i++) {
+    const { part, from, to } = bar.cuts[i];
     const row = addRow(t, [
       String(i + 1),
       rowName(plan.project, part),
@@ -109,7 +121,79 @@ export function cutList(group: Group, plan: Plan) {
       size(from) + ' – ' + size(to),
     ]);
     row.dataset.cut = part.id;
-  });
+    if (part.id === selected) row.classList.add('active');
+  }
+}
+
+const pageSize = 50;
+const plural = new Intl.PluralRules('ru');
+
+export function cutSection(group: Group, plan: Plan, selected: () => string) {
+  const section = create('details', 'cut-section');
+  const summary = create('summary');
+  const { source, rest } = barInfo(group, plan);
+  const count = group.bar.cuts.length;
+  const form = plural.select(count);
+  const noun = form === 'one' ? 'деталь' : form === 'few' ? 'детали' : 'деталей';
+  const label = create('span', '', source);
+  label.append(create('span', 'cut-info', num(count) + ' ' + noun + ' на заготовку · ' + rest));
+  summary.append(label);
+  const content = create('div');
+  section.append(summary, content);
+
+  // Retain just the page number on collapse. A new plan gets new sections.
+  let page = 0;
+  section.ontoggle = () => {
+    content.replaceChildren();
+    if (!section.open || !section.isConnected) return;
+    const t = cutTable(source + ' · ' + rest);
+    if (count > pageSize) {
+      const pages = Math.ceil(count / pageSize);
+      const controls = create('div', 'cut-pages');
+      controls.role = 'group';
+      controls.ariaLabel = 'Страницы резов · ' + source;
+      const range = create('span');
+      range.role = 'status';
+      range.ariaAtomic = 'true';
+      const back = button('Назад', 'Назад на одну страницу', () => show(page - 1));
+      const next = button('Далее', 'Далее на одну страницу', () => show(page + 1));
+      const select = create('select');
+      select.ariaLabel = 'Страница резов';
+      for (let n = 1; n <= pages; n++) select.add(new Option('Стр. ' + n + ' / ' + pages, String(n)));
+      select.onchange = () => show(select.selectedIndex);
+      controls.append(range, back, select, next);
+      content.append(controls);
+
+      function show(index: number) {
+        page = index;
+        const start = index * pageSize;
+        const end = Math.min(start + pageSize, count);
+        select.selectedIndex = index;
+        range.textContent = 'Резы ' + (start + 1) + '–' + end + ' из ' + count;
+        const focus = document.activeElement;
+        back.disabled = index === 0;
+        next.disabled = index === pages - 1;
+        if ((focus === back && back.disabled) || (focus === next && next.disabled))
+          select.focus({ preventScroll: true });
+        fillCuts(t, group, plan, start, end, selected());
+      }
+      show(page);
+    } else fillCuts(t, group, plan, 0, count, selected());
+    content.append(t);
+  };
+  return section;
+}
+
+function printedCuts(group: Group, plan: Plan) {
+  const { source, rest } = barInfo(group, plan);
+  const title = source + ' · ' + rest;
+  const t = cutTable(title);
+  // Keep the bar reference with the column names on continued pages.
+  const heading = create('th', 'sequence-title', title);
+  heading.colSpan = 4;
+  heading.scope = 'colgroup';
+  t.tHead!.insertRow(0).append(heading);
+  fillCuts(t, group, plan, 0, group.bar.cuts.length);
   return t;
 }
 
@@ -132,7 +216,7 @@ export function printReport(plan: Plan, groups: Group[], interrupted: boolean) {
   );
   for (const group of groups) report.append(diagram(group, plan));
   report.append(sequenceHeading(plan));
-  for (const group of groups) report.append(cutList(group, plan));
+  for (const group of groups) report.append(printedCuts(group, plan));
   const end = create('div', 'report-end');
   end.append(
     create(

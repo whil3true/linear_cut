@@ -4,7 +4,7 @@ import type { Plan } from '../solver/verify.ts';
 import { button, create, dot, el, mm, num } from './dom.ts';
 import { rowName } from '../io/labels.ts';
 import { diagram, groupBars, type Group } from './map.ts';
-import { cutList, sequenceHeading, summary, printReport, limitation } from './report.ts';
+import { cutSection, sequenceHeading, summary, printReport, limitation } from './report.ts';
 
 const pageSize = 24;
 
@@ -78,8 +78,8 @@ export function resultView() {
         el('list').append(
           create('p', 'hint', 'Резы текущей страницы. Печать и CSV включают весь расчёт.'),
         );
-      el('list').append(...visible().map((group) => cutList(group, current!)));
-      highlight();
+      const plan = current;
+      el('list').append(...visible().map((group) => cutSection(group, plan, () => selected)));
     }
   }
   details.ontoggle = showList;
@@ -92,7 +92,7 @@ export function resultView() {
     el<HTMLButtonElement>('prev').disabled = page === 0;
     el<HTMLButtonElement>('next').disabled = (page + 1) * pageSize >= groups.length;
     showList();
-    if (!details.open) highlight();
+    highlight();
   }
 
   function show(plan: Plan, timedOut = false) {

@@ -66,12 +66,13 @@ export function diagram(group: Group, plan: Plan, select?: (id: string) => void)
   for (const { first, last } of runs(b, b.cuts.length > 80)) {
     const { from, part } = b.cuts[first];
     const count = last - first + 1;
-    const label = `${rowName(plan.project, part)}, ${mm(part.length)}, рез ${range(first + 1, last + 1)}`;
+    const text = size(part.length) + (count > 1 ? ' ×' + count : '');
+    const dimensions = count > 1 ? text + ' (мм × шт.), резы' : mm(part.length) + ', рез';
+    const label = `${rowName(plan.project, part)}, ${dimensions} ${range(first + 1, last + 1)}`;
     const node = select ? button('', label, () => select(part.id), 'segment') : create('div', 'segment');
     if (select) node.ariaPressed = 'false';
     node.dataset.part = part.id;
     node.style.setProperty('--part', colour(part.id));
-    const text = size(part.length) + (count > 1 ? ' ×' + count : '');
     node.append(create('span', text.length <= 4 ? 'short' : text.length > 6 ? 'wide' : '', text));
     node.firstElementChild!.setAttribute('data-number', '№' + rowNumber(plan.project, part));
     if (count === 1) put(node, from, part.length);

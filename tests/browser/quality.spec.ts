@@ -13,7 +13,8 @@ for (const touch of [true, false]) {
         ['1250', '1', 'Балка'],
       ]);
       await page.locator('#calculate').click();
-      await page.locator('#details summary').click();
+      await page.locator('#details > summary').click();
+      await page.locator('#list summary').click();
       await expect(page.locator('#list tbody tr')).toHaveCount(3);
       const geometry = () =>
         page

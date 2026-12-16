@@ -79,7 +79,7 @@ test('stock priorities, safe export and actual print PDF', async ({ tool: page }
   await page.locator('#calculate').click();
   await expect(page.locator('#consumed')).toContainText('1 600 мм');
   await expect(page.locator('#map')).toContainText('Отход 97 мм');
-  await page.locator('#details summary').click();
+  await page.locator('#details > summary').click();
   await expect(page.locator('#stats dt').filter({ hasText: 'Общие потери' }).locator('+ dd')).toHaveText(
     '100 мм',
   );
@@ -93,7 +93,7 @@ test('stock priorities, safe export and actual print PDF', async ({ tool: page }
   expect(text).toContain('"Полка А"');
   expect(text).toContain(';97;"Короткий отход"');
   await page.locator('#dark').click();
-  await page.locator('#details summary').click();
+  await page.locator('#details > summary').click();
   const pdf = info.outputPath('stock.pdf');
   await page.pdf({ path: pdf, format: 'A4', printBackground: true });
   const printed = execFileSync('pdftotext', [pdf, '-'], { encoding: 'utf8' }).replace(/\s+/g, ' ');
