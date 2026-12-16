@@ -1,4 +1,4 @@
-import { test, expect, opened, enterSample, noOverflow, reset } from './fixtures.ts';
+import { test, expect, opened, enterRows, enterSample, noOverflow, reset } from './fixtures.ts';
 import { execFileSync } from 'node:child_process';
 import { readFile } from 'node:fs/promises';
 
@@ -59,37 +59,16 @@ test('keyboard inputs, deletion, validation, reset, theme and local recovery', a
   await expect(page.locator('#parts-names')).toBeVisible();
 });
 
-test('clipboard TSV preview, correction, stock priorities, safe export and actual print PDF', async ({
-  tool: page,
-  context,
-}, info) => {
-  await context.grantPermissions(['clipboard-write', 'clipboard-read']);
+test('stock priorities, safe export and actual print PDF', async ({ tool: page }, info) => {
   await page.setViewportSize({ width: 360, height: 800 });
   await opened(page);
   await reset(page);
-  await page.locator('#parts-paste').click();
-  await page.evaluate(() => navigator.clipboard.writeText('a'.repeat(100001)));
-  await page.locator('#paste-text').focus();
-  await page.keyboard.press('Control+v');
-  await expect(page.locator('#paste-error')).toContainText('100 000');
-  await expect(page.locator('#paste-text')).toHaveValue('');
-  await page.locator('#paste-text').fill('1200\t-1\n2000\t1');
-  await expect(page.locator('#apply')).toBeDisabled();
-  await expect(page.locator('#parts .part')).toHaveCount(1);
-  await expect(page.getByLabel('Длина детали 1', { exact: true })).toHaveValue('');
-  await expect(page.locator('#paste-error')).toContainText('Строка 1');
-  await page.locator('#heading').check();
-  await page.locator('#layout').selectOption('first');
-  await page.evaluate(() => navigator.clipboard.writeText('Метка\tмм\tшт\n=1+2\t1500\t1'));
-  await page.locator('#paste-text').focus();
-  await page.keyboard.press('Control+a');
-  await page.keyboard.press('Control+v');
-  await expect(page.locator('.review tbody td')).toHaveText(['1500', '1', '=1+2']);
-  await page.locator('#apply').click();
+  await enterRows(page, 'parts', [['1500', '1', '=1+2']]);
   await page.locator('#warehouse summary').click();
-  await page.locator('#stock-paste').click();
-  await page.locator('#paste-text').fill('1600\t1\tПолка А\n2000\t1\tПолка Б');
-  await page.locator('#apply').click();
+  await enterRows(page, 'stock', [
+    ['1600', '1', 'Полка А'],
+    ['2000', '1', 'Полка Б'],
+  ]);
   await page.locator('#advanced summary').click();
   await page.locator('#limit').fill('0');
   await page.locator('#calculate').click();
@@ -100,7 +79,7 @@ test('clipboard TSV preview, correction, stock priorities, safe export and actua
   await page.locator('#calculate').click();
   await expect(page.locator('#consumed')).toContainText('1 600 мм');
   await expect(page.locator('#map')).toContainText('Отход 97 мм');
-  await page.locator('#details summary').click();
+  await page.locator('#details > summary').click();
   await expect(page.locator('#stats dt').filter({ hasText: 'Общие потери' }).locator('+ dd')).toHaveText(
     '100 мм',
   );
@@ -114,7 +93,7 @@ test('clipboard TSV preview, correction, stock priorities, safe export and actua
   expect(text).toContain('"Полка А"');
   expect(text).toContain(';97;"Короткий отход"');
   await page.locator('#dark').click();
-  await page.locator('#details summary').click();
+  await page.locator('#details > summary').click();
   const pdf = info.outputPath('stock.pdf');
   await page.pdf({ path: pdf, format: 'A4', printBackground: true });
   const printed = execFileSync('pdftotext', [pdf, '-'], { encoding: 'utf8' }).replace(/\s+/g, ' ');

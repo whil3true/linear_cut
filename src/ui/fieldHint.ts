@@ -22,7 +22,7 @@ function position() {
   frame = 0;
   if (!anchor || !anchor.isConnected || !anchor.contains(document.activeElement)) return hide();
   const box = anchor.getBoundingClientRect();
-  const clip = anchor.closest('.long-list, dialog')?.getBoundingClientRect();
+  const clip = anchor.closest('.long-list')?.getBoundingClientRect();
   const x = viewport?.offsetLeft ?? 0;
   const y = viewport?.offsetTop ?? 0;
   const width = viewport?.width ?? document.documentElement.clientWidth;
@@ -54,22 +54,20 @@ function schedule() {
 }
 
 function show(control: HTMLElement, message: string) {
-  const dialog = control.closest('dialog');
-  const host = dialog ?? document.body;
   if (anchor !== control) {
     hide();
     anchor = control;
     tip.hidden = true;
-    host.append(tip);
+    document.body.append(tip);
     observer.observe(control);
-    observer.observe(host);
+    observer.observe(document.body);
   }
   if (tip.textContent !== message) tip.textContent = message;
   schedule();
 }
 
-function announce(field: HTMLElement, message: string) {
-  const live = el(field.closest('dialog') ? 'import-status' : 'field-status');
+function announce(message: string) {
+  const live = el('field-status');
   if (live.textContent !== message) live.textContent = message;
 }
 
@@ -81,40 +79,37 @@ export function refreshHint(submit = false) {
     return;
   }
   const note = el(field.getAttribute('aria-describedby')!);
-  const message = note.dataset.first ?? note.textContent;
+  const message = note.textContent;
   if (submit) dismissed = '';
   if (!message || dismissed === message) return;
   dismissed = '';
   show(field.parentElement!, message);
 }
 
-export function setError(field: HTMLElement, message: string, first = message) {
+export function setError(field: HTMLElement, message: string) {
   const note = el(field.getAttribute('aria-describedby')!);
   if (note.textContent === message) return;
   note.textContent = message;
-  if (first !== message) note.dataset.first = first;
-  else delete note.dataset.first;
   if (message) field.setAttribute('aria-invalid', 'true');
   else field.removeAttribute('aria-invalid');
-  if (field === document.activeElement) announce(field, first);
+  if (field === document.activeElement) announce(message);
 }
 
 document.addEventListener('focusin', () => refreshHint());
 document.addEventListener('focusout', (event) => {
-  if (event.target instanceof HTMLElement && event.target.closest('.control'))
-    announce(event.target, '');
+  if (event.target instanceof HTMLElement && event.target.closest('.control')) announce('');
   dismissed = '';
   hide();
 });
 document.addEventListener('keydown', (event) => {
   if (event.key !== 'Escape' || !anchor) return;
-  // Resolve a pending placement before deciding whether Escape belongs to the dialog.
+  // Resolve a pending placement before checking if the hint is visible.
   if (frame) {
     cancelAnimationFrame(frame);
     position();
   }
   if (!anchor || tip.hidden) return;
-  event.preventDefault(); // Dismiss the hint before closing a containing dialog.
+  event.preventDefault();
   dismissed = tip.textContent ?? '';
   hide();
 });

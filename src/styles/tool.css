@@ -59,9 +59,8 @@ body {
   overflow-wrap: anywhere;
 }
 button,
-input,
-textarea,
-select {
+select,
+input {
   font: inherit;
   color: inherit;
   min-width: 0;
@@ -79,7 +78,7 @@ button:disabled {
   cursor: default;
 }
 /* Keep native editing, selection and keyboard focus. Only replace tap feedback. */
-:where(button, a, summary, label, input, textarea, select) {
+:where(button, a, summary, label, select, input) {
   -webkit-tap-highlight-color: transparent;
 }
 :is(button:enabled, a, summary, .mode-card, .check):active {
@@ -108,9 +107,7 @@ button:disabled {
   outline: 3px solid var(--strong);
   outline-offset: 3px;
 }
-input,
-textarea,
-select {
+input {
   width: 100%;
   background: var(--field);
   border: 1px solid transparent;
@@ -119,8 +116,7 @@ select {
   min-height: 44px;
   font-size: 16px;
 }
-input::placeholder,
-textarea::placeholder {
+input::placeholder {
   color: var(--muted);
   opacity: 1;
   font-weight: 400;
@@ -153,6 +149,16 @@ main {
   width: var(--w);
   height: var(--h);
   flex-shrink: 0;
+}
+.header .brand,
+.header [data-slot='mark'] {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+.header [data-slot='mark'] img {
+  pointer-events: none;
+  -webkit-user-drag: none;
 }
 .slot[data-slot='mark'] {
   color: var(--strong);
@@ -282,8 +288,7 @@ label {
   background: var(--field);
   border-radius: 10px;
 }
-.control:focus-within,
-select:focus {
+.control:focus-within {
   outline: none;
   border-color: var(--strong);
   box-shadow: inset 0 0 0 2px var(--strong);
@@ -295,8 +300,7 @@ select:focus {
 .control:focus-within:has([aria-invalid='true']) {
   box-shadow: inset 0 0 0 3px var(--error);
 }
-.control input,
-.control textarea {
+.control input {
   flex: 1 1 0;
   width: 0;
   border: none;
@@ -337,8 +341,7 @@ select:focus {
   }
 }
 @media (forced-colors: active) {
-  .control,
-  select {
+  .control {
     border-color: FieldText;
   }
   dialog,
@@ -360,8 +363,7 @@ select:focus {
   .control:focus-within:has([aria-invalid='true']) {
     outline-style: dashed;
   }
-  .control:focus-within,
-  select:focus {
+  .control:focus-within {
     outline: 3px solid Highlight;
     outline-offset: -3px;
   }
@@ -386,8 +388,7 @@ summary {
 summary::-webkit-details-marker {
   display: none;
 }
-summary::after,
-.select-field::after {
+summary::after {
   content: '';
   border: solid var(--strong);
   border-width: 0 2px 2px 0;
@@ -402,21 +403,6 @@ details[open] > summary::after {
 }
 .advanced {
   margin-top: 14px;
-}
-.select-field {
-  position: relative;
-}
-.select-field select {
-  appearance: none;
-  padding-right: 36px;
-  text-overflow: ellipsis;
-}
-.select-field::after {
-  position: absolute;
-  right: 15px;
-  top: 50%;
-  pointer-events: none;
-  transform: translateY(-70%) rotate(45deg);
 }
 .advanced[open] + #settings {
   display: none;
@@ -645,19 +631,6 @@ dialog::backdrop {
   width: 18px;
   min-height: 18px;
   accent-color: var(--strong);
-}
-textarea {
-  resize: vertical;
-  tab-size: 5;
-}
-.review {
-  max-height: 26dvh;
-  overflow: auto;
-}
-.review th {
-  position: sticky;
-  top: 0;
-  background: var(--field);
 }
 /* Keep wide but short phones in the sequential flow. */
 @media (width < 980px), (height < 560px) {

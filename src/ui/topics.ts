@@ -7,7 +7,6 @@ export const topics = {
   mode: 'Приоритет раскроя',
   parts: 'Необходимые детали и названия',
   stock: 'Складские остатки',
-  excel: 'Вставка из Excel',
   result: 'Как читать карту раскроя',
 } as const;
 export type Topic = keyof typeof topics;

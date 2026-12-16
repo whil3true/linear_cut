@@ -1,6 +1,6 @@
 import { test, expect, noOverflow } from './fixtures.ts';
 
-test('native paste validates fields, names, quantities and TSV without requesting clipboard reads', async ({
+test('native paste validates fields, names and quantities without requesting clipboard reads', async ({
   tool: page,
   context,
 }) => {
@@ -43,14 +43,6 @@ test('native paste validates fields, names, quantities and TSV without requestin
   await page.locator('#calculate').click();
   await expect(page.locator('#legend')).toContainText('<b>рама</b>');
   await expect(page.locator('#legend b')).toHaveCount(0);
-  await page.locator('#parts-paste').click();
-  await paste('paste-text', '1800\t2');
-  await expect(page.locator('#apply')).toBeEnabled();
-  await page.evaluate(() => navigator.clipboard.writeText('9'.repeat(100001)));
-  await page.locator('#paste-text').press('Control+v');
-  await expect(page.locator('#paste-error')).toContainText('100 000');
-  await expect(page.locator('#apply')).toBeDisabled();
-  await expect(page.locator('#paste-text')).toHaveValue('1800\t2');
 });
 
 test('plain quantity fields validate whole units and keep manual editing without Clipboard API', async ({
@@ -217,7 +209,7 @@ test('warehouse preview and parts keep a shared scale without interactive handle
   await expect(page.locator('.preview :is(input, button, [tabindex])')).toHaveCount(0);
 });
 
-test('unobstructed controls and numeric suffixes fit in both lists, settings and import', async ({
+test('unobstructed controls and numeric suffixes fit in both lists and settings', async ({
   tool: page,
 }) => {
   await page.goto('./');
@@ -257,9 +249,6 @@ test('unobstructed controls and numeric suffixes fit in both lists, settings and
       await noOverflow(page);
     }
   }
-  await page.locator('#parts-paste').click();
-  await expect(page.locator('#paste-text')).toBeFocused();
-  await expect(page.locator('#importer .control button')).toHaveCount(0);
 });
 
 test('one inset field contour with error priority and forced colour focus', async ({ tool: page }) => {

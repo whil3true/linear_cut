@@ -149,7 +149,7 @@ el('replace').onclick = () => {
   el('feedback').textContent = '';
   form.load(emptyForm());
   persist(null);
-  view.state('Добавьте детали', 'Задайте длину и количество или вставьте список из Excel.');
+  view.state('Добавьте детали', 'Задайте длину и количество деталей.');
 };
 
 material();
@@ -170,12 +170,12 @@ if (incompatible) {
   form.load(saved);
   status.textContent = 'Проект восстановлен из этого браузера.';
   if (saved.parts.length && saved.parts.every((row) => row.length !== '')) run(false);
-  else view.state('Добавьте детали', 'Заполните длину и количество или вставьте список из Excel.');
+  else view.state('Добавьте детали', 'Заполните длину и количество деталей.');
 } else {
   form.load(emptyForm());
   status.textContent =
     saved === 'unavailable'
       ? 'Локальное сохранение недоступно.'
       : 'Изменения сохраняются в этом браузере.';
-  view.state('Добавьте детали', 'Задайте длину и количество или вставьте список из Excel.');
+  view.state('Добавьте детали', 'Задайте длину и количество деталей.');
 }

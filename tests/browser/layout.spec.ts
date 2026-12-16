@@ -2,7 +2,7 @@ import type { Page } from '@playwright/test';
 import { defaults } from '../../src/domain/project.ts';
 import { slots } from '../../src/ui/assets.ts';
 import AxeBuilder from '@axe-core/playwright';
-import { test, expect, opened, noOverflow } from './fixtures.ts';
+import { test, expect, opened, noOverflow, enterRows } from './fixtures.ts';
 
 async function composition(page: Page, stacked: boolean) {
   const size = await page.evaluate(() => {
@@ -126,7 +126,9 @@ for (const width of [360, 390, 768, 1024, 1280, 1440, 1920]) {
         await expect(page.locator('#legend button[aria-pressed=true]')).toHaveCount(1);
         await page.locator('#legend button').first().press('Enter');
         await expect(page.locator('#map button.active')).toHaveCount(0);
-        await page.locator('#details summary').press('Enter');
+        await page.locator('#details > summary').press('Enter');
+        await expect(page.locator('#list summary')).toHaveCount(2);
+        for (const section of await page.locator('#list summary').all()) await section.press('Enter');
         await expect(page.locator('#list tbody tr')).toHaveCount(6);
         await expect(
           page.locator('#stats dt').filter({ hasText: 'Потери на пропил' }).locator('+ dd'),
@@ -181,11 +183,13 @@ test.describe('short landscape', () => {
         await page.locator('#calculate').tap();
         await expect(page.locator('#result')).toBeFocused();
         await expect(page.locator('#status')).toBeInViewport();
-        await page.locator('#details summary').press('Enter');
+        await page.locator('#details > summary').press('Enter');
+        await expect(page.locator('#list summary')).toHaveCount(2);
+        for (const section of await page.locator('#list summary').all()) await section.press('Enter');
         await expect(page.locator('#list tbody tr')).toHaveCount(6);
         await page.locator('#csv').focus();
         await expect(page.locator('#csv')).toBeInViewport({ ratio: 0.99 });
-        await page.locator('#details summary').press('Enter');
+        await page.locator('#details > summary').press('Enter');
         await noOverflow(page);
       }
     });
@@ -194,9 +198,11 @@ test.describe('short landscape', () => {
 
 test('named equal lengths select by ID without moving any editor controls', async ({ tool: page }) => {
   await page.goto('./');
-  await page.locator('#parts-paste').click();
-  await page.locator('#paste-text').fill('1200\t2\tСтойка\n1200\t2\tРама\n1600\t1\tПолка');
-  await page.locator('#apply').click();
+  await enterRows(page, 'parts', [
+    ['1200', '2', 'Стойка'],
+    ['1200', '2', 'Рама'],
+    ['1600', '1', 'Полка'],
+  ]);
   await page.locator('#calculate').click();
   await expect(page.locator('#output')).toBeVisible();
   const geometry = () =>
@@ -286,14 +292,15 @@ test('500 named rows and long maps allow selection, paging and keyboard access t
     await expect(selected).toHaveValue('Профиль 25');
     await selected.focus();
     await expect(selected).toBeInViewport({ ratio: 0.99 });
-    await page.locator('#details summary').press('Enter');
+    await page.locator('#details > summary').press('Enter');
+    await page.locator('#list summary').first().press('Enter');
     await expect(page.locator('#list tr.active')).toHaveCount(1);
     await page.locator('#print').focus();
     await page.keyboard.press('Tab');
     await expect(page.locator('#csv')).toBeFocused();
     await expect(page.locator('#csv')).toBeInViewport({ ratio: 0.99 });
     await expect(page.locator('#result')).toHaveCSS('overflow-y', 'visible');
-    await page.locator('#details summary').press('Enter');
+    await page.locator('#details > summary').press('Enter');
     await page.locator('#map button.active').press('Enter');
     await expect(page.locator('#parts .active')).toHaveCount(0);
     await page.locator('#prev').press('Enter');

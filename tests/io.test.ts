@@ -1,39 +1,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { preview } from '../src/io/import.ts';
+import { nextId } from '../src/domain/project.ts';
 import { restore, save } from '../src/io/storage.ts';
 import { csv } from '../src/io/csv.ts';
 import { demo } from '../scripts/demo.ts';
 import { parse } from '../src/domain/parse.ts';
 import { solve } from '../src/solver/solve.ts';
-
-test('TSV: explicit column mapping, headers, decimal separator, generated ids, limits, no partial apply', () => {
-  const existing = demo().parts;
-  const a = preview('мм\tшт\tметка\r\n33,5\t10\tРама А\n20.1\t2', 'parts', existing, false, true);
-  assert.deepEqual(a.errors, []);
-  assert.deepEqual(a.rows, [
-    { id: 'p4', length: '33,5', quantity: '10', label: 'Рама А' },
-    { id: 'p5', length: '20.1', quantity: '2', label: '' },
-  ]);
-  assert.equal(preview('А Б\t1\t2', 'stock', [], true).rows[0].label, 'А Б');
-  assert.equal(preview('100  2', 'parts', []).errors.length, 0);
-  for (const text of [
-    '',
-    '1',
-    '10\t-2',
-    '1.11\t4',
-    '0 1',
-    '10\t\t1',
-    '2 3 4',
-    '2\t1\tA\tB',
-    '1 10000',
-    '1 2\n'.repeat(501),
-    ' '.repeat(100001),
-  ]) {
-    assert.ok(preview(text, 'parts', existing).errors.length);
-  }
-  assert.ok(preview('2 2\n3 x', 'parts', []).errors[0].includes('2.'));
-});
 
 test('CSV follows cut order, protects formula labels, quotes separators, keeps exact tenths', () => {
   const d = demo();
@@ -102,35 +74,10 @@ test('local project round-trip with unfinished fields, corrupt/unknown versions,
   assert.equal(save(null, unavailable), false);
 });
 
-test('all displayed spreadsheet examples round-trip through the actual TSV parser', async () => {
-  const { sampleSheet } = await import('../src/ui/sheet.ts');
-  for (const first of [true, false])
-    for (const header of [true, false]) {
-      const { headings, rows, text } = sampleSheet(first, header);
-      assert.deepEqual(
-        text.split('\n').map((line) => line.split('\t')),
-        header ? [headings, ...rows] : rows,
-      );
-      for (const list of ['parts', 'stock'] as const) {
-        const imported = preview(text, list, [], first, header);
-        assert.deepEqual(imported.errors, []);
-        assert.deepEqual(
-          imported.rows.map((r) => [r.label, r.length, r.quantity]),
-          [
-            ['Стойка', '1250,5', '2'],
-            ['Полка', '700', '1'],
-          ],
-        );
-      }
-    }
-});
-
-test('TSV reuses a free ID without changing surviving IDs or consuming a unit', () => {
+test('manual addition reuses a free ID without changing surviving IDs', () => {
   const existing = demo().parts;
   existing.splice(1, 1);
-  const result = preview('1\t9996', 'parts', existing);
-  assert.deepEqual(result.errors, []);
-  assert.equal(result.rows[0].id, 'p2');
+  assert.equal(nextId(existing, 'p'), 'p2');
   assert.deepEqual(
     existing.map((row) => row.id),
     ['p1', 'p3'],
