@@ -22,14 +22,27 @@ export const test = base.extend<{ tool: Page }>({
 });
 export { expect };
 
+// Fill a fresh list through the same controls as the user.
+export async function enterRows(page: Page, list: 'parts' | 'stock', rows: [string, string, string?][]) {
+  const names = page.locator('#' + list + '-names');
+  for (const [i, [length, quantity, label]] of rows.entries()) {
+    if (i || list === 'stock') await page.locator('#' + list + '-add').click();
+    const row = page.locator('#' + list + ' .part').nth(i);
+    await row.locator('[id$=".length"]').fill(length);
+    await row.locator('[id$=".quantity"]').fill(quantity);
+    if (label) {
+      await names.check();
+      await row.locator('[id$=".label"]').fill(label);
+    }
+  }
+}
+
 export async function enterSample(page: Page) {
-  await page.locator('#parts-paste').click();
-  await page.locator('#paste-text').fill(
-    demo()
-      .parts.map((r) => r.length + '\t' + r.quantity)
-      .join('\n'),
+  await enterRows(
+    page,
+    'parts',
+    demo().parts.map((r) => [r.length, r.quantity]),
   );
-  await page.locator('#apply').click();
   await page.locator('#calculate').click();
 }
 export async function opened(page: Page) {

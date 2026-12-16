@@ -114,35 +114,6 @@ import {modes} from '../domain/project.ts';
   </main>
   <Help/>
   <Confirmation/>
-  <dialog id="importer" aria-labelledby="import-title">
-    <div class="heading"><h2 id="import-title">Вставить из Excel</h2><HelpButton topic="excel"/></div>
-    <p class="hint">Скопируйте ячейки из Excel и вставьте ниже. Файлы XLSX не загружаются.</p>
-    <div class="sheet-sample">
-      <div id="sample-table"></div>
-      <button id="copy-table" class="link">Скопировать пример</button>
-      <p class="note" role="status" id="copy-status"></p>
-      <textarea id="copy-fallback" rows="3" aria-label="Пример для ручного копирования" hidden readonly></textarea>
-    </div>
-    <p class="hint">Длина в мм без единиц, до одного знака после точки или запятой. Количество — целое от 1. Название необязательно. Три столбца разделяйте табуляцией, два можно разделить пробелами. Для двух выберите длину первой.</p>
-    <label for="layout">Порядок столбцов</label>
-    <div class="select-field">
-    <select id="layout">
-      <option value="last">Длина, количество, название</option>
-      <option value="first">Название, длина, количество</option>
-    </select>
-    </div>
-    <label class="check"><input type="checkbox" id="heading"/> Пропустить заголовок в первой строке</label>
-    <label for="paste-text">Вставьте ячейки из буфера обмена</label>
-    <div class="control"><textarea id="paste-text" aria-describedby="paste-error" rows="3" placeholder="2500&#9;2&#9;Стойка" autofocus></textarea></div>
-    <p id="paste-error" hidden></p>
-    <div id="import-status" class="sr-only" role="status"></div>
-    <p class="hint">Сверьте предпросмотр перед добавлением.</p>
-    <div class="review" tabindex="0" role="region" aria-label="Предпросмотр импорта"></div>
-    <div class="actions">
-      <button id="dismiss">Отмена</button>
-      <button id="apply" class="primary" disabled>Добавить строки</button>
-    </div>
-  </dialog>
   <script>
     import '../ui/app.ts';
   </script>

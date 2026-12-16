@@ -44,10 +44,10 @@ for (const scheme of ['light', 'dark'] as const) {
       const saved = () => page.evaluate(() => localStorage.getItem('liner-cut:project'));
       const original = await saved();
       expect(original).toContain('4321,2');
-      await expect(page.locator('[data-help]')).toHaveCount(10);
+      await expect(page.locator('[data-help]')).toHaveCount(9);
       await audit(page);
       for (const [key, title] of Object.entries(topics)) {
-        if (key === 'guide' || key === 'excel') continue;
+        if (key === 'guide') continue;
         const trigger = page.locator('[data-help="' + key + '"]');
         if (mobile) await trigger.tap();
         else await trigger.press('Enter');
@@ -102,65 +102,7 @@ for (const scheme of ['light', 'dark'] as const) {
   });
 }
 
-test('Excel instructions and copied examples follow order and optional header, preview before applying', async ({
-  tool: page,
-  context,
-}) => {
-  await context.grantPermissions(['clipboard-write', 'clipboard-read']);
-  await page.setViewportSize({ width: 360, height: 710 });
-  await page.goto('./');
-  await page.locator('#parts-paste').click();
-  await fits(page, 'importer');
-  await expect(page.locator('#importer')).toContainText('Файлы XLSX не загружаются');
-  await page.locator('[data-help=excel]').click();
-  await expect(page.locator('#tip-excel')).toBeVisible();
-  await page.locator('#help-close').click();
-  await expect(page.locator('[data-help=excel]')).toBeFocused();
-  for (const first of [false, true])
-    for (const header of [false, true]) {
-      await page.locator('#layout').selectOption(first ? 'first' : 'last');
-      await page.locator('#heading').setChecked(header);
-      await page.locator('#copy-table').click();
-      await expect(page.locator('#copy-status')).toContainText('Скопировано');
-      const text = await page.evaluate(() => navigator.clipboard.readText());
-      expect(text.split('\n')).toHaveLength(header ? 3 : 2);
-      expect(text.split('\n')[+header]).toBe(first ? 'Стойка\t1250,5\t2' : '1250,5\t2\tСтойка');
-      await page.locator('#paste-text').press('Control+a');
-      await page.keyboard.press('Control+v');
-      await expect(page.locator('.review tbody td')).toHaveText([
-        '1250,5',
-        '2',
-        'Стойка',
-        '700',
-        '1',
-        'Полка',
-      ]);
-      await expect(page.locator('#apply')).toBeEnabled();
-      await expect(page.locator('#parts .part')).toHaveCount(1);
-      await fits(page, 'importer');
-    }
-  await audit(page);
-  await page.locator('#apply').click();
-  await expect(page.locator('#parts .part')).toHaveCount(2);
-  await expect(page.locator('#parts-names')).toBeChecked();
-  await expect(page.getByLabel('Название детали 1', { exact: true })).toHaveValue('Стойка');
-});
-
-test('manual copy fallback and nested help leave pending import intact', async ({ tool: page }) => {
-  await page.addInitScript(() => Object.defineProperty(navigator, 'clipboard', { value: undefined }));
-  await page.goto('./');
-  await page.locator('#parts-paste').click();
-  await page.locator('#paste-text').fill('50 1');
-  await page.locator('#copy-table').click();
-  await expect(page.locator('#copy-fallback')).toHaveValue('1250,5\t2\tСтойка\n700\t1\tПолка');
-  await page.locator('[data-help=excel]').click();
-  await page.locator('#open-guide').click();
-  await page.keyboard.press('Escape');
-  await expect(page.locator('#paste-text')).toHaveValue('50 1');
-  await expect(page.locator('#apply')).toBeEnabled();
-});
-
-test('queued dialog close never takes focus or clears a reopened import', async ({ tool: page }) => {
+test('queued dialog close never takes focus', async ({ tool: page }) => {
   await page.goto('./');
   await page.locator('#standard').fill('4100');
   await page.locator('#warehouse summary').click();
@@ -180,22 +122,9 @@ test('queued dialog close never takes focus or clears a reopened import', async 
     }
     const help = await moveOn('help', '[data-help=stock]');
     const confirm = await moveOn('confirmation', '#reset');
-    const importer = document.getElementById('importer') as HTMLDialogElement;
-    const paste = document.getElementById('paste-text') as HTMLTextAreaElement;
-    const close = new Promise((resolve) => importer.addEventListener('close', resolve, { once: true }));
-    document.getElementById('parts-paste')!.click();
-    paste.value = '2500\t1';
-    importer.close();
-    document.getElementById('parts-paste')!.click();
-    const empty = paste.value === '';
-    paste.value = '400\t2';
-    paste.dispatchEvent(new Event('input', { bubbles: true }));
-    await close;
-    return { help, confirm, empty, text: paste.value };
+    return { help, confirm };
   });
-  expect(results).toEqual({ help: [true, true], confirm: [true, true], empty: true, text: '400\t2' });
-  await expect(page.locator('#apply')).toBeEnabled();
-  await expect(page.locator('.review tbody td')).toHaveText(['400', '2', '']);
+  expect(results).toEqual({ help: [true, true], confirm: [true, true] });
 });
 
 for (const theme of ['light', 'dark']) {

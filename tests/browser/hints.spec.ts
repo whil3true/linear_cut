@@ -208,46 +208,6 @@ test('scrolling and deleting a deferred row never leaves a detached hint', async
   await expect(page.locator('[id="p251.length"]')).toBeFocused();
 });
 
-test('import hint stays attached inside dialog and disappears on nested help or close', async ({
-  tool: page,
-}) => {
-  await page.setViewportSize({ width: 360, height: 580 });
-  await page.goto('./');
-  await page.locator('#parts-paste').click();
-  const raw = page.locator('#paste-text');
-  await raw.fill('2000\t1');
-  await expect(page.locator('#apply')).toBeEnabled();
-  const geometry = () =>
-    page
-      .locator('#importer')
-      .evaluate((node) => [
-        node.scrollHeight,
-        node.clientHeight,
-        document.getElementById('apply')!.offsetTop,
-      ]);
-  const before = await geometry();
-  await raw.fill('2000\t0');
-  await expect(raw).toHaveAccessibleDescription(/Строка 1/);
-  await placement(page);
-  expect(await geometry()).toEqual(before);
-  await page.keyboard.press('Escape');
-  await expect(page.locator('#importer')).toBeVisible();
-  await expect(page.locator('.field-tip')).toBeHidden();
-  await page.locator('#heading').focus();
-  await raw.focus();
-  await placement(page);
-  await page.locator('[data-help=excel]').click();
-  await expect(page.locator('.field-tip')).toBeHidden();
-  await page.keyboard.press('Escape');
-  await raw.focus();
-  await placement(page);
-  await page.locator('#importer').evaluate((node: HTMLDialogElement) => node.close());
-  await expect(page.locator('.field-tip')).toHaveCount(0);
-  await page.locator('#parts-paste').click();
-  await expect(raw).not.toHaveAttribute('aria-invalid');
-  await expect(raw).toHaveValue('');
-});
-
 test('visual viewport resize and pan keep the error above a simulated keyboard', async ({
   tool: page,
 }) => {

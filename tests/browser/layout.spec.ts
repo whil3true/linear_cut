@@ -2,7 +2,7 @@ import type { Page } from '@playwright/test';
 import { defaults } from '../../src/domain/project.ts';
 import { slots } from '../../src/ui/assets.ts';
 import AxeBuilder from '@axe-core/playwright';
-import { test, expect, opened, noOverflow } from './fixtures.ts';
+import { test, expect, opened, noOverflow, enterRows } from './fixtures.ts';
 
 async function composition(page: Page, stacked: boolean) {
   const size = await page.evaluate(() => {
@@ -194,9 +194,11 @@ test.describe('short landscape', () => {
 
 test('named equal lengths select by ID without moving any editor controls', async ({ tool: page }) => {
   await page.goto('./');
-  await page.locator('#parts-paste').click();
-  await page.locator('#paste-text').fill('1200\t2\tСтойка\n1200\t2\tРама\n1600\t1\tПолка');
-  await page.locator('#apply').click();
+  await enterRows(page, 'parts', [
+    ['1200', '2', 'Стойка'],
+    ['1200', '2', 'Рама'],
+    ['1600', '1', 'Полка'],
+  ]);
   await page.locator('#calculate').click();
   await expect(page.locator('#output')).toBeVisible();
   const geometry = () =>

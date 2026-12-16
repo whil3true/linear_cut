@@ -7,10 +7,9 @@ const parts=list==='parts';
   <input type="checkbox" id={list+'-names'} aria-controls={list}/>
   Указать названия {parts?'деталей':'остатков'}
 </label>
-<a class="skip link" id={list+'-skip'} href={'#'+list+'-paste'} hidden>Пропустить список</a>
+<a class="skip link" id={list+'-skip'} href={'#'+list+'-actions'} hidden>Пропустить список</a>
 <div class="rows" id={list}></div>
 <small class="error" id={list+'-error'} role="alert"></small>
-<div class="actions">
+<div class="actions" id={list+'-actions'} tabindex="-1">
   <button type="button" id={list+'-add'}>+ Добавить {parts?'деталь':'остаток'}</button>
-  <button type="button" id={list+'-paste'}>Вставить из Excel</button>
 </div>

@@ -1,4 +1,4 @@
-import { test, expect, noOverflow, opened } from './fixtures.ts';
+import { test, expect, noOverflow, opened, enterRows } from './fixtures.ts';
 
 for (const touch of [true, false]) {
   test.describe(touch ? 'touch' : 'mouse', () => {
@@ -8,9 +8,10 @@ for (const touch of [true, false]) {
     }) => {
       const long = 'Профиль ' + 'Ш'.repeat(56);
       await page.goto('./');
-      await page.locator('#parts-paste').click();
-      await page.locator('#paste-text').fill('1250\t2\t' + long + '\n1250\t1\tБалка');
-      await page.locator('#apply').click();
+      await enterRows(page, 'parts', [
+        ['1250', '2', long],
+        ['1250', '1', 'Балка'],
+      ]);
       await page.locator('#calculate').click();
       await page.locator('#details summary').click();
       await expect(page.locator('#list tbody tr')).toHaveCount(3);
@@ -99,11 +100,10 @@ test.describe('theme and tap feedback', () => {
         '.panel',
         '.control',
         '#parts-add',
-        '#parts-paste',
+        '#stock-add',
         'summary',
         '.mode-card',
         '#help',
-        '#importer',
         '#confirmation',
         '.illustration',
         '.metric',
@@ -137,23 +137,6 @@ test.describe('theme and tap feedback', () => {
     expect(samples.mismatch).toEqual([]);
     if (browserName !== 'firefox') expect(samples.blue).toEqual([]);
     await expect(page.locator('#legend button').first()).toHaveAttribute('aria-pressed', 'true');
-    await page.locator('#parts-paste').tap();
-    for (const theme of ['dark', 'light']) {
-      await page.evaluate((id) => document.getElementById(id)!.click(), theme);
-      const popup = page.locator('#layout');
-      await popup.selectOption('first');
-      expect(
-        await popup.evaluate((select) => {
-          const marker = getComputedStyle(select.parentElement!, '::after');
-          const css = getComputedStyle(select);
-          return (
-            parseFloat(marker.right) >= 12 &&
-            parseFloat(css.paddingRight) >= 32 &&
-            css.appearance === 'none'
-          );
-        }),
-      ).toBe(true);
-    }
   });
 });
 

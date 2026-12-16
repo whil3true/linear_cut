@@ -1,4 +1,4 @@
-import { test, expect, opened, reset } from './fixtures.ts';
+import { test, expect, opened, reset, enterRows } from './fixtures.ts';
 
 test('first visit, unfinished restore, protected reset and cleared reload', async ({ tool: page }) => {
   let jobs = 0;
@@ -42,7 +42,7 @@ test('first visit, unfinished restore, protected reset and cleared reload', asyn
   expect(await page.evaluate(() => localStorage.getItem('liner-cut:project'))).toBeNull();
 });
 
-test('visible numbers follow order and surviving IDs keep names and colours through deletion, additions, TSV and reload', async ({
+test('visible numbers follow order and surviving IDs keep names and colours through deletion, additions and reload', async ({
   tool: page,
 }) => {
   await opened(page);
@@ -67,9 +67,10 @@ test('visible numbers follow order and surviving IDs keep names and colours thro
   await expect(titles).toHaveText(['Деталь №1', 'Деталь №2']);
   await page.locator('#parts-add').click();
   await page.getByLabel('Длина детали 3', { exact: true }).fill('50');
-  await page.locator('#parts-paste').click();
-  await page.locator('#paste-text').fill('105\t3\tПолка');
-  await page.locator('#apply').click();
+  await page.locator('#parts-add').click();
+  await page.getByLabel('Длина детали 4').fill('105');
+  await page.getByLabel('Количество детали 4').fill('3');
+  await page.getByLabel('Название детали 4').fill('Полка');
   await expect(second).toHaveAccessibleName('Длина детали 1');
   await expect(second).toHaveValue('1500');
   expect(await colour()).toBe(original);
@@ -88,9 +89,11 @@ test('warehouse deletion updates validation, focus, numbering and the saved list
 }) => {
   await opened(page);
   await page.locator('#warehouse summary').click();
-  await page.locator('#stock-paste').click();
-  await page.locator('#paste-text').fill('1200\t1\tА\n1450\t2\tБ\n2000\t1\tВ');
-  await page.locator('#apply').click();
+  await enterRows(page, 'stock', [
+    ['1200', '1', 'А'],
+    ['1450', '2', 'Б'],
+    ['2000', '1', 'В'],
+  ]);
   const first = page.locator('[id="s1.length"]');
   const last = page.locator('[id="s3.length"]');
   await page.locator('[id="s2.quantity"]').fill('0');
@@ -113,7 +116,7 @@ test('warehouse deletion updates validation, focus, numbering and the saved list
   await expect(page.locator('#stock .part')).toHaveCount(0);
 });
 
-test('priority cards and hidden names survive reload, including a named import into empty lists', async ({
+test('priority cards and hidden names survive reload, including named additions to empty lists', async ({
   tool: page,
 }) => {
   await page.goto('./');
@@ -126,9 +129,10 @@ test('priority cards and hidden names survive reload, including a named import i
     await expect(toggle).toBeVisible();
     await page.locator('#' + list + ' .remove').click();
     await expect(toggle).toBeHidden();
-    await page.locator('#' + list + '-paste').click();
-    await page.locator('#paste-text').fill((list === 'parts' ? '1500' : '2000') + '\t1\tИмя ' + list);
-    await page.locator('#apply').click();
+    await page.locator('#' + list + '-add').click();
+    await toggle.check();
+    await page.locator('#' + list + ' [id$=".length"]').fill(list === 'parts' ? '1500' : '2000');
+    await page.locator('#' + list + ' .label input').fill('Имя ' + list);
     await expect(toggle).toBeChecked();
   }
   await page.locator('#calculate').click();
@@ -155,4 +159,59 @@ test('priority cards and hidden names survive reload, including a named import i
     await expect(field).toHaveValue('Имя ' + list);
   }
   await expect(page.locator('#output')).toBeVisible();
+});
+
+test('both add buttons fill their panels and no spreadsheet controls or tips remain', async ({
+  tool: page,
+}) => {
+  await page.goto('./');
+  await page.locator('#warehouse summary').click();
+  await expect(page.locator('#importer, [id$="-paste"], #copy-table, #tip-excel')).toHaveCount(0);
+  expect(await page.locator('body').textContent()).not.toMatch(/Excel|XLSX|табуляци|предпросмотр/iu);
+  for (const width of [360, 1280]) {
+    await page.setViewportSize({ width, height: 800 });
+    for (const theme of ['light', 'dark']) {
+      await page.locator('#' + theme).click();
+      for (const list of ['parts', 'stock']) {
+        const add = page.locator('#' + list + '-add');
+        const panel = await page.locator('#' + list).boundingBox();
+        const rect = await add.boundingBox();
+        expect([rect!.x, rect!.width, rect!.height]).toEqual([panel!.x, panel!.width, 44]);
+        await expect(add).toHaveCSS('border-radius', '10px');
+        await expect(add).toHaveCSS('text-align', 'center');
+      }
+    }
+  }
+});
+
+test('older v1 projects without visibility flags keep named rows and nonsequential IDs', async ({
+  tool: page,
+}) => {
+  await page.addInitScript(() =>
+    localStorage.setItem(
+      'liner-cut:project',
+      JSON.stringify({
+        version: 1,
+        draft: {
+          standard: '6000',
+          kerf: '3',
+          start: '0',
+          end: '0',
+          threshold: '200',
+          limit: '0',
+          mode: 'economy',
+          parts: [{ id: 'p19', length: '1500,5', quantity: '1', label: 'Рама' }],
+          stock: [{ id: 's8', length: '2000', quantity: '1', label: 'Полка' }],
+        },
+      }),
+    ),
+  );
+  await page.goto('./');
+  await expect(page.locator('#output')).toBeVisible();
+  await expect(page.locator('#parts-names')).toBeChecked();
+  await expect(page.locator('#stock-names')).toBeChecked();
+  await expect(page.locator('#legend [data-part=p19]')).toContainText('Рама');
+  await expect(page.locator('#map')).toContainText('Остаток №1 · Полка');
+  await expect(page.locator('[id="s8.label"]')).toHaveValue('Полка');
+  await expect(page.locator('#left')).toHaveText('496,5 мм');
 });

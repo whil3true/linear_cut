@@ -2,15 +2,14 @@ import { defaults, isMode, LIMIT, modes, nextId, type Project } from '../domain/
 import { parse, lengthOf, quantityOf, type Issue } from '../domain/parse.ts';
 import { rowTitle } from '../io/labels.ts';
 import type { EditorDraft } from '../io/storage.ts';
-import type { List } from '../io/import.ts';
 import { tooLong } from '../solver/solve.ts';
 import { el, input, create, button, colour, dot, mm } from './dom.ts';
 import { dimension } from './material.ts';
 import { refreshHint, setError } from './fieldHint.ts';
-import { importer } from './paste.ts';
 
 const fields = ['standard', 'kerf', 'start', 'end', 'threshold', 'limit'] as const;
 const lists = ['parts', 'stock'] as const;
+type List = (typeof lists)[number];
 
 // WebKit can focus a deferred row but leave its outer scroller in place.
 // Check after layout and don't move the page if focus has already moved on.
@@ -38,7 +37,6 @@ function focusField(field: HTMLElement) {
 
 export function editor(changed: (draft: EditorDraft, dataChanged?: boolean) => void) {
   let draft: EditorDraft = defaults();
-  const paste = importer();
   const advanced = el<HTMLDetailsElement>('advanced');
   const warehouse = el<HTMLDetailsElement>('warehouse');
   const choices = el('mode').querySelectorAll<HTMLInputElement>('input');
@@ -259,26 +257,6 @@ export function editor(changed: (draft: EditorDraft, dataChanged?: boolean) => v
       render(list);
       edit();
       focusField(input(id + '.length'));
-    };
-    el(list + '-paste').onclick = () => {
-      const current = draft[list];
-      const first = current[0];
-      // A single unused starter row should not count against the import limits.
-      const existing =
-        list === 'parts' &&
-        current.length === 1 &&
-        first.length === '' &&
-        first.quantity === '1' &&
-        first.label === ''
-          ? []
-          : current;
-      paste(list, existing, (rows) => {
-        draft[list] = existing.concat(rows);
-        if (rows.some((r) => r.label)) names[list] = true;
-        render(list);
-        edit();
-        focusField(input(rows[0].id + '.length'));
-      });
     };
   }
   for (const field of fields) {

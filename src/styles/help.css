@@ -138,8 +138,7 @@ dialog[open] {
 #step-title:focus {
   outline: none;
 }
-.illustration,
-.sheet-sample {
+.illustration {
   display: grid;
   gap: 10px;
   padding: 14px;
@@ -152,8 +151,7 @@ dialog[open] {
 .illustration .cutrow {
   margin: 0;
 }
-.illustration table,
-.sheet-sample table {
+.illustration table {
   margin: 0;
 }
 .illustration small {
@@ -210,21 +208,6 @@ dialog[open] {
   text-decoration: underline;
   text-underline-offset: 3px;
 }
-.sheet-sample {
-  padding: 8px 12px;
-  gap: 4px;
-}
-.sheet-sample button {
-  justify-self: start;
-}
-.sheet-sample th,
-.sheet-sample td {
-  padding-block: 4px;
-}
-#copy-fallback {
-  min-height: 85px;
-  background: var(--surface);
-}
 @media (max-width: 720px) {
   .intro .help-button {
     grid-area: 1/2;
@@ -246,8 +229,7 @@ dialog[open] {
     padding: 14px;
     max-height: 94dvh;
   }
-  .illustration,
-  .sheet-sample {
+  .illustration {
     padding: 10px;
   }
   .field-title label {
@@ -255,9 +237,7 @@ dialog[open] {
     font-size: 12px;
   }
   .illustration td,
-  .illustration th,
-  .sheet-sample td,
-  .sheet-sample th {
+  .illustration th {
     padding-inline: 2px;
     font-size: 12px;
   }

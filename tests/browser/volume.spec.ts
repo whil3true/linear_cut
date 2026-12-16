@@ -1,4 +1,4 @@
-import { test, expect, opened, reset, noOverflow } from './fixtures.ts';
+import { test, expect, noOverflow } from './fixtures.ts';
 import { samples } from '../../scripts/samples.ts';
 import { execFileSync } from 'node:child_process';
 import { readFile } from 'node:fs/promises';
@@ -6,7 +6,9 @@ import { solve } from '../../src/solver/solve.ts';
 import { parse } from '../../src/domain/parse.ts';
 
 for (const [name, draft] of Object.entries(samples)) {
-  test(`synthetic sheet ${name} through TSV, Worker, CSV and print`, async ({ tool: page }, info) => {
+  test(`synthetic sheet ${name} through saved draft, Worker, CSV and print`, async ({
+    tool: page,
+  }, info) => {
     test.setTimeout(120000);
     const input = parse(draft);
     expect(input.ok).toBeTruthy();
@@ -15,19 +17,16 @@ for (const [name, draft] of Object.entries(samples)) {
     if (expected.status !== 'found') throw Error('No expected plan');
     const count = expected.plan.totals.count;
     await page.setViewportSize({ width: 360, height: 800 });
-    await opened(page);
-    await reset(page);
+    // Restore an unfinished v1 draft to time a single, explicit request even at 500 rows.
     const start = performance.now();
-    for (const list of ['parts', 'stock'] as const) {
-      if (!draft[list].length) continue;
-      if (list === 'stock') await page.locator('#warehouse summary').click();
-      await page.locator('#' + list + '-paste').click();
-      await page
-        .locator('#paste-text')
-        .fill(draft[list].map((r) => r.length + '\t' + r.quantity).join('\n'));
-      await page.locator('#apply').click();
+    await page.addInitScript((data) => {
+      data.parts[0].length = '';
+      localStorage.setItem('liner-cut:project', JSON.stringify({ version: 1, draft: data }));
+    }, draft);
+    await page.goto('./');
+    for (const list of ['parts', 'stock'] as const)
       await expect(page.locator('#' + list + ' .part')).toHaveCount(draft[list].length);
-    }
+    await page.getByLabel('Длина детали 1', { exact: true }).fill(draft.parts[0].length);
     const inputMs = Math.round(performance.now() - start);
     await noOverflow(page);
     const frames = await page.evaluate(async () => {
