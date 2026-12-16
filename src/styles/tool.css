@@ -148,6 +148,16 @@ main {
   height: var(--h);
   flex-shrink: 0;
 }
+.header .brand,
+.header [data-slot='mark'] {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+.header [data-slot='mark'] img {
+  pointer-events: none;
+  -webkit-user-drag: none;
+}
 .slot[data-slot='mark'] {
   color: var(--strong);
   font-size: 20px;

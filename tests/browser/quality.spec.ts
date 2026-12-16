@@ -199,3 +199,70 @@ test('metrics center content with large totals and larger type, diagrams share a
     }
   }
 });
+
+for (const touch of [false, true]) {
+  test.describe(touch ? 'mobile touch' : 'desktop mouse', () => {
+    test.use({ hasTouch: touch, viewport: { width: touch ? 360 : 1280, height: 800 } });
+    test('brand selection stays local and the guide action keeps its padding and focus', async ({
+      tool: page,
+    }) => {
+      await opened(page);
+      const selection = () => page.evaluate(() => getSelection()?.toString().trim());
+      const header = page.getByRole('banner');
+      await expect(header.locator('.brand')).toHaveText('Liner Cut');
+      await expect(header.getByRole('button')).toHaveCount(2);
+      for (const selector of ['.brand', '[data-slot=mark]']) {
+        const node = header.locator(selector);
+        await expect(node).toHaveCSS('user-select', 'none');
+        if (touch) await node.tap();
+        else await node.dblclick();
+        expect(await selection()).toBe('');
+      }
+      const result = page.locator('#consumed');
+      await expect(result).not.toHaveCSS('user-select', 'none');
+      if (!touch) {
+        await result.dblclick({ position: { x: 12, y: 9 } });
+        expect(await selection()).toBeTruthy();
+      }
+      for (const scheme of ['light', 'dark']) {
+        const theme = page.locator('#' + scheme);
+        if (touch) await theme.tap();
+        else await theme.click();
+        await expect(theme).toHaveAttribute('aria-pressed', 'true');
+        await page.locator('[data-help=material]').click();
+        const text = page.locator('#tip-material p');
+        await expect(text).not.toHaveCSS('user-select', 'none');
+        if (!touch) {
+          await text.dblclick({ position: { x: 12, y: 9 } });
+          expect(await selection()).toBeTruthy();
+        }
+        const action = page.getByRole('button', { name: 'Открыть руководство по шагам' });
+        const rect = await action.boundingBox();
+        expect(rect!.height).toBeGreaterThanOrEqual(44);
+        await expect(action).toHaveCSS('padding', '8px 14px');
+        await expect(action).toHaveCSS('border-radius', '10px');
+        await page.locator('#help-close').press('Tab');
+        await expect(action).toBeFocused();
+        await expect(action).toHaveCSS('outline-style', 'solid');
+        expect(await action.boundingBox()).toEqual(rect);
+        if (touch) await action.tap();
+        else {
+          await action.hover();
+          await expect(action).toHaveCSS('text-decoration-line', 'underline');
+          expect(await action.boundingBox()).toEqual(rect);
+          await page.mouse.down();
+          await expect(action).not.toHaveCSS('filter', 'none');
+          expect(await action.boundingBox()).toEqual(rect);
+          await page.mouse.up();
+        }
+        await expect(page.locator('#step-title')).toContainText('1 из 5');
+        await page.keyboard.press('Escape');
+      }
+      const input = page.locator('#standard');
+      await input.selectText();
+      await page.keyboard.insertText('3000');
+      await expect(input).toHaveValue('3000');
+      await noOverflow(page);
+    });
+  });
+}
