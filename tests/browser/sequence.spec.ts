@@ -84,6 +84,56 @@ for (const count of [1, 49, 50, 51, 100, 101, 1500]) {
   });
 }
 
+test('open cuts respond to the result width without replacing the selected page', async ({
+  tool: page,
+}) => {
+  const name = 'Ш'.repeat(64);
+  await page.goto('./');
+  await page.locator('#standard').fill('1000000');
+  await enterRows(page, 'parts', [['9600,1', '101', name]]);
+  await page.locator('#calculate').click();
+  await page.locator('#details > summary').click();
+  await page.locator('#list summary').click();
+  const jump = page.locator('#list select');
+  await jump.selectOption('3');
+  const legend = page.locator('#legend button');
+  await legend.click();
+
+  const table = page.locator('#list').getByRole('table', { name: /Заготовка №1/ });
+  const row = table.locator('tbody tr');
+  const original = await row.elementHandle();
+  const check = async (display: string) => {
+    await expect(row).toHaveCSS('display', display);
+    await expect(row).toBeVisible();
+    expect(await row.evaluate((node, first) => node === first, original)).toBe(true);
+    await expect(jump).toHaveValue('3');
+    await expect(legend).toHaveAttribute('aria-pressed', 'true');
+    await expect(row).toHaveClass('active');
+    await expect(table.getByRole('columnheader')).toHaveText([
+      'Рез',
+      'Деталь',
+      'Длина, мм',
+      'Начало – конец, мм',
+    ]);
+    const cells = row.getByRole('cell');
+    await expect(cells).toHaveText(['101', 'Деталь №1 · ' + name, '9 600,1', '960 310 – 969 910,1']);
+    expect(await cells.evaluateAll((list) => list.every((c) => c.scrollWidth <= c.clientWidth))).toBe(
+      true,
+    );
+    await noOverflow(page);
+  };
+  await page.setViewportSize({ width: 390, height: 844 });
+  await check('grid');
+  await page.setViewportSize({ width: 844, height: 390 });
+  await check('table-row');
+  // Keep the viewport fixed and cross the container boundary in both directions.
+  const details = page.locator('#details');
+  await details.evaluate((el) => (el.style.width = '511px'));
+  await check('grid');
+  await details.evaluate((el) => (el.style.width = '512px'));
+  await check('table-row');
+});
+
 test.describe('narrow cut table', () => {
   test.use({ hasTouch: true, viewport: { width: 360, height: 800 } });
   test('stock and named parts keep selection across pages, collapse and a new plan', async ({
@@ -191,6 +241,8 @@ for (const length of [1, 5000]) {
         '3 200 – 3 201',
       ]);
       await expect(page.locator('#list tr.active')).toHaveCount(50);
+      await page.setViewportSize({ width: 360, height: 800 });
+      await expect(rows.first()).toHaveCSS('display', 'grid');
     } else {
       await expect(page.locator('.cut-pages')).toHaveCount(0);
       await sections.first().click();

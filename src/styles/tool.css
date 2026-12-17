@@ -5,6 +5,7 @@
   --ink: #292b30;
   --muted: #50545b;
   --border: #c6c9ce;
+  --card: #f5f6f7;
   --field: #ebecee;
   --action: #dfe1e4;
   --selected: #ffedc9;
@@ -26,6 +27,7 @@
   --ink: #f1eee8;
   --muted: #b7b7bb;
   --border: #484a50;
+  --card: #1d1f22;
   --field: #16181b;
   --action: #35383e;
   --selected: #524027;
@@ -175,7 +177,9 @@ main {
   }
 }
 .header .brand,
-.header [data-slot='mark'] {
+.header .sub,
+.header [data-slot='mark'],
+.part .remove {
   -webkit-user-select: none;
   user-select: none;
   -webkit-touch-callout: none;
@@ -486,6 +490,18 @@ details[open] > summary::after {
   align-items: center;
   padding: 8px;
   border-radius: 12px;
+  background: var(--card);
+}
+.part input {
+  line-height: 1.25;
+}
+/* Centre the placeholder optically without shifting the caret or field. */
+.part input::placeholder {
+  transform: translateY(-1px);
+}
+.part .suffix {
+  line-height: 1;
+  text-box: trim-both ex alphabetic;
 }
 .part.active {
   background: var(--selected);
@@ -515,12 +531,18 @@ details[open] > summary::after {
   color: var(--surface);
 }
 .link {
-  padding: 4px 0;
   color: var(--strong);
   font-size: 13px;
   font-weight: 600;
   background: none;
   border: 0;
+}
+button.link {
+  padding: 8px 14px;
+  text-align: center;
+}
+a.link {
+  padding: 4px 0;
   min-height: 36px;
   border-radius: 4px;
 }
@@ -534,13 +556,16 @@ details[open] > summary::after {
 .remove {
   grid-area: 2 / 3;
   justify-self: end;
+  display: grid;
+  place-items: center;
   width: 36px;
   min-height: 40px;
   padding: 0;
   border: 0;
   color: var(--muted);
   background: transparent;
-  font-size: 21px;
+  font-size: 20px;
+  line-height: 1;
 }
 .preview {
   grid-area: 3/1/4/-1;
@@ -593,7 +618,7 @@ details[open] > summary::after {
   flex-wrap: wrap;
 }
 .project p {
-  flex: 1 1 170px;
+  flex: 1 1 150px;
 }
 .error {
   color: var(--error);

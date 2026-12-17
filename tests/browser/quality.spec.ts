@@ -204,7 +204,7 @@ test('metrics center content with large totals and larger type, diagrams share a
 for (const touch of [false, true]) {
   test.describe(touch ? 'mobile touch' : 'desktop mouse', () => {
     test.use({ hasTouch: touch, viewport: { width: touch ? 360 : 1280, height: 800 } });
-    test('brand selection stays local and the guide action keeps its padding and focus', async ({
+    test('brand selection stays local and text actions keep their padding and focus', async ({
       tool: page,
     }) => {
       await opened(page);
@@ -212,9 +212,10 @@ for (const touch of [false, true]) {
       const header = page.getByRole('banner');
       await expect(header.locator('.brand')).toHaveText('Liner Cut');
       await expect(header.getByRole('button')).toHaveCount(2);
-      for (const selector of ['.brand', '[data-slot=mark]']) {
+      for (const selector of ['.brand', '.sub', '[data-slot=mark]']) {
         const node = header.locator(selector);
         await expect(node).toHaveCSS('user-select', 'none');
+        if (touch && selector === '.sub') continue;
         if (touch) await node.tap();
         else await node.dblclick();
         expect(await selection()).toBe('');
@@ -230,6 +231,28 @@ for (const touch of [false, true]) {
         if (touch) await theme.tap();
         else await theme.click();
         await expect(theme).toHaveAttribute('aria-pressed', 'true');
+        const clear = page.getByRole('button', { name: 'Очистить проект' });
+        await clear.scrollIntoViewIfNeeded();
+        const before = await clear.boundingBox();
+        await expect(clear).toHaveCSS('padding', '8px 14px');
+        await expect(clear).toHaveCSS('border-radius', '10px');
+        expect(before!.height).toBeGreaterThanOrEqual(44);
+        await page.locator('#calculate').press('Tab');
+        await expect(clear).toBeFocused();
+        await expect(clear).toHaveCSS('outline-style', 'solid');
+        expect(await clear.boundingBox()).toEqual(before);
+        if (touch) await clear.tap();
+        else {
+          await clear.hover();
+          await expect(clear).toHaveCSS('text-decoration-line', 'underline');
+          expect(await clear.boundingBox()).toEqual(before);
+          await page.mouse.down();
+          expect(await clear.boundingBox()).toEqual(before);
+          await page.mouse.up();
+        }
+        await expect(page.locator('#keep')).toBeFocused();
+        await page.keyboard.press('Escape');
+        await expect(clear).toBeFocused();
         await page.locator('[data-help=material]').click();
         const text = page.locator('#tip-material p');
         await expect(text).not.toHaveCSS('user-select', 'none');

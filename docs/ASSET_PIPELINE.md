@@ -19,3 +19,5 @@ The asset inbox is temporary staging; production assets are expected to be binar
 ## Status
 
 Phase II-C.1 (2026-12-17) integrates the eight owner-approved v1.1 PNGs in the [manifest](ASSET_MANIFEST.md). The [inventory](../asset_inbox/ASSET_INVENTORY.txt) supersedes the initial visual brief. Preserve the source bytes. Adaptive slots use PNG alpha masks with currentColor, other slots use direct images. Both HTML pages link to the public favicon under the configured base. Keep the inbox README and inventory outside dist.
+
+Phase II-C.2 (2026-12-17) updates night, help, mark and favicon from the [v1.2 inventory](../asset_inbox/ASSET_INVENTORY_v1.2.txt). The other four files retain their v1.1 hashes. Keep both inventories as history and move only the approved PNGs from staging to production paths.
