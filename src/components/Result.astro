@@ -1,48 +1,51 @@
 ---
+import type { PageCopy } from '../i18n/page.ts';
+interface Props { copy: PageCopy; }
+const { copy } = Astro.props;
 import HelpButton from './HelpButton.astro';
 import Slot from './Slot.astro';
 ---
 <section class="panel result" id="result" aria-labelledby="status" tabindex="-1">
   <div class="status">
     <span class="ok" id="ok" hidden><Slot name="verified"/></span>
-    <h2 id="status" aria-live="polite" aria-atomic="true">Введите размеры деталей</h2>
-    <HelpButton topic="result"/>
+    <h2 id="status" aria-live="polite" aria-atomic="true">{copy.initialTitle}</h2>
+    <HelpButton copy={copy} topic="result"/>
   </div>
-  <p id="message"></p>
+  <p id="message">{copy.initialMessage}</p>
   <div id="output" hidden>
     <div class="metrics">
       <div class="metric">
         <Slot name="purchase"/>
-        <strong id="buy"></strong><span>Новые заготовки</span>
+        <strong id="buy"></strong><span>{copy.buy}</span>
       </div>
       <div class="metric">
-        <div class="ring"><strong id="usage"></strong></div><span>Использовано</span>
+        <div class="ring"><strong id="usage"></strong></div><span>{copy.usage}</span>
       </div>
       <div class="metric">
         <Slot name="remainder"/>
-        <strong id="left"></strong><span>Общий остаток</span>
+        <strong id="left"></strong><span>{copy.left}</span>
       </div>
     </div>
     <p id="consumed" class="consumed"></p>
     <div class="map-title">
-      <h2>Как нарезать материал</h2>
+      <h2>{copy.how}</h2>
     </div>
     <p id="selection" role="status" aria-atomic="true"></p>
     <div id="map"></div>
     <div class="pages" hidden>
-      <button id="prev">Назад</button>
+      <button id="prev">{copy.back}</button>
       <span id="page" role="status"></span>
-      <button id="next">Далее</button>
+      <button id="next">{copy.next}</button>
     </div>
     <div id="legend" class="legend"></div>
     <details id="details">
-      <summary>Подробный расчёт</summary>
+      <summary>{copy.details}</summary>
       <div id="stats"></div>
       <div id="list"></div>
     </details>
     <div class="actions">
-      <button id="print">Распечатать / PDF</button>
-      <button id="csv">Экспорт CSV</button>
+      <button id="print">{copy.print}</button>
+      <button id="csv">{copy.csv}</button>
     </div>
     <p class="note" id="assumptions"></p>
   </div>

@@ -1,15 +1,12 @@
+import { helpCopy as copy } from '../i18n/messages.ts';
 import type { Plan } from '../solver/verify.ts';
 import { addRow, create, el, mm, size, table } from './dom.ts';
 import { diagram } from './map.ts';
-import { topics, type Topic } from './topics.ts';
+import { topicNames, type Topic } from '../i18n/topics.ts';
+import { locale, units, words } from '../i18n/current.ts';
+const topics = topicNames(locale);
 
-const steps = [
-  'Укажите материал и пропил',
-  'Добавьте необходимые детали',
-  'Выполните расчёт',
-  'Изучите карту раскроя',
-  'Скачайте CSV или распечатайте результат',
-];
+const steps = [copy.stock, copy.parts, copy.calculate, copy.layout, copy.export];
 
 export function help() {
   const dialog = el<HTMLDialogElement>('help');
@@ -30,14 +27,14 @@ export function help() {
     const area = el('guide-export');
     if (format === 'csv') {
       // Preview just the cut list, without downloading or invoking print.
-      const cuts = table(['Рез', 'Начало', 'Конец', 'Пропил']);
+      const cuts = table([copy.cut, copy.start, copy.end, copy.kerf]);
       const plan = example();
       plan.bars[0].cuts.forEach(({ from, to }, i) =>
         addRow(cuts, [String(i + 1), size(from), size(to), size(plan.project.kerf)]),
       );
-      area.replaceChildren(create('small', '', 'Фрагмент CSV · размеры в мм'), cuts);
+      area.replaceChildren(create('small', '', copy.csv), cuts);
     } else {
-      area.replaceChildren(create('small', '', 'Фрагмент печатной карты'), diagram(group(), example()));
+      area.replaceChildren(create('small', '', copy.print), diagram(group(), example()));
     }
   }
 
@@ -45,19 +42,20 @@ export function help() {
     step = index;
     pages.forEach((section, i) => (section.hidden = i !== step));
     const heading = el('step-title');
-    heading.textContent = step + 1 + ' из 5 · ' + steps[step];
+    heading.textContent = step + 1 + copy.step + steps[step];
     el<HTMLProgressElement>('steps').value = step + 1;
     previous.disabled = !step;
-    next.textContent = step === 4 ? 'Готово' : 'Далее';
+    next.textContent = step === 4 ? copy.done : words.next;
     next.disabled = step === 2;
     if (step === 2) {
-      el('guide-order').textContent = 'Стойка 2 000 мм × ' + quantity + ' шт. · пропил ' + kerf + ' мм';
+      el('guide-order').textContent =
+        copy.post + units(quantity) + ' · ' + copy.kerf.toLowerCase() + ' ' + mm(kerf * 10);
       el('guide-total').textContent = '';
     }
     if (step === 3) {
       const area = el('guide-map');
       const choice = el('guide-choice');
-      const hint = 'Выберите стойку на схеме';
+      const hint = copy.select;
       choice.textContent = hint;
       let active = false;
       area.replaceChildren(
@@ -67,7 +65,7 @@ export function help() {
             button.classList.toggle('active', active);
             button.ariaPressed = String(active);
           });
-          choice.textContent = active ? 'Стойка · 2 000 мм × ' + quantity + ' шт.' : hint;
+          choice.textContent = active ? copy.selected + units(quantity) : hint;
         }),
       );
     }
@@ -98,11 +96,13 @@ export function help() {
   el('try-calc').onclick = () => {
     const { score, totals } = example();
     el('guide-total').textContent =
-      'Новых заготовок ' +
-      score.purchases +
-      ' шт. · пропил ' +
+      copy.purchase +
+      units(score.purchases) +
+      ' · ' +
+      copy.kerf.toLowerCase() +
+      ' ' +
       mm(totals.kerf) +
-      ' · остаток ' +
+      copy.left +
       mm(totals.remainder);
     next.disabled = false;
   };
@@ -125,7 +125,7 @@ export function help() {
     if (topic === 'result') {
       const plan = plans.find((p) => p.project.kerf === 30 && p.totals.count === 2)!;
       el('sample-map').replaceChildren(
-        create('small', '', 'Пример · 2 × 2 000 мм · пропил 3 мм'),
+        create('small', '', copy.sample),
         diagram({ bar: plan.bars[0], last: 1 }, plan),
       );
     }

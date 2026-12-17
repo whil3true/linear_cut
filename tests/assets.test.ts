@@ -8,7 +8,7 @@ test('manifest and named assets agree on unique filenames and pixel density', ()
   const text = (path: string) => readFileSync(path, 'utf8');
   const manifest = text('docs/ASSET_MANIFEST.md').split('\n');
   const templates =
-    text('src/pages/index.astro') +
+    text('src/pages/[...path].astro') +
     text('src/components/Result.astro') +
     text('src/components/HelpButton.astro');
   assert.equal(Object.keys(slots).length, 8);

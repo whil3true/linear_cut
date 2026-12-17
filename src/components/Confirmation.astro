@@ -1,8 +1,13 @@
+---
+import type { PageCopy } from '../i18n/page.ts';
+interface Props { copy: PageCopy; }
+const { copy } = Astro.props;
+---
 <dialog id="confirmation" aria-labelledby="confirm-title" aria-describedby="confirm-description">
-  <h2 id="confirm-title">Очистить проект?</h2>
-  <p id="confirm-description">Ведомость и параметры будут удалены из этого браузера. Вернуть их после очистки нельзя.</p>
+  <h2 id="confirm-title">{copy.confirm}</h2>
+  <p id="confirm-description">{copy.deleteWarning}</p>
   <div class="actions">
-    <button type="button" id="keep" autofocus>Отмена</button>
-    <button type="button" id="replace" class="danger">Очистить проект</button>
+    <button type="button" id="keep" autofocus>{copy.keep}</button>
+    <button type="button" id="replace" class="danger">{copy.reset}</button>
   </div>
 </dialog>

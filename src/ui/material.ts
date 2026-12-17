@@ -1,3 +1,4 @@
+import { materialCopy as copy } from '../i18n/messages.ts';
 import { themeKey } from '../io/storage.ts';
 import { lengthOf } from '../domain/parse.ts';
 import { el, input, mm } from './dom.ts';
@@ -46,14 +47,14 @@ export function dimension() {
   const leftTrim = visibleTrim(start);
   const rightTrim = visibleTrim(end);
   let warning = '';
-  if (!length) warning = 'Проверьте длину';
-  else if (overlap) warning = 'Торцовки длиннее заготовки';
-  else if (kerf === undefined) warning = 'Проверьте пропил';
-  const describe = (value: number | undefined) => (value === undefined ? 'требует проверки' : mm(value));
+  if (!length) warning = copy.length;
+  else if (overlap) warning = copy.overlap;
+  else if (kerf === undefined) warning = copy.kerf;
+  const describe = (value: number | undefined) => (value === undefined ? copy.invalid : mm(value));
   const size = length ? mm(length) : '';
-  const label = ['Изменить длину заготовки', size, warning];
+  const label = [copy.edit, size, warning];
   if (length && !overlap && (leftTrim !== 0 || rightTrim !== 0))
-    label.push('Торцовка в начале ' + describe(leftTrim) + ', в конце ' + describe(rightTrim));
+    label.push(copy.start + describe(leftTrim) + copy.end + describe(rightTrim));
   el('dimension').ariaLabel = label.filter(Boolean).join('. ');
 
   // The text alternative remains current even while the bitmap is unavailable.

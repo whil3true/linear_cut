@@ -1,3 +1,4 @@
+import { appCopy as copy } from '../i18n/messages.ts';
 import { words } from '../i18n/current.ts';
 import { emptyForm } from '../domain/project.ts';
 import { restore, save, type EditorDraft } from '../io/storage.ts';
@@ -29,11 +30,11 @@ function persist(draft: EditorDraft | null) {
   unsaved = !stored;
   const message = stored
     ? draft
-      ? 'Проект сохранён в этом браузере.'
-      : 'Локальный проект удалён.'
+      ? copy.saved
+      : copy.deleted
     : draft
-      ? 'Не удалось сохранить проект. Расчёт доступен.'
-      : 'Не удалось удалить локальные данные.';
+      ? copy.saveError
+      : copy.removeError;
   if (status.textContent !== message) status.textContent = message;
 }
 
@@ -73,8 +74,7 @@ function finish() {
 function changed(draft: EditorDraft, dataChanged = true) {
   if (dataChanged) {
     if (worker) finish();
-    if (attempted && !stale)
-      view.state('Данные изменились', 'Обновите раскрой, чтобы получить актуальную карту.');
+    if (attempted && !stale) view.state(copy.stale, copy.recalculate);
     stale = true;
   }
   pending = draft;
@@ -99,24 +99,13 @@ function completed(outcome: Outcome, focus: boolean) {
     return;
   }
   if (outcome.status === 'impossible') {
-    view.state(
-      'Раскрой невозможен',
-      outcome.reason === 'size'
-        ? 'Одна или несколько деталей длиннее доступных заготовок с учётом пропила и торцовки.'
-        : 'Суммарной длины недостаточно. Увеличьте лимит новых заготовок или добавьте складские отрезки.',
-    );
-  } else if (outcome.status === 'cancelled') view.state('Расчёт отменён', 'Данные сохранены в форме.');
-  else
-    view.state(
-      'Вариант не найден',
-      outcome.status === 'timeout'
-        ? 'Время поиска истекло. Попробуйте меньший набор.'
-        : 'Проверенные варианты не подошли. Это не доказывает невозможность раскроя. Попробуйте снять лимит новых заготовок.',
-    );
+    view.state(copy.impossible, outcome.reason === 'size' ? copy.tooLong : copy.tooLittle);
+  } else if (outcome.status === 'cancelled') view.state(copy.cancelled, copy.kept);
+  else view.state(copy.notFound, outcome.status === 'timeout' ? copy.timeout : copy.unknown);
 }
 function failure() {
   finish();
-  view.state('Не удалось рассчитать', 'Проверьте поддержку Web Workers и перезагрузите страницу.');
+  view.state(copy.failed, copy.worker);
 }
 function run(user = true) {
   attempted = true;
@@ -125,10 +114,10 @@ function run(user = true) {
   const project = form.validate(user);
   stale = false;
   if (!project) {
-    view.state('Проверьте данные', 'Добавьте детали и исправьте отмеченные поля.');
+    view.state(copy.invalid, copy.fix);
     return;
   }
-  view.state('Рассчитываем раскрой…', 'Сравниваем варианты и проверяем карту.');
+  view.state(copy.working, copy.checking);
   calculate.hidden = true;
   cancel.hidden = false;
   el('result').ariaBusy = 'true';
@@ -181,15 +170,15 @@ cancel.onclick = () => {
 };
 if (incompatible) {
   form.load(emptyForm());
-  status.textContent = 'Не удалось прочитать проект. Сохранение отключено до очистки проекта.';
-  view.state('Добавьте детали', 'Предыдущий проект не перезаписан.');
+  status.textContent = copy.corrupt;
+  view.state(words.initialTitle, copy.untouched);
 } else if (saved && typeof saved === 'object') {
   form.load(saved);
-  status.textContent = 'Проект восстановлен из этого браузера.';
+  status.textContent = copy.restored;
   if (saved.parts.length && saved.parts.every((row) => row.length !== '')) run(false);
-  else view.state('Добавьте детали', 'Заполните длину и количество деталей.');
+  else view.state(words.initialTitle, copy.incomplete);
 } else {
   form.load(emptyForm());
-  status.textContent = saved === 'unavailable' ? 'Локальное сохранение недоступно.' : words.localSave;
+  status.textContent = saved === 'unavailable' ? copy.unavailable : words.localSave;
   view.state(words.initialTitle, words.initialMessage);
 }

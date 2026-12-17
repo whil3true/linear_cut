@@ -1,8 +1,8 @@
+import { resultCopy as copy } from '../i18n/messages.ts';
 import { csv } from '../io/csv.ts';
-import { modes } from '../domain/project.ts';
+import { locale, rowName, units, words } from '../i18n/current.ts';
 import type { Plan } from '../solver/verify.ts';
 import { button, create, dot, el, mm, num } from './dom.ts';
-import { rowName } from '../io/labels.ts';
 import { diagram, groupBars, type Group } from './map.ts';
 import { cutSection, sequenceHeading, summary, printReport, limitation } from './report.ts';
 
@@ -50,7 +50,7 @@ export function resultView() {
   function selectionInfo(name = '', dimensions = '') {
     const area = el('selection');
     if (!name) {
-      area.textContent = 'Нажмите на деталь, чтобы выделить её';
+      area.textContent = copy.select;
       return;
     }
     const label = create('span', 'selection-name', name);
@@ -64,7 +64,7 @@ export function resultView() {
     const part = current.project.parts.find((row) => row.id === selected);
     selectionInfo(
       part ? rowName(current.project, part) : '',
-      part ? mm(part.length) + ' × ' + num(part.quantity) + ' шт.' : '',
+      part ? mm(part.length) + ' × ' + units(part.quantity) : '',
     );
     highlight();
   }
@@ -74,10 +74,7 @@ export function resultView() {
     el('list').replaceChildren();
     if (details.open && current) {
       el('list').append(sequenceHeading(current));
-      if (groups.length > pageSize)
-        el('list').append(
-          create('p', 'hint', 'Резы текущей страницы. Печать и CSV включают весь расчёт.'),
-        );
+      if (groups.length > pageSize) el('list').append(create('p', 'hint', copy.page));
       const plan = current;
       el('list').append(...visible().map((group) => cutSection(group, plan, () => selected)));
     }
@@ -88,7 +85,7 @@ export function resultView() {
     page = index;
     el('map').replaceChildren(...visible().map((group) => diagram(group, current!, choose)));
     pages.hidden = groups.length <= pageSize;
-    el('page').textContent = `${page + 1} из ${Math.ceil(groups.length / pageSize)}`;
+    el('page').textContent = `${page + 1} ${copy.of} ${Math.ceil(groups.length / pageSize)}`;
     el<HTMLButtonElement>('prev').disabled = page === 0;
     el<HTMLButtonElement>('next').disabled = (page + 1) * pageSize >= groups.length;
     showList();
@@ -97,28 +94,25 @@ export function resultView() {
 
   function show(plan: Plan, timedOut = false) {
     const { totals: t, project: p, score: s } = plan;
-    state(
-      'Ваш раскрой готов',
-      timedOut ? 'Время поиска истекло. Показан лучший из полностью проверенных вариантов.' : '',
-    );
+    state(copy.ready, timedOut ? copy.timeout : '');
     interrupted = timedOut;
     current = plan;
     groups = groupBars(plan.bars);
     output.hidden = false;
     el('ok').hidden = false;
-    el('buy').textContent = num(s.purchases) + ' шт.';
+    el('buy').textContent = units(s.purchases);
     selectionInfo();
     el('usage').textContent = num(t.utilization * 100) + '%';
     panel.querySelector<HTMLElement>('.ring')!.style.setProperty('--pct', t.utilization * 100 + '%');
     el('left').textContent = mm(t.remainder);
     el('left').classList.toggle('long', el('left').textContent!.length > 10);
     el('consumed').textContent =
-      'Стандартная заготовка ' +
+      copy.standard +
       mm(p.standard) +
-      (p.stock.length ? ` · Со склада ${num(t.stockCount)} шт. · ${mm(s.stockLength)}` : '');
+      (p.stock.length ? ` · ${copy.fromStock} ${units(t.stockCount)} · ${mm(s.stockLength)}` : '');
     for (const r of p.parts) {
       const text = rowName(p, r) + ' · ' + mm(r.length);
-      const entry = button('', text + ', ' + r.quantity + ' шт.', () => choose(r.id));
+      const entry = button('', text + ', ' + units(r.quantity), () => choose(r.id));
       entry.dataset.part = r.id;
       entry.append(dot(r.id), create('span', '', text));
       legend.append(entry);
@@ -128,13 +122,13 @@ export function resultView() {
       item.append(create('span', 'dot ' + cls), create('span', '', name));
       legend.append(item);
     };
-    if (t.useful) key('Полезный остаток', 'rest');
-    if (t.scrap) key('Короткий отход', 'scrap');
-    if (t.trim) key('Торцовка', 'trim');
-    if (t.kerf) key('Пропил', 'kerf');
+    if (t.useful) key(copy.useful, 'rest');
+    if (t.scrap) key(copy.scrap, 'scrap');
+    if (t.trim) key(copy.trim, 'trim');
+    if (t.kerf) key(copy.kerf, 'kerf');
     el('stats').replaceChildren(summary(plan));
     el('assumptions').textContent =
-      `${modes[p.mode]} · По ${mm(p.kerf)} на каждую деталь, включая последнюю. Лучший из проверенных вариантов. ${limitation}`;
+      `${words.modes[p.mode]} · ${copy.kerfRule(mm(p.kerf))} ${limitation}`;
     showPage(0);
   }
 
@@ -149,19 +143,17 @@ export function resultView() {
   el('csv').onclick = () => {
     if (!current) return;
     const url = URL.createObjectURL(
-      new Blob([csv(current, interrupted)], { type: 'text/csv;charset=utf-8' }),
+      new Blob([csv(current, interrupted, locale)], { type: 'text/csv;charset=utf-8' }),
     );
     const a = create('a');
     a.href = url;
-    a.download = 'Кройметр.csv';
+    a.download = words.brand + '.csv';
     a.click();
     setTimeout(() => URL.revokeObjectURL(url), 2000);
   };
   window.onbeforeprint = () => {
     paper.replaceChildren(
-      current
-        ? printReport(current, groups, interrupted)
-        : create('p', '', 'Нет актуальной карты. Выполните расчёт перед печатью.'),
+      current ? printReport(current, groups, interrupted) : create('p', '', copy.noPlan),
     );
   };
   window.onafterprint = () => paper.replaceChildren();

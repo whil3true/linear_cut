@@ -19,10 +19,7 @@ export function button(text: string, label: string, action: () => void, cls = ''
   return b;
 }
 
-const format = new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 1 });
-export const num = (n: number) => format.format(n);
-export const size = (n: number) => num(n / 10);
-export const mm = (n: number) => size(n) + ' мм';
+export { num, size, mm } from '../i18n/current.ts';
 const palette = ['#efb547', '#d5ba82', '#9da5b3', '#c1a8da', '#a1b7cd', '#d7a29a', '#9bb9a2', '#dfab82'];
 export function colour(id: string) {
   return palette[(Number(id.slice(1)) - 1) % palette.length];

@@ -1,13 +1,20 @@
 ---
-import { defaults, modes, type Mode } from '../domain/project.ts';
+import { defaults, type Mode } from '../domain/project.ts';
 import { parse } from '../domain/parse.ts';
-import { mm } from '../ui/dom.ts';
+import { measurements, type Locale } from '../i18n/shared.ts';
+import { helpCopy } from '../i18n/page.ts';
 import { solve } from '../solver/solve.ts';
+
+interface Props { locale: Locale }
+const { locale } = Astro.props;
+const copy = helpCopy(locale);
+const { modes } = copy;
+const { mm, num } = measurements(locale);
 
 // Prepare the four tiny tutorial maps once at build time. Fail the build on a bad example.
 const plans = [3,0].flatMap(kerf => [1,2].map(quantity => {
   const input = parse({...defaults(),kerf:String(kerf),
-    parts:[{id:'p1',label:'Стойка',length:'2000',quantity:String(quantity)}]});
+    parts:[{id:'p1',label:copy.post,length:'2000',quantity:String(quantity)}]});
   if (!input.ok) throw Error('Invalid guide input');
   const result = solve(input.project);
   if (result.status !== 'found' || result.plan.bars.length !== 1) throw Error('Invalid guide plan');
@@ -36,110 +43,110 @@ const width = (length:number) => ({width:length / scale * 100 + '%'});
 <dialog id="help" aria-labelledby="help-title">
   <div class="help-head">
     <h2 id="help-title"></h2>
-    <button id="help-close" aria-label="Закрыть помощь" autofocus>×</button>
+    <button id="help-close" aria-label={copy.close} autofocus>×</button>
   </div>
   <div id="tip">
     <section id="tip-material" hidden>
-      <div class="illustration"><b>Стандартная заготовка · 6 000 мм</b><div class="mini-bar"></div><span>Лимит 2 → до двух заготовок</span></div>
-      <p>Укажите полную длину одной заготовки. Пустое поле снимает ограничение на новые заготовки. Ноль оставляет только склад. Все отрезки должны быть одного сечения и материала.</p>
+      <div class="illustration"><b>{copy.stockLength}</b><div class="mini-bar"></div><span>{copy.two}</span></div>
+      <p>{copy.material}</p>
     </section>
     <section id="tip-kerf" hidden>
-      <div class="illustration"><div class="equation"><b>2 000 мм</b> + <b class="loss">3 мм</b> = 2 003 мм</div><small>Деталь + пропил = расход на деталь</small></div>
-      <p>Пропил — ширина материала, которую снимает пила за один рез. Учитываем по резу на каждую деталь, включая последнюю. Укажите 0, если потерь на рез нет.</p>
+      <div class="illustration"><div class="equation"><b>{copy.partLength}</b> + <b class="loss">{copy.kerfWidth}</b> {copy.total}</div><small>{copy.equation}</small></div>
+      <p>{copy.kerfHint}</p>
     </section>
     <section id="tip-trim" hidden>
-      <div class="illustration"><b>Заготовка 1 000 мм</b><div class="mini-bar trim-demo"></div><span>50 + 900 + 50 мм</span></div>
-      <p>С каждого края убираем указанную длину вместе с торцевым резом. В примере для деталей и их пропилов остаётся 900 мм. Введите 0 или хотя бы ширину пропила на каждом торце.</p>
+      <div class="illustration"><b>{copy.trimLength}</b><div class="mini-bar trim-demo"></div><span>{copy.trimSum}</span></div>
+      <p>{copy.trimHint}</p>
     </section>
     <section id="tip-threshold" hidden>
-      <div class="illustration"><b>Порог 200 мм</b><div class="equation"><b class="scrap">199 мм · отход</b><b class="rest">200 мм · полезный</b></div></div>
-      <p>Положительный остаток от заданного порога пригоден для новой работы. Более короткий отрезок входит в потери вместе с пропилом и торцовками.</p>
+      <div class="illustration"><b>{copy.threshold}</b><div class="equation"><b class="scrap">{copy.scrapSize}</b><b class="rest">{copy.reuseSize}</b></div></div>
+      <p>{copy.reuseHint}</p>
     </section>
     <section id="tip-mode" hidden>
-      <p>Нужна деталь 1 500 мм. На складе два отрезка, 1 600 и 2 000 мм. Пропил 3 мм, порог 200 мм, без торцовок.</p>
+      <p>{copy.compare}</p>
       <div class="illustration comparison">
         {comparison.map(({mode,bar,unused,kerf}) => (
           <div class="comparison-case">
             <strong>{modes[mode]}</strong>
-            <small>Разрезаем {mm(bar.length)} · пропил {mm(kerf)}</small>
+            <small>{copy.cut} {mm(bar.length)} · {copy.kerf.toLowerCase()} {mm(kerf)}</small>
             <div class="example-bar" aria-hidden="true">
-              <span class="finished" style={width(bar.cuts[0].part.length)}>1 500</span>
+              <span class="finished" style={width(bar.cuts[0].part.length)}>{num(1500)}</span>
               <span class="kerf" style={width(kerf)}></span>
               <span class={bar.kind==='useful' ? 'rest' : 'scrap'} style={width(bar.remainder)}></span>
             </div>
-            <small class="balance">{bar.kind==='useful' ? 'Полезный остаток' : 'Короткий отход'} {mm(bar.remainder)}</small>
-            <div class="untouched" style={width(unused.length)}>Нетронутый отрезок · {mm(unused.length)}</div>
+            <small class="balance">{bar.kind==='useful' ? copy.useful : copy.scrap} {mm(bar.remainder)}</small>
+            <div class="untouched" style={width(unused.length)}>{copy.unused} {mm(unused.length)}</div>
           </div>
         ))}
       </div>
-      <p>В первом варианте остаток пригодится для следующей работы. Во втором расходуем меньше складского материала и сохраняем длинный отрезок целиком, но теряем 97 мм. Новые заготовки не требуются.</p>
+      <p>{copy.comparison}</p>
     </section>
     <section id="tip-parts" hidden>
-      <div class="illustration"><b>Деталь №1 · Стойка</b><div class="mini-bar part-demo"></div><span>2 000 мм × 2 шт. · шкала 6 000 мм</span></div>
-      <p>Введите длину одной детали в миллиметрах и количество в штуках. Полоска показывает относительную длину. Включите названия, чтобы различать детали в карте, CSV и печати. Скрытие полей сохраняет текст.</p>
+      <div class="illustration"><b>{copy.examplePart}</b><div class="mini-bar part-demo"></div><span>{copy.scale}</span></div>
+      <p>{copy.partsHint}</p>
     </section>
     <section id="tip-stock" hidden>
-      <div class="illustration"><b>Склад · 2 500 мм</b><div class="mini-bar stock-demo"></div><span>2 × (1 200 + 3) мм → остаток 94 мм</span></div>
-      <p>Укажите длину и количество имеющихся отрезков. Здесь две детали помещаются на одном отрезке при нулевой торцовке. К складу применяются те же торцовки. Неиспользованные отрезки остаются на складе.</p>
+      <div class="illustration"><b>{copy.exampleOffcut}</b><div class="mini-bar stock-demo"></div><span>{copy.remainder}</span></div>
+      <p>{copy.stockHint}</p>
     </section>
     <section id="tip-result" hidden>
       <div class="illustration" id="sample-map"></div>
-      <p>Нажмите на деталь или её название в легенде, чтобы подсветить все экземпляры. В подробном расчёте раскройте нужную заготовку, чтобы увидеть координаты до пропила. Использование — доля готовых деталей в длине взятых заготовок. Общий остаток включает полезные отрезки и короткие отходы.</p>
+      <p>{copy.mapHint}</p>
     </section>
-    <button class="link" id="open-guide">Открыть руководство по шагам</button>
+    <button class="link" id="open-guide">{copy.open}</button>
   </div>
   <div id="guide" hidden data-plans={JSON.stringify(plans)}>
-    <p class="note">Учебный пример · ваш проект не изменится</p>
-    <progress id="steps" max="5" value="1" aria-label="Шаг руководства"></progress>
+    <p class="note">{copy.safe}</p>
+    <progress id="steps" max="5" value="1" aria-label={copy.progress}></progress>
     <div id="guide-body" role="region" aria-labelledby="step-title" tabindex="0">
     <h3 id="step-title" tabindex="-1"></h3>
     <section hidden>
       <div class="illustration">
-        <b>Заготовка · 6 000 мм</b>
+        <b>{copy.exampleStock}</b>
         <div class="mini-bar"></div>
-        <div class="options" role="group" aria-label="Пропил в примере">
-          <span>Пропил</span><button data-kerf="0">0 мм</button><button data-kerf="3">3 мм</button>
+        <div class="options" role="group" aria-label={copy.exampleKerf}>
+          <span>{copy.kerf}</span><button data-kerf="0">{copy.zero}</button><button data-kerf="3">{copy.kerfWidth}</button>
         </div>
       </div>
-      <p>Укажите длину исходного материала и ширину реза. Пропил учитывается после каждой детали, включая последнюю. В примере нет торцовок и склада.</p>
+      <p>{copy.first}</p>
     </section>
     <section hidden>
       <div class="illustration">
-        <b>Деталь №1 · Стойка</b><div class="mini-bar part-demo"></div>
-        <div class="options" role="group" aria-label="Количество в примере">
-          <span>2 000 мм ×</span><button data-qty="1">1 шт.</button><button data-qty="2">2 шт.</button>
+        <b>{copy.examplePart}</b><div class="mini-bar part-demo"></div>
+        <div class="options" role="group" aria-label={copy.exampleQuantity}>
+          <span>{copy.length}</span><button data-qty="1">{copy.one}</button><button data-qty="2">{copy.twoPieces}</button>
         </div>
       </div>
-      <p>Введите длину одной детали и количество штук. Размеры до 1 000 000 мм вводите с точностью до 0,1 мм через точку или запятую. В каждом списке до 500 строк и 10 000 штук.</p>
+      <p>{copy.second}</p>
     </section>
     <section hidden>
       <div class="illustration">
         <b id="guide-order"></b>
-        <button id="try-calc" class="primary">Рассчитать пример</button>
+        <button id="try-calc" class="primary">{copy.tryCalculate}</button>
         <p id="guide-total" role="status"></p>
       </div>
-      <p>В проекте нажмите «Рассчитать раскрой». Алгоритм сравнит варианты и проверит карту. Минимальное количество новых заготовок не гарантируется. После изменения данных повторите расчёт.</p>
+      <p>{copy.third}</p>
     </section>
     <section hidden>
       <div class="illustration">
         <div id="guide-map"></div>
         <p role="status" id="guide-choice"></p>
       </div>
-      <p>Нажмите на цветную деталь. Подсветятся все её экземпляры. Серый участок показывает остаток. Перед работой сверьте размеры. Расчёт учитывает только прямые резы без сращивания и не оценивает прочность.</p>
+      <p>{copy.fourth}</p>
     </section>
     <section hidden>
       <div class="illustration">
-        <div class="options" role="group" aria-label="Что сохранить">
-          <button data-format="csv">CSV</button><button data-format="print">Печать / PDF</button>
+        <div class="options" role="group" aria-label={copy.format}>
+          <button data-format="csv">CSV</button><button data-format="print">{copy.print}</button>
         </div>
         <div id="guide-export"></div>
       </div>
-      <p>Скачайте CSV со всеми резами или выберите «Распечатать / PDF» и сохранение в PDF в браузере. Здесь хранится один локальный черновик. После очистки откроется пустая форма.</p>
+      <p>{copy.fifth}</p>
     </section>
     </div>
     <div class="actions">
-      <button id="guide-back">Назад</button>
-      <button id="guide-next" class="primary">Далее</button>
+      <button id="guide-back">{copy.back}</button>
+      <button id="guide-next" class="primary">{copy.next}</button>
     </div>
   </div>
 </dialog>

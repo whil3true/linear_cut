@@ -1,15 +1,16 @@
 ---
-interface Props {list:'parts'|'stock'}
-const {list}=Astro.props;
+import type { PageCopy } from '../i18n/page.ts';
+interface Props { copy: PageCopy; list:'parts'|'stock'}
+const {copy,list}=Astro.props;
 const parts=list==='parts';
 ---
 <label class="check names-switch" hidden>
   <input type="checkbox" id={list+'-names'} aria-controls={list}/>
-  Указать названия {parts?'деталей':'остатков'}
+  {parts?copy.partNames:copy.stockNames}
 </label>
-<a class="skip link" id={list+'-skip'} href={'#'+list+'-actions'} hidden>Пропустить список</a>
+<a class="skip link" id={list+'-skip'} href={'#'+list+'-actions'} hidden>{copy.skip}</a>
 <div class="rows" id={list}></div>
 <small class="error" id={list+'-error'} role="alert"></small>
 <div class="actions" id={list+'-actions'} tabindex="-1">
-  <button type="button" id={list+'-add'}>+ Добавить {parts?'деталь':'остаток'}</button>
+  <button type="button" id={list+'-add'}>{parts?copy.addPart:copy.addStock}</button>
 </div>

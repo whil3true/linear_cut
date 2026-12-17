@@ -45,7 +45,7 @@ const base = import.meta.env.BASE_URL;
       <Slot name="mark"/><span class="brand">{copy.brand}</span>
       <span class="sub">{copy.subtitle}</span>
       <a id="language" href={pathFor(base, other)} hreflang={other} lang={other}
-        title={languages[other].name} aria-label={languages[other].name}>
+        title={languages[other].name} aria-label={'RU / EN — ' + languages[other].name}>
         <span class:list={{current: locale === 'ru'}}>RU</span>
         <span>/</span>
         <span class:list={{current: locale === 'en'}}>EN</span>
@@ -58,7 +58,7 @@ const base = import.meta.env.BASE_URL;
   </header>
   <main>
     <div class="intro">
-      <HelpButton topic="guide"/>
+      <HelpButton copy={copy} topic="guide"/>
       <h1>{copy.heading}</h1>
       <p>{copy.intro}</p>
     </div>
@@ -66,74 +66,74 @@ const base = import.meta.env.BASE_URL;
     <div class="workspace">
       <form class="stack" id="editor" autocomplete="off" novalidate>
         <section class="panel">
-          <div class="heading"><h2>Из чего будем резать?</h2><HelpButton topic="material"/></div>
-          <button type="button" id="dimension" aria-label="Изменить длину заготовки">
+          <div class="heading"><h2>{copy.material}</h2><HelpButton copy={copy} topic="material"/></div>
+          <button type="button" id="dimension" aria-label={copy.editLength}>
             <canvas id="bar" aria-hidden="true"></canvas>
           </button>
           <div class="fields">
-            <Field id="standard" title="Длина заготовки" value="6000"/>
-            <Field id="kerf" title="Ширина пропила" value="3"/>
+            <Field copy={copy} id="standard" title={copy.standard} value="6000"/>
+            <Field copy={copy} id="kerf" title={copy.kerf} value="3"/>
           </div>
           <details id="advanced" class="advanced">
-            <summary>Дополнительные параметры</summary>
-            <p class="hint">Учитываем пропил после каждой детали, включая последнюю.</p>
+            <summary>{copy.advanced}</summary>
+            <p class="hint">{copy.kerfHint}</p>
             <div class="fields">
-              <Field id="start" title="Торцовка в начале" value="0"/>
-              <Field id="end" title="Торцовка в конце" value="0"/>
+              <Field copy={copy} id="start" title={copy.start} value="0"/>
+              <Field copy={copy} id="end" title={copy.end} value="0"/>
             </div>
-            <div class="with-help"><p class="hint">Торцовка — сколько убрать с края каждой заготовки вместе с пропилом. Укажите 0 или не меньше ширины пропила.</p><HelpButton topic="trim"/></div>
+            <div class="with-help"><p class="hint">{copy.trimHint}</p><HelpButton copy={copy} topic="trim"/></div>
             <div class="fields">
-              <Field id="threshold" title="Полезный остаток от" value="200"/>
-              <Field id="limit" title="Лимит новых заготовок" value="" count/>
+              <Field copy={copy} id="threshold" title={copy.threshold} value="200"/>
+              <Field copy={copy} id="limit" title={copy.limit} value="" count/>
             </div>
-            <div class="with-help"><p class="hint">Обрезки короче порога считаем отходами. Оставьте лимит пустым, чтобы снять ограничение. При нуле используем только склад.</p><HelpButton topic="threshold"/></div>
-            <div class="field-title"><strong id="priority-title">Приоритет раскроя</strong><HelpButton topic="mode"/></div>
+            <div class="with-help"><p class="hint">{copy.thresholdHint}</p><HelpButton copy={copy} topic="threshold"/></div>
+            <div class="field-title"><strong id="priority-title">{copy.priority}</strong><HelpButton copy={copy} topic="mode"/></div>
             <div id="mode" role="radiogroup" aria-labelledby="priority-title" aria-describedby="priority">
               {Object.entries(modes).map(([id,name]) =>
                 <label class="mode-card">
                   <input type="radio" name="mode" value={id} checked={id==='economy'} />
                   <span><strong>{name}</strong>
                     {id==='economy'
-                      ? 'Сокращает количество материала, который придётся выбросить.'
-                      : 'Старается использовать меньше материала из имеющихся остатков.'}
+                      ? copy.economyHint
+                      : copy.preserveHint}
                   </span>
                 </label>)}
             </div>
-            <p class="hint" id="priority">Оба варианта стремятся использовать как можно меньше новых заготовок. Без складских остатков результат может совпасть.</p>
+            <p class="hint" id="priority">{copy.priorities}</p>
           </details>
           <p class="note" id="settings">
-            <span id="settings-warning" hidden>Проверьте дополнительные параметры.</span>
+            <span id="settings-warning" hidden>{copy.warning}</span>
             <span id="settings-values">{copy.initialSettings}</span>
           </p>
         </section>
         <section class="panel compact">
           <details id="warehouse">
-            <summary>Есть остатки материала?<span id="available"></span></summary>
-            <div class="with-help"><p class="hint">Добавьте имеющиеся отрезки того же материала и сечения. Для них действуют те же торцовки.</p><HelpButton topic="stock"/></div>
-            <Rows list="stock"/>
+            <summary>{copy.warehouse}<span id="available"></span></summary>
+            <div class="with-help"><p class="hint">{copy.stockHint}</p><HelpButton copy={copy} topic="stock"/></div>
+            <Rows copy={copy} list="stock"/>
           </details>
         </section>
         <section class="panel order">
-          <div class="heading"><h2>Необходимые детали</h2><HelpButton topic="parts"/></div>
-          <p class="hint">Укажите длину и количество деталей, которые хотите получить после раскроя</p>
+          <div class="heading"><h2>{copy.parts}</h2><HelpButton copy={copy} topic="parts"/></div>
+          <p class="hint">{copy.partsHint}</p>
           <p id="reference" class="hint"></p>
-          <Rows list="parts"/>
+          <Rows copy={copy} list="parts"/>
         </section>
         <div id="feedback" class="sr-only" role="alert"></div>
         <div id="field-status" class="sr-only" role="status"></div>
-        <button class="primary" type="submit" id="calculate">Рассчитать раскрой <span aria-hidden="true">→</span></button>
-        <button type="button" id="cancel" hidden>Отменить расчёт</button>
+        <button class="primary" type="submit" id="calculate">{copy.calculate} <span aria-hidden="true">→</span></button>
+        <button type="button" id="cancel" hidden>{copy.cancel}</button>
         <div class="project">
           <p id="saved" class="note" role="status">{copy.localSave}</p>
-          <button type="button" class="link" id="reset">Очистить проект</button>
+          <button type="button" class="link" id="reset">{copy.reset}</button>
         </div>
       </form>
-      <Result/>
+      <Result copy={copy}/>
     </div>
-    <section id="paper" aria-label="Печатная карта"></section>
+    <section id="paper" aria-label={copy.paper}></section>
   </main>
-  <Help/>
-  <Confirmation/>
+  <Help locale={locale}/>
+  <Confirmation copy={copy}/>
   <script>
     import '../ui/app.ts';
   </script>

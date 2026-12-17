@@ -1,5 +1,7 @@
+import { mapCopy as copy } from '../i18n/messages.ts';
 import type { Bar, Plan } from '../solver/verify.ts';
-import { rowName, rowNumber } from '../io/labels.ts';
+import { rowNumber } from '../io/labels.ts';
+import { rowName, t } from '../i18n/current.ts';
 import type { Project } from '../domain/project.ts';
 import { button, colour, create, mm, size } from './dom.ts';
 
@@ -28,7 +30,7 @@ export function description({ bar: b, last }: Group, project: Project) {
   const source = b.stock ? rowName(project, b.stock) : '';
   const times = last - b.number + 1;
   return (
-    (times > 1 ? 'Заготовки №' : 'Заготовка №') +
+    (times > 1 ? copy.bars : copy.bar) +
     range(b.number, last) +
     (times > 1 ? ' (×' + times + ')' : '') +
     (b.stock ? ' · ' + source : '')
@@ -50,7 +52,7 @@ export function diagram(group: Group, plan: Plan, select?: (id: string) => void)
   const { start, end, kerf } = plan.project;
   const row = create('div', 'cutrow');
   const head = create('div', 'cuthead');
-  const tail = b.kind === 'scrap' ? 'Отход ' : 'Остаток ';
+  const tail = b.kind === 'scrap' ? copy.scrap : copy.left;
   head.append(
     create('b', '', description(group, plan.project)),
     create('span', '', tail + mm(b.remainder)),
@@ -67,14 +69,14 @@ export function diagram(group: Group, plan: Plan, select?: (id: string) => void)
     const { from, part } = b.cuts[first];
     const count = last - first + 1;
     const text = size(part.length) + (count > 1 ? ' ×' + count : '');
-    const dimensions = count > 1 ? text + ' (мм × шт.), резы' : mm(part.length) + ', рез';
+    const dimensions = count > 1 ? text + copy.cuts : mm(part.length) + copy.cut;
     const label = `${rowName(plan.project, part)}, ${dimensions} ${range(first + 1, last + 1)}`;
     const node = select ? button('', label, () => select(part.id), 'segment') : create('div', 'segment');
     if (select) node.ariaPressed = 'false';
     node.dataset.part = part.id;
     node.style.setProperty('--part', colour(part.id));
     node.append(create('span', text.length <= 4 ? 'short' : text.length > 6 ? 'wide' : '', text));
-    node.firstElementChild!.setAttribute('data-number', '№' + rowNumber(plan.project, part));
+    node.firstElementChild!.setAttribute('data-number', t('№', '#') + rowNumber(plan.project, part));
     if (count === 1) put(node, from, part.length);
     else {
       // Draw the same kerf inside every pitch, including the last one.
