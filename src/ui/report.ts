@@ -147,6 +147,18 @@ export function cutSection(group: Group, plan: Plan, selected: () => string) {
     content.replaceChildren();
     if (!section.open || !section.isConnected) return;
     const t = cutTable(source + ' · ' + rest);
+    // Some accessibility trees drop native table roles when CSS lays out rows as cards.
+    t.role = 'table';
+    t.tHead!.role = t.tBodies[0].role = 'rowgroup';
+    t.tHead!.rows[0].role = 'row';
+    for (const header of t.tHead!.rows[0].cells) header.role = 'columnheader';
+    function showCuts(start: number, end: number) {
+      fillCuts(t, group, plan, start, end, selected());
+      for (const row of t.tBodies[0].rows) {
+        row.role = 'row';
+        for (const cell of row.cells) cell.role = 'cell';
+      }
+    }
     if (count > pageSize) {
       const pages = Math.ceil(count / pageSize);
       const controls = create('div', 'cut-pages');
@@ -175,10 +187,10 @@ export function cutSection(group: Group, plan: Plan, selected: () => string) {
         next.disabled = index === pages - 1;
         if ((focus === back && back.disabled) || (focus === next && next.disabled))
           select.focus({ preventScroll: true });
-        fillCuts(t, group, plan, start, end, selected());
+        showCuts(start, end);
       }
       show(page);
-    } else fillCuts(t, group, plan, 0, count, selected());
+    } else showCuts(0, count);
     content.append(t);
   };
   return section;
