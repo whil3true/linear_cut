@@ -194,7 +194,7 @@ export function editor(changed: (draft: EditorDraft, dataChanged?: boolean) => v
       const count = field('quantity', 'Количество');
       qty.append(count, create('span', 'suffix', 'шт.'));
       const remove = button(
-        '×',
+        '',
         'Удалить ' + (parts ? 'деталь ' : 'остаток ') + (index + 1),
         () => {
           touched.delete(row.id);
@@ -206,6 +206,7 @@ export function editor(changed: (draft: EditorDraft, dataChanged?: boolean) => v
         },
         'remove',
       );
+      remove.append(create('span', '', '×'));
       const track = create('div', 'preview');
       const meter = create('b');
       meter.id = row.id + '-meter';

@@ -120,12 +120,47 @@ test('open cuts respond to the result width without replacing the selected page'
     expect(await cells.evaluateAll((list) => list.every((c) => c.scrollWidth <= c.clientWidth))).toBe(
       true,
     );
+    const layout = await cells.evaluateAll((nodes) =>
+      nodes.map((cell) => {
+        const { top, bottom } = cell.getBoundingClientRect();
+        const label = getComputedStyle(cell, '::before');
+        return {
+          top,
+          bottom,
+          label: label.content,
+          align: label.textAlign,
+          value: getComputedStyle(cell).textAlign,
+        };
+      }),
+    );
+    if (display === 'grid') {
+      expect(layout[0].label).toContain('Рез №');
+      for (let i = 1; i < layout.length; i++)
+        expect(layout[i].top).toBeGreaterThan(layout[i - 1].bottom);
+      for (const [i, label] of ['Длина:', 'Начало — конец:'].entries()) {
+        expect(layout[i + 2].label).toContain(label);
+        expect(layout[i + 2]).toMatchObject({ align: 'left', value: 'right' });
+        expect(
+          await cells
+            .nth(i + 2)
+            .locator('span')
+            .evaluate((el) => getComputedStyle(el, '::after').content),
+        ).toContain('мм');
+      }
+    } else {
+      expect(layout.every((cell) => cell.top === layout[0].top && cell.label === 'none')).toBe(true);
+    }
     await noOverflow(page);
   };
-  await page.setViewportSize({ width: 390, height: 844 });
-  await check('grid');
-  await page.setViewportSize({ width: 844, height: 390 });
-  await check('table-row');
+  for (const theme of ['light', 'dark']) {
+    await page.locator('#' + theme).click();
+    await page.setViewportSize({ width: 360, height: 800 });
+    await check('grid');
+    await page.setViewportSize({ width: 844, height: 390 });
+    await check('table-row');
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await check('table-row');
+  }
   // Keep the viewport fixed and cross the container boundary in both directions.
   const details = page.locator('#details');
   await details.evaluate((el) => (el.style.width = '511px'));
