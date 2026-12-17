@@ -20,6 +20,7 @@ for (const f of files) {
   );
   assert.doesNotMatch(src, /(?:src=|href=|url\()\s*["']?(?:https?:)?\/\//i, f);
   if (f.endsWith('.html')) {
+    assert.ok(src.includes(`rel="icon" type="image/png" sizes="64x64" href="${base}favicon.png"`), f);
     assert.match(src, /<html lang="ru"/);
     assert.match(src, /name="robots" content="noindex,nofollow"/);
     assert.doesNotMatch(src, /rel="canonical"/);
@@ -28,7 +29,7 @@ for (const f of files) {
         assert.ok(src.includes(`id="${url.slice(1)}"`), `Missing target ${url}`);
         continue;
       }
-      if (url === 'data:,' || url === base) continue;
+      if (url === base) continue;
       assert.ok(url.startsWith(base) && files.includes(url.slice(base.length)), `Bad local path ${url}`);
     }
   }

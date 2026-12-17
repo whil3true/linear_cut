@@ -1,4 +1,5 @@
 ---
+import { slots } from '../ui/assets.ts';
 import '../styles/tool.css';
 const home=import.meta.env.BASE_URL.replace(/\/?$/, '/');
 ---
@@ -8,7 +9,7 @@ const home=import.meta.env.BASE_URL.replace(/\/?$/, '/');
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <meta name="robots" content="noindex,nofollow" />
-  <link rel="icon" href="data:," />
+  <link rel="icon" type="image/png" sizes="64x64" href={home + slots.favicon.file} />
   <title>Страница не найдена — Liner Cut</title>
 </head>
 <body>

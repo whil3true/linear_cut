@@ -150,6 +150,30 @@ main {
   height: var(--h);
   flex-shrink: 0;
 }
+.slot img {
+  display: none;
+}
+.slot:not(.loaded)::after {
+  content: attr(data-fallback);
+}
+.slot.loaded img {
+  display: block;
+}
+@supports (mask-image: none) or (-webkit-mask-image: none) {
+  .slot.loaded.adaptive img {
+    display: none;
+  }
+  .slot.loaded.adaptive::before {
+    content: '';
+    width: 100%;
+    height: 100%;
+    forced-color-adjust: preserve-parent-color;
+    background-color: currentColor;
+    -webkit-mask: var(--mask) center / contain no-repeat;
+    mask: var(--mask) center / contain no-repeat;
+    mask-mode: alpha;
+  }
+}
 .header .brand,
 .header [data-slot='mark'] {
   -webkit-user-select: none;

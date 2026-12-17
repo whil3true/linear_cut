@@ -389,3 +389,9 @@ npm run test:browser -- --browser="$engine" -g 'stable selection|priority cards|
 - `git fetch origin dev`, `git switch -c feature/phase-ii-c1-raster-integration origin/dev` от bc99d80 после принятой II-B.4. Локальная identity из 24117ce. Перед коммитами `bash ../work/identity` сравнивает автора и коммитера из git var с этой записью без вывода адреса.
 - `npm ci && npm run build`, `cp -r dist ../work/base` — исходная сборка /linear_cut/, 6 файлов. `python ../work/check.py` до и после git mv — 8/8 PNG, Pillow verify и полное декодирование, RGBA8, sRGB, альфа 0–255 с промежуточными значениями, по одному цвету. Имена, размеры, байты и SHA-256 совпали с ASSET_INVENTORY.txt v1.1. Права заявлены в описи. Исходные байты сохранены.
 - Далее подключить слоты, адаптивную окраску по описи и favicon, проверить сборку, состояния и резервный текст. Индексация закрыта.
+
+## 17.12.2026 · Phase II-C.1 · Интерфейс
+
+- Astro импортирует семь PNG в Slot, favicon обеих страниц использует BASE_URL. У масок цвет текущего элемента. При отсутствии изображения остаются текст и размеры. В CSS кольцо помощи занимает прежние 18 px вместе со знаком. В первой сборке style:list не сериализовал переменные, заменён на style и проверен HTML.
+- `npm run typecheck` — 42 файла без замечаний. `npm test` — 19/19. `npm run build` — 14 файлов. `CHROMIUM_PATH=/usr/bin/chromium npm run test:browser -- -g '(360|390|768|1280|1920)px (light|dark) responsive|production path|actual print PDF|brand selection|ten immediate theme' --output=../work/visual` — 15/15, включая 10 проверок axe. После уточнения forced-colors и контроля favicon в сборке `CHROMIUM_PATH=/usr/bin/chromium npm run test:browser -- -g 'raster slots|wide system font|production path' --output=../work/smoke` — 3/3, включая отказ PNG.
+- Далее проверка снимков и состояний, сверка байтов сборки, документация, PR в dev и контроль CI.
