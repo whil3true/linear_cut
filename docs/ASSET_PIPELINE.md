@@ -17,4 +17,5 @@ PNG for transparent crisp UI icons, lossless WebP where suitable, optimized WebP
 The asset inbox is temporary staging; production assets are expected to be binary and may be committed after review. The previous binary-context failure hypothesis is unconfirmed; avoid indiscriminate binary reads, not all image files.
 
 ## Status
-The functional MVP has named slots and a text [manifest](ASSET_MANIFEST.md) awaiting review. No production assets have been created or integrated. Historical prototypes remain unchanged and outside production.
+
+Phase II-C.1 (2026-12-17) integrates the eight owner-approved v1.1 PNGs in the [manifest](ASSET_MANIFEST.md). The [inventory](../asset_inbox/ASSET_INVENTORY.txt) supersedes the initial visual brief. Preserve the source bytes. Adaptive slots use PNG alpha masks with currentColor, other slots use direct images. Both HTML pages link to the public favicon under the configured base. Keep the inbox README and inventory outside dist.
