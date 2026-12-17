@@ -344,6 +344,10 @@ test('both editors keep neutral cards aligned through errors, focus and keyboard
           // Firefox rounds viewport coordinates independently when the page scrolls.
           const px = (...values: number[]) => values.map((n) => +n.toFixed(3));
           return {
+            gap: row.previousElementSibling
+              ? px(card.top - row.previousElementSibling.getBoundingClientRect().bottom)[0]
+              : null,
+            button: px(rect('.remove').width, rect('.remove').height),
             edges: px(card.left - add.left, card.right - add.right, add.height),
             padding: px(unit.left - card.left, card.right - track.right, card.bottom - track.bottom),
             centers: px(
@@ -359,30 +363,61 @@ test('both editors keep neutral cards aligned through errors, focus and keyboard
           };
         }),
       );
-    for (const [width, theme] of [
-      [360, 'dark'],
-      [1280, 'light'],
-    ] as const) {
-      await page.setViewportSize({ width, height: 800 });
-      await page.locator('#' + theme).click();
-      await expect(rows.first()).not.toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
-      const before = await geometry();
-      for (const row of before) {
-        expect(row.edges).toEqual([0, 0, 44]);
-        expect(row.padding).toEqual([8, 8, 8]);
-        expect(row.centers.every((n) => n < 0.1)).toBe(true);
-        expect(row.size.slice(1, 3)).toEqual([44, 42]);
-        expect(row.surfaces).toBe(3);
+    for (const width of [360, 844, 1280]) {
+      await page.setViewportSize({ width, height: width === 844 ? 390 : 800 });
+      for (const theme of ['light', 'dark']) {
+        await page.locator('#' + theme).click();
+        await expect(rows.first()).not.toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+        const before = await geometry();
+        expect(before.map((row) => row.gap)).toEqual([null, 8]);
+        for (const row of before) {
+          expect(row.button).toEqual([36, 40]);
+          expect(row.edges).toEqual([0, 0, 44]);
+          expect(row.padding).toEqual([8, 8, 8]);
+          expect(row.centers.every((n) => n < 0.1)).toBe(true);
+          expect(row.size.slice(1, 3)).toEqual([44, 42]);
+          expect(row.surfaces).toBe(3);
+        }
+        await input.fill('1,23');
+        await expect(input).toHaveAttribute('aria-invalid', 'true');
+        expect(await geometry()).toEqual(before);
+        await input.selectText();
+        await page.keyboard.insertText('100');
+        await expect(input).toHaveValue('100');
+        await page.mouse.move(0, 0);
+        for (const hover of [false, true]) {
+          if (hover) await remove.hover();
+          // Measure the visible ink, excluding the rounded edges of the hover background.
+          const png = await remove.screenshot();
+          const offset = await page.evaluate(
+            async (src) => {
+              const image = new Image();
+              image.src = src;
+              await image.decode();
+              const canvas = document.createElement('canvas');
+              const ctx = canvas.getContext('2d')!;
+              ctx.drawImage(image, 0, 0);
+              const { width, height } = image;
+              const { data } = ctx.getImageData(0, 0, width, height);
+              let mass = 0,
+                moment = 0;
+              for (let y = 8; y < height - 8; y++) {
+                const start = 4 * y * width;
+                for (let x = 8; x < width - 8; x++) {
+                  const contrast = Math.abs(data[start + 4 * x] - data[start + 4 * 4]);
+                  mass += contrast;
+                  moment += contrast * (y + 0.5 - height / 2);
+                }
+              }
+              return Math.abs(moment / mass);
+            },
+            'data:image/png;base64,' + png.toString('base64'),
+          );
+          expect(offset).toBeLessThan(1);
+        }
+        await remove.focus();
+        expect(await geometry()).toEqual(before);
       }
-      await input.fill('1,23');
-      await expect(input).toHaveAttribute('aria-invalid', 'true');
-      expect(await geometry()).toEqual(before);
-      await input.selectText();
-      await page.keyboard.insertText('100');
-      await expect(input).toHaveValue('100');
-      await remove.hover();
-      await remove.focus();
-      expect(await geometry()).toEqual(before);
     }
     await remove.press('Enter');
     await expect(rows).toHaveCount(1);

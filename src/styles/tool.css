@@ -492,6 +492,9 @@ details[open] > summary::after {
   border-radius: 12px;
   background: var(--card);
 }
+.part + .part {
+  margin-top: 8px;
+}
 .part input {
   line-height: 1.25;
 }
@@ -566,6 +569,13 @@ a.link {
   background: transparent;
   font-size: 20px;
   line-height: 1;
+}
+/* Centre the glyph independently of the system font's line box. */
+.remove span {
+  font-family: Arial, sans-serif;
+  text-box: trim-both cap alphabetic;
+  transform: translateY(-0.025em);
+  pointer-events: none;
 }
 .preview {
   grid-area: 3/1/4/-1;

@@ -157,6 +157,13 @@ export function cutSection(group: Group, plan: Plan, selected: () => string) {
       for (const row of t.tBodies[0].rows) {
         row.role = 'row';
         for (const cell of row.cells) cell.role = 'cell';
+        // Only screen rows need compact labels. The scoped headers name the cells.
+        for (const [index, label] of ['Длина:', 'Начало — конец:'].entries()) {
+          const cell = row.cells[index + 2];
+          cell.className = 'cut-value';
+          cell.dataset.label = label;
+          cell.replaceChildren(create('span', '', cell.textContent));
+        }
       }
     }
     if (count > pageSize) {
