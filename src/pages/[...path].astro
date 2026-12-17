@@ -90,7 +90,7 @@ const base = import.meta.env.BASE_URL;
             <div id="mode" role="radiogroup" aria-labelledby="priority-title" aria-describedby="priority">
               {Object.entries(modes).map(([id,name]) =>
                 <label class="mode-card">
-                  <input type="radio" name="mode" value={id} checked={id==='economy'} />
+                  <input disabled type="radio" name="mode" value={id} checked={id==='economy'} />
                   <span><strong>{name}</strong>
                     {id==='economy'
                       ? copy.economyHint
@@ -120,7 +120,7 @@ const base = import.meta.env.BASE_URL;
         </section>
         <div id="feedback" class="sr-only" role="alert"></div>
         <div id="field-status" class="sr-only" role="status"></div>
-        <button class="primary" type="submit" id="calculate">{copy.calculate} <span aria-hidden="true">→</span></button>
+        <button class="primary" type="submit" id="calculate" disabled>{copy.calculate} <span aria-hidden="true">→</span></button>
         <button type="button" id="cancel" hidden>{copy.cancel}</button>
         <div class="project">
           <p id="saved" class="note" role="status">{copy.localSave}</p>

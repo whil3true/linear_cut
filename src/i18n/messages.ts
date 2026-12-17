@@ -210,5 +210,5 @@ export const reportCopy = {
     ' Перед работой сверьте карту с материалом и параметрами оборудования.',
     ' Check the plan against your material and machine settings before cutting.',
   ),
-  credit: t('Рассчитано в Кройметр', 'Calculated with Kroymetr'),
+  credit: t('Рассчитано в калькуляторе «Кройметр»', 'Calculated with Kroymetr'),
 };

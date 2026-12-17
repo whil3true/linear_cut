@@ -164,6 +164,7 @@ el('editor').onsubmit = (e) => {
   e.preventDefault();
   run();
 };
+calculate.disabled = false;
 cancel.onclick = () => {
   completed({ status: 'cancelled' }, false);
   calculate.focus();

@@ -10,7 +10,7 @@ const {copy,id,title,value,count}=Astro.props;
     {id==='kerf' && <HelpButton copy={copy} topic="kerf"/>}
   </div>
   <div class="unit control">
-    <input id={id} value={value} inputmode={count?'numeric':'decimal'} placeholder={count?copy.noLimit:undefined}
+    <input disabled id={id} value={value} inputmode={count?'numeric':'decimal'} placeholder={count?copy.noLimit:undefined}
       aria-describedby={id+'-error'} autocomplete="off" />
     <span class="suffix">{count?copy.pcs:copy.mm}</span>
   </div>

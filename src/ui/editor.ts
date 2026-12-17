@@ -166,6 +166,8 @@ export function editor(changed: (draft: EditorDraft, dataChanged?: boolean) => v
 
   // Astro renders the first empty row at its natural height before JS loads.
   // Keep the original as the common template for both editors and all resets.
+  // Until this synchronous setup, edits to the static defaults would be lost on restore.
+  for (const field of el('editor').querySelectorAll<HTMLInputElement>('input')) field.disabled = false;
   const template = el('parts').querySelector<HTMLElement>('.part')!;
   function render(list: List) {
     const container = el(list);

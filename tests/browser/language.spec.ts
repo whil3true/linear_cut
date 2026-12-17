@@ -103,11 +103,18 @@ test('the static editor reserves its natural size before the application loads',
           );
       await page.goto(route, { waitUntil: 'commit' });
       await page.locator('#calculate').waitFor();
+      const length = page.locator('#parts [data-field="length"]');
+      await expect(length).toBeDisabled();
+      await expect(page.locator('#standard')).toBeDisabled();
+      await expect(page.locator('#calculate')).toBeDisabled();
       const before = await measure();
       allow();
       await page.waitForLoadState('load');
       await page.unroute('**/*.js');
       await expect(page.locator('[id="p1.length"]')).toBeVisible();
+      await expect(length).toBeEditable();
+      await expect(page.locator('#standard')).toBeEditable();
+      await expect(page.locator('#calculate')).toBeEnabled();
       expect(before).toHaveLength(7);
       expect(await measure()).toEqual(before);
     }

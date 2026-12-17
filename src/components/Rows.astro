@@ -9,7 +9,7 @@ const first = emptyForm().parts[0];
 const { row } = copy;
 ---
 <label class="check names-switch" hidden={!parts}>
-  <input type="checkbox" id={list+'-names'} aria-controls={list}/>
+  <input disabled type="checkbox" id={list+'-names'} aria-controls={list}/>
   {parts?copy.partNames:copy.stockNames}
 </label>
 <a class="skip link" id={list+'-skip'} href={'#'+list+'-actions'} hidden>{copy.skip}</a>
@@ -22,17 +22,17 @@ const { row } = copy;
       </div>
       <span class="quantity-title">{row.quantity}</span>
       <div class="unit control">
-        <input data-field="length" inputmode="decimal" placeholder={row.length} aria-label={row.field('length',list,1)} />
+        <input disabled data-field="length" inputmode="decimal" placeholder={row.length} aria-label={row.field('length',list,1)} />
         <span class="suffix">{copy.mm}</span>
       </div>
       <div class="unit control">
-        <input data-field="quantity" inputmode="numeric" value={first.quantity} aria-label={row.field('quantity',list,1)} />
+        <input disabled data-field="quantity" inputmode="numeric" value={first.quantity} aria-label={row.field('quantity',list,1)} />
         <span class="suffix">{copy.pcs}</span>
       </div>
       <button class="remove" type="button" aria-label={row.remove(list,1)}><span>×</span></button>
       <div class="preview"><span class="meter"><b style="width:0"></b></span></div>
       <div class="label control">
-        <input data-field="label" inputmode="text" placeholder={row.placeholder} aria-label={row.field('label',list,1)} />
+        <input disabled data-field="label" inputmode="text" placeholder={row.placeholder} aria-label={row.field('label',list,1)} />
       </div>
     </div>
   )}
