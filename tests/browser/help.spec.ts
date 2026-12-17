@@ -47,15 +47,20 @@ for (const scheme of ['light', 'dark'] as const) {
       const triggers = page.locator('[data-help]');
       await expect(triggers).toHaveCount(9);
       await expect(triggers.locator('[data-slot=help].loaded')).toHaveCount(9);
+      // A 32px target can measure 32.000004px in Firefox.
+      const square = (side: number) => ({
+        width: expect.closeTo(side, 3),
+        height: expect.closeTo(side, 3),
+      });
       for (const trigger of await triggers.all()) {
         const guide = (await trigger.getAttribute('data-help')) === 'guide';
         const target = await trigger.boundingBox();
         if (guide) {
           expect(target!.width).toBeGreaterThanOrEqual(40);
           expect(target!.height).toBeGreaterThanOrEqual(40);
-        } else expect(target).toMatchObject({ width: 32, height: 32 });
+        } else expect(target).toMatchObject(square(32));
         const slot = trigger.locator('.slot');
-        expect(await slot.boundingBox()).toMatchObject({ width: 18, height: 18 });
+        expect(await slot.boundingBox()).toMatchObject(square(18));
         await expect(slot).toHaveCSS('box-shadow', /1\.25px/);
       }
       await audit(page);

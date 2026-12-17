@@ -341,11 +341,16 @@ test('both editors keep neutral cards aligned through errors, focus and keyboard
           const center = (s: string) => rect(s).top + rect(s).height / 2;
           const unit = rect('.unit');
           const track = rect('.meter');
+          // Firefox rounds viewport coordinates independently when the page scrolls.
+          const px = (...values: number[]) => values.map((n) => +n.toFixed(3));
           return {
-            edges: [card.left - add.left, card.right - add.right, add.height],
-            padding: [unit.left - card.left, card.right - track.right, card.bottom - track.bottom],
-            centers: [center('.dot') - center('.quantity-title'), center('.remove') - center('.unit')],
-            size: [unit.width, unit.height, rect('input').height, card.height],
+            edges: px(card.left - add.left, card.right - add.right, add.height),
+            padding: px(unit.left - card.left, card.right - track.right, card.bottom - track.bottom),
+            centers: px(
+              center('.dot') - center('.quantity-title'),
+              center('.remove') - center('.unit'),
+            ).map(Math.abs),
+            size: px(unit.width, unit.height, rect('input').height, card.height),
             surfaces: new Set(
               [row.closest('.panel')!, row, row.querySelector('.unit')!].map(
                 (el) => getComputedStyle(el).backgroundColor,
@@ -365,7 +370,7 @@ test('both editors keep neutral cards aligned through errors, focus and keyboard
       for (const row of before) {
         expect(row.edges).toEqual([0, 0, 44]);
         expect(row.padding).toEqual([8, 8, 8]);
-        expect(row.centers.every((n) => Math.abs(n) < 0.1)).toBe(true);
+        expect(row.centers.every((n) => n < 0.1)).toBe(true);
         expect(row.size.slice(1, 3)).toEqual([44, 42]);
         expect(row.surfaces).toBe(3);
       }
