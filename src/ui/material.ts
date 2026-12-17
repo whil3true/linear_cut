@@ -1,7 +1,8 @@
+import { mm } from '../i18n/current.ts';
 import { materialCopy as copy } from '../i18n/messages.ts';
 import { themeKey } from '../io/storage.ts';
 import { lengthOf } from '../domain/parse.ts';
-import { el, input, mm } from './dom.ts';
+import { el, input } from './dom.ts';
 
 // Page lifecycle, density and size notifications often arrive together.
 // An immediate input/theme paint also satisfies any pending recovery.

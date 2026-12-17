@@ -12,10 +12,7 @@ export function units(n: number) {
   return num(n) + ' ' + (locale === 'en' && n === 1 ? 'pc' : words.pcs);
 }
 
-export const rowTitle = (list: 'parts' | 'stock', number: number) =>
-  (list === 'parts' ? t('Деталь №', 'Part #') : t('Остаток №', 'Offcut #')) + number;
-
 export function rowName(project: Project, row: Row<number>) {
-  const title = rowTitle(row.id.startsWith('s') ? 'stock' : 'parts', rowNumber(project, row));
+  const title = words.row.title(row.id.startsWith('s') ? 'stock' : 'parts', rowNumber(project, row));
   return row.label ? title + ' · ' + row.label : title;
 }

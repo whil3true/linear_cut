@@ -19,7 +19,6 @@ export function button(text: string, label: string, action: () => void, cls = ''
   return b;
 }
 
-export { num, size, mm } from '../i18n/current.ts';
 const palette = ['#efb547', '#d5ba82', '#9da5b3', '#c1a8da', '#a1b7cd', '#d7a29a', '#9bb9a2', '#dfab82'];
 export function colour(id: string) {
   return palette[(Number(id.slice(1)) - 1) % palette.length];

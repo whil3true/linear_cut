@@ -1,9 +1,9 @@
 import { mapCopy as copy } from '../i18n/messages.ts';
 import type { Bar, Plan } from '../solver/verify.ts';
 import { rowNumber } from '../io/labels.ts';
-import { rowName, t } from '../i18n/current.ts';
+import { rowName, t, mm, size } from '../i18n/current.ts';
 import type { Project } from '../domain/project.ts';
-import { button, colour, create, mm, size } from './dom.ts';
+import { button, colour, create } from './dom.ts';
 
 export type Group = { bar: Bar; last: number };
 

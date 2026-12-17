@@ -1,9 +1,9 @@
 import { helpCopy as copy } from '../i18n/messages.ts';
 import type { Plan } from '../solver/verify.ts';
-import { addRow, create, el, mm, size, table } from './dom.ts';
+import { addRow, create, el, table } from './dom.ts';
 import { diagram } from './map.ts';
 import { topicNames, type Topic } from '../i18n/topics.ts';
-import { locale, units, words } from '../i18n/current.ts';
+import { locale, units, words, mm, size } from '../i18n/current.ts';
 const topics = topicNames(locale);
 
 const steps = [copy.stock, copy.parts, copy.calculate, copy.layout, copy.export];

@@ -1,11 +1,11 @@
 import { editorCopy as copy } from '../i18n/messages.ts';
 import { defaults, isMode, LIMIT, nextId, type Project } from '../domain/project.ts';
 import { parse, lengthOf, quantityOf, type Issue } from '../domain/parse.ts';
-import { rowTitle, units, words, locale } from '../i18n/current.ts';
+import { units, words, mm } from '../i18n/current.ts';
 import { issueMessage, settings } from '../i18n/fields.ts';
 import type { EditorDraft } from '../io/storage.ts';
 import { tooLong } from '../solver/solve.ts';
-import { el, input, create, button, colour, dot, mm } from './dom.ts';
+import { el, input, create, colour } from './dom.ts';
 import { dimension } from './material.ts';
 import { refreshHint, setError } from './fieldHint.ts';
 
@@ -164,79 +164,48 @@ export function editor(changed: (draft: EditorDraft, dataChanged?: boolean) => v
     el(list).classList.toggle('names', visible);
   }
 
+  // Astro renders the first empty row at its natural height before JS loads.
+  // Keep the original as the common template for both editors and all resets.
+  const template = el('parts').querySelector<HTMLElement>('.part')!;
   function render(list: List) {
-    const parts = list === 'parts';
-    const noun = parts ? copy.part : copy.offcut;
     const container = el(list);
     const fragment = document.createDocumentFragment();
     const rows = draft[list];
     input(list + '-names').parentElement!.hidden = !rows.length;
     for (const [index, row] of rows.entries()) {
-      const root = create('div', 'part');
-      const position = noun + ' ' + (index + 1);
-      const field = (key: 'length' | 'quantity' | 'label', title: string) => {
-        const node = create('input');
+      const root = template.cloneNode(true) as HTMLElement;
+      const number = index + 1;
+      root.querySelector('strong')!.textContent = words.row.title(list, number);
+      root.querySelector<HTMLElement>('.dot')!.style.backgroundColor = colour(row.id);
+      for (const key of ['length', 'quantity', 'label'] as const) {
+        const node = root.querySelector<HTMLInputElement>(`[data-field="${key}"]`)!;
         node.id = row.id + '.' + key;
         node.value = row[key];
-        node.ariaLabel = locale === 'en' ? title + ' for ' + position : title + ' ' + position;
-        node.inputMode = key === 'length' ? 'decimal' : key === 'quantity' ? 'numeric' : 'text';
-        node.setAttribute('aria-describedby', node.id + '-error');
+        node.ariaLabel = words.row.field(key, list, number);
+        const note = create('small', 'error');
+        note.id = node.id + '-error';
+        note.hidden = true;
+        root.append(note);
+        node.setAttribute('aria-describedby', note.id);
         node.oninput = () => {
           if (key === 'length') touched.add(row.id);
           row[key] = node.value;
           edit();
         };
-        return node;
+      }
+      const remove = root.querySelector('button')!;
+      remove.ariaLabel = remove.title = words.row.remove(list, number);
+      remove.onclick = () => {
+        touched.delete(row.id);
+        rows.splice(index, 1);
+        render(list);
+        edit();
+        const focus = rows[index] ?? rows[index - 1];
+        focusField(el(focus ? focus.id + '.length' : list + '-add'));
       };
-      const length = field('length', copy.length);
-      const unit = create('div', 'unit control');
-      length.placeholder = copy.length;
-      unit.append(length, create('span', 'suffix', words.mm));
-      const qty = create('div', 'unit control');
-      const count = field('quantity', copy.quantity);
-      qty.append(count, create('span', 'suffix', words.pcs));
-      const remove = button(
-        '',
-        copy.remove + (parts ? copy.removePart : copy.removeOffcut) + (index + 1),
-        () => {
-          touched.delete(row.id);
-          rows.splice(index, 1);
-          render(list);
-          edit();
-          const focus = rows[index] ?? rows[index - 1];
-          focusField(el(focus ? focus.id + '.length' : list + '-add'));
-        },
-        'remove',
-      );
-      remove.append(create('span', '', '×'));
-      const track = create('div', 'preview');
-      const meter = create('b');
+      const meter = root.querySelector('b')!;
       meter.id = row.id + '-meter';
       meter.style.backgroundColor = colour(row.id);
-      const bar = create('span', 'meter');
-      bar.append(meter);
-      track.append(bar);
-      const label = field('label', copy.name);
-      const name = create('div', 'label control');
-      name.append(label);
-      label.placeholder = copy.placeholder;
-      const heading = create('div', 'row-title');
-      heading.append(dot(row.id), create('strong', '', rowTitle(list, index + 1)));
-      root.append(
-        heading,
-        create('span', 'quantity-title', copy.quantity),
-        unit,
-        qty,
-        remove,
-        track,
-        name,
-      );
-      for (const node of [length, count, label]) {
-        const note = create('small', 'error');
-        note.id = node.id + '-error';
-        note.hidden = true;
-        root.append(note);
-      }
       fragment.append(root);
     }
     container.replaceChildren(fragment);

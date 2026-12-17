@@ -74,3 +74,42 @@ test('language switch fits the 56px header and keeps native link semantics', asy
     }
   }
 });
+
+test('the static editor reserves its natural size before the application loads', async ({
+  tool: page,
+}) => {
+  for (const [width, height] of [
+    [390, 844],
+    [1440, 900],
+  ]) {
+    await page.setViewportSize({ width, height });
+    for (const route of ['./', 'en/']) {
+      let allow!: () => void;
+      const gate = new Promise<void>((resolve) => {
+        allow = resolve;
+      });
+      await page.route('**/*.js', async (route) => {
+        await gate;
+        await route.continue();
+      });
+      const measure = () =>
+        page
+          .locator('#settings,#warehouse,#parts .part,#parts-add,#calculate,#saved,#result')
+          .evaluateAll((nodes) =>
+            nodes.map((node) => {
+              const { x, y, width, height } = node.getBoundingClientRect();
+              return [x, y, width, height];
+            }),
+          );
+      await page.goto(route, { waitUntil: 'commit' });
+      await page.locator('#calculate').waitFor();
+      const before = await measure();
+      allow();
+      await page.waitForLoadState('load');
+      await page.unroute('**/*.js');
+      await expect(page.locator('[id="p1.length"]')).toBeVisible();
+      expect(before).toHaveLength(7);
+      expect(await measure()).toEqual(before);
+    }
+  }
+});

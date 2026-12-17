@@ -74,15 +74,6 @@ export const editorCopy = {
   scale: t('Общая шкала деталей — ', 'Part scale — '),
   none: t('нет материала', 'no stock'),
   error: t('Есть ошибка', 'Check entries'),
-  part: t('детали', 'part'),
-  offcut: t('остатка', 'offcut'),
-  length: t('Длина', 'Length'),
-  quantity: t('Количество', 'Quantity'),
-  remove: t('Удалить ', 'Remove '),
-  removePart: t('деталь ', 'part '),
-  removeOffcut: t('остаток ', 'offcut '),
-  name: t('Название', 'Name'),
-  placeholder: t('Название (по желанию)', 'Name (optional)'),
 };
 
 export const helpCopy = {

@@ -1,8 +1,8 @@
 import { resultCopy as copy } from '../i18n/messages.ts';
 import { csv } from '../io/csv.ts';
-import { locale, rowName, units, words } from '../i18n/current.ts';
+import { locale, rowName, units, words, mm, num } from '../i18n/current.ts';
 import type { Plan } from '../solver/verify.ts';
-import { button, create, dot, el, mm, num } from './dom.ts';
+import { button, create, dot, el } from './dom.ts';
 import { diagram, groupBars, type Group } from './map.ts';
 import { cutSection, sequenceHeading, summary, printReport, limitation } from './report.ts';
 

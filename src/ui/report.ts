@@ -1,8 +1,8 @@
 import { reportCopy as copy } from '../i18n/messages.ts';
-import { locale, rowName, units, words } from '../i18n/current.ts';
+import { locale, rowName, units, words, mm, num, size } from '../i18n/current.ts';
 import { remainderNames } from '../i18n/export.ts';
 import type { Plan } from '../solver/verify.ts';
-import { addRow, button, create, mm, num, size, table } from './dom.ts';
+import { addRow, button, create, table } from './dom.ts';
 import { description, diagram, type Group } from './map.ts';
 
 export const limitation = copy.limitation;

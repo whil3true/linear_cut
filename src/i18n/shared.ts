@@ -13,10 +13,36 @@ export function pathFor(base: string, locale: Locale) {
 
 export const translator = (locale: Locale) => (ru: string, en: string) => (locale === 'ru' ? ru : en);
 
+type List = 'parts' | 'stock';
+
+function rowCopy(locale: Locale) {
+  const t = translator(locale);
+  const fields = {
+    length: t('Длина', 'Length'),
+    quantity: t('Количество', 'Quantity'),
+    label: t('Название', 'Name'),
+  };
+  return {
+    ...fields,
+    placeholder: t('Название (по желанию)', 'Name (optional)'),
+    title: (list: List, n: number) =>
+      (list === 'parts' ? t('Деталь №', 'Part #') : t('Остаток №', 'Offcut #')) + n,
+    remove: (list: List, n: number) =>
+      (list === 'parts'
+        ? t('Удалить деталь ', 'Remove part ')
+        : t('Удалить остаток ', 'Remove offcut ')) + n,
+    field(key: keyof typeof fields, list: List, n: number) {
+      const noun = list === 'parts' ? t('детали', 'part') : t('остатка', 'offcut');
+      return fields[key] + t(' ', ' for ') + noun + ' ' + n;
+    },
+  };
+}
+
 export function common(locale: Locale) {
   const t = translator(locale);
   return {
     ...languages[locale],
+    row: rowCopy(locale),
     mm: t('мм', 'mm'),
     pcs: t('шт.', 'pcs'),
     next: t('Далее', 'Next'),
