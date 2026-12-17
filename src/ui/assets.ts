@@ -1,4 +1,3 @@
-// Render text only until a separately reviewed raster integration.
 export const slots = {
   favicon: { file: 'favicon.png', width: 16, height: 16, text: '' },
   mark: { file: 'liner-mark.png', width: 26, height: 30, text: '///' },

@@ -68,7 +68,7 @@ CI проверяет установку, типы, математику, ста
 | [Требования](docs/PRODUCT_SPEC.md) и [UX](docs/UX_ARCHITECTURE.md) | Сценарии, ограничения, модули, обработка данных |
 | [Математическая модель](docs/SOLVER_SPEC.md) | Домен, эвристики, критерии, верификация и примеры |
 | [Визуальное направление](docs/ART_DIRECTION.md) | Graphite & Amber и [прототипы](prototypes/README.md) |
-| [Манифест](docs/ASSET_MANIFEST.md) и [процесс приёмки](docs/ASSET_PIPELINE.md) | Восемь будущих PNG и ручная передача через asset_inbox |
+| [Манифест](docs/ASSET_MANIFEST.md) и [процесс приёмки](docs/ASSET_PIPELINE.md) | Восемь PNG v1.1 и ручная передача через asset_inbox |
 | [Проверки](docs/VALIDATION_LAUNCH.md) и [измерения](docs/BENCHMARK.md) | Результаты, воспроизведение и ограничения |
 | [Phase II-B](docs/PHASE_II_B_REFINEMENT.md) и [аудит](docs/PHASE_II_B_AUDIT.md) | Требования, выявленные дефекты и способы проверки |
 | [Phase II-B.1](docs/PHASE_II_B1_POLISH.md) | Шесть согласованных исправлений и критерии приёмки |

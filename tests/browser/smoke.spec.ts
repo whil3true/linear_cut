@@ -28,3 +28,31 @@ test('production path, live Worker, example, responsive map, CSV, stale guards a
   await page.goto('404.html');
   await expect(page.locator('a')).toHaveAttribute('href', new URL(baseURL!).pathname);
 });
+
+test('raster slots retain geometry and controls without images', async ({ page }) => {
+  const geometry = () =>
+    page.locator('.slot:visible,.metric,.theme button').evaluateAll((nodes) =>
+      nodes.map((node) => {
+        const { x, y, width, height } = node.getBoundingClientRect();
+        return [x + scrollX, y + scrollY, width, height];
+      }),
+    );
+  await opened(page);
+  const loaded = await geometry();
+  await page.route('**/*.png', (route) => route.abort());
+  await page.evaluate(() => localStorage.clear());
+  await opened(page);
+  await expect(page.locator('.slot.loaded')).toHaveCount(0);
+  expect(await geometry()).toEqual(loaded);
+  for (const id of ['mark', 'day', 'night', 'help', 'verified']) {
+    const slot = page.locator(`[data-slot="${id}"]`).first();
+    await expect(slot.locator('img')).toBeHidden();
+    expect(await slot.evaluate((node) => getComputedStyle(node, '::after').content)).not.toMatch(
+      /^(none|""|normal)$/,
+    );
+  }
+  await page.locator('#dark').press('Enter');
+  await expect(page.locator('#dark')).toHaveAttribute('aria-pressed', 'true');
+  await page.locator('[data-help=result]').press('Space');
+  await expect(page.locator('#help')).toBeVisible();
+});

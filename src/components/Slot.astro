@@ -1,7 +1,31 @@
 ---
 import { slots } from '../ui/assets.ts';
-interface Props { name:keyof typeof slots }
-const {name}=Astro.props;
-const {width,height,text}=slots[name];
+import mark from '../assets/brand/liner-mark.png';
+import day from '../assets/icons/theme-day.png';
+import night from '../assets/icons/theme-night.png';
+import help from '../assets/icons/help.png';
+import verified from '../assets/icons/verified.png';
+import purchase from '../assets/icons/purchase.png';
+import remainder from '../assets/icons/remainder.png';
+
+const images = { mark, day, night, help, verified, purchase, remainder };
+interface Props { name: keyof typeof images }
+const { name } = Astro.props;
+const { width, height, text } = slots[name];
+const { src } = images[name];
+const adaptive = ['mark', 'day', 'night', 'help'].includes(name);
 ---
-<span class="slot" data-slot={name} aria-hidden="true" style={`--w:${width}px;--h:${height}px`}>{text}</span>
+<span class:list={["slot", { adaptive }]} data-slot={name} data-fallback={text} aria-hidden="true"
+  style={{ '--w': width + 'px', '--h': height + 'px', '--mask': adaptive ? `url("${src}")` : undefined }}>
+  <img {src} {width} {height} alt="" draggable="false" />
+</span>
+
+<script>
+  for (const img of document.querySelectorAll<HTMLImageElement>('.slot img')) {
+    const show = () => {
+      if (img.naturalWidth) img.parentElement!.classList.add('loaded');
+    };
+    if (img.complete) show();
+    else img.addEventListener('load', show, { once: true });
+  }
+</script>

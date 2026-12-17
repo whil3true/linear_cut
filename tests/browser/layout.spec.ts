@@ -49,13 +49,13 @@ async function composition(page: Page, stacked: boolean) {
       icons: Array.from(
         document.querySelectorAll<HTMLElement>('.header .slot,#result .slot'),
         (node) => {
-          const text = document.createRange();
-          text.selectNodeContents(node);
+          const img = node.querySelector('img')!;
           return {
             id: node.dataset.slot as keyof typeof slots,
             width: node.offsetWidth,
             height: node.offsetHeight,
-            lines: new Set(Array.from(text.getClientRects(), (r) => r.top)).size,
+            loaded: node.classList.contains('loaded'),
+            source: [img.naturalWidth, img.naturalHeight],
           };
         },
       ),
@@ -77,11 +77,11 @@ async function composition(page: Page, stacked: boolean) {
       .filter((name) => name !== 'favicon')
       .sort(),
   );
-  for (const { id, width, height, lines } of size.icons) {
+  for (const { id, width, height, loaded, source } of size.icons) {
     const slot = slots[id];
-    // Empty metric slots keep their declared dimensions but take no space.
-    expect([width, height], id).toEqual(slot.text ? [slot.width, slot.height] : [0, 0]);
-    expect(lines, id).toBe(slot.text ? 1 : 0);
+    expect(loaded, id).toBe(true);
+    expect([width, height], id).toEqual([slot.width, slot.height]);
+    expect(source, id).toEqual([slot.width * 4, slot.height * 4]);
   }
   expect(size.stacked).toBe(stacked);
   expect(size.map).toBeGreaterThanOrEqual(size.right - 46);

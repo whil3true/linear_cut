@@ -1,4 +1,5 @@
 ---
+import { slots } from '../ui/assets.ts';
 import '../styles/tool.css';
 import '../styles/map.css';
 import '../styles/report.css';
@@ -18,7 +19,7 @@ import {modes} from '../domain/project.ts';
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <meta name="robots" content="noindex,nofollow" />
-  <link rel="icon" href="data:," data-slot="favicon" />
+  <link rel="icon" type="image/png" sizes="64x64" href={import.meta.env.BASE_URL.replace(/\/?$/, "/") + slots.favicon.file} data-slot="favicon" />
   <title>Калькулятор линейного раскроя материала — Liner Cut</title>
   <meta name="description" content="Рассчитайте раскрой трубы, профиля или рейки с учётом пропила, торцовки и складских остатков. Карта резов, печать и CSV в браузере." />
   <script is:inline>

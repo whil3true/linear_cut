@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { slots } from '../src/ui/assets.ts';
 
-test('manifest and named placeholders agree on unique filenames and pixel density', () => {
+test('manifest and named assets agree on unique filenames and pixel density', () => {
   const text = (path: string) => readFileSync(path, 'utf8');
   const manifest = text('docs/ASSET_MANIFEST.md').split('\n');
   const templates =
