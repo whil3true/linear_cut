@@ -18,7 +18,7 @@ test('production path, live Worker, example, responsive map, CSV, stale guards a
   const event = page.waitForEvent('download');
   await page.locator('#csv').click();
   const file = await event;
-  expect(file.suggestedFilename()).toBe('liner-cut.csv');
+  expect(file.suggestedFilename()).toBe('Кройметр.csv');
   const csv = await (await file.createReadStream()).toArray();
   expect(Buffer.concat(csv).toString('utf8').trim().split('\r\n')).toHaveLength(7);
   await page.locator('#kerf').fill('3,1');

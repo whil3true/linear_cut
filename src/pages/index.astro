@@ -20,7 +20,7 @@ import {modes} from '../domain/project.ts';
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <meta name="robots" content="noindex,nofollow" />
   <link rel="icon" type="image/png" sizes="64x64" href={import.meta.env.BASE_URL.replace(/\/?$/, "/") + slots.favicon.file} data-slot="favicon" />
-  <title>Калькулятор линейного раскроя материала — Liner Cut</title>
+  <title>Калькулятор линейного раскроя онлайн — Кройметр</title>
   <meta name="description" content="Рассчитайте раскрой трубы, профиля или рейки с учётом пропила, торцовки и складских остатков. Карта резов, печать и CSV в браузере." />
   <script is:inline>
     try { document.documentElement.dataset.theme = localStorage.getItem('liner-cut:theme') || '' } catch {}
@@ -29,7 +29,7 @@ import {modes} from '../domain/project.ts';
 <body>
   <header>
     <div class="header">
-      <Slot name="mark"/><span class="brand">Liner Cut</span>
+      <Slot name="mark"/><span class="brand">Кройметр</span>
       <span class="sub">Калькулятор линейного раскроя</span>
       <div class="theme" role="group" aria-label="Тема оформления">
         <button id="light" aria-label="День, светлая тема" title="Светлая тема"><Slot name="day"/></button>

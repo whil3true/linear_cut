@@ -246,7 +246,7 @@ export function printReport(plan: Plan, groups: Group[], interrupted: boolean) {
         limitation +
         ' Перед работой сверьте карту с материалом и параметрами оборудования.',
     ),
-    create('p', 'credit', 'Рассчитано в Liner Cut'),
+    create('p', 'credit', 'Рассчитано в Кройметр'),
   );
   report.append(end);
   return report;

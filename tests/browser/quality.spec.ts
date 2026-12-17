@@ -210,7 +210,7 @@ for (const touch of [false, true]) {
       await opened(page);
       const selection = () => page.evaluate(() => getSelection()?.toString().trim());
       const header = page.getByRole('banner');
-      await expect(header.locator('.brand')).toHaveText('Liner Cut');
+      await expect(header.locator('.brand')).toHaveText('Кройметр');
       await expect(header.getByRole('button')).toHaveCount(2);
       for (const selector of ['.brand', '.sub', '[data-slot=mark]']) {
         const node = header.locator(selector);

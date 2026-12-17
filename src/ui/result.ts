@@ -153,7 +153,7 @@ export function resultView() {
     );
     const a = create('a');
     a.href = url;
-    a.download = 'liner-cut.csv';
+    a.download = 'Кройметр.csv';
     a.click();
     setTimeout(() => URL.revokeObjectURL(url), 2000);
   };

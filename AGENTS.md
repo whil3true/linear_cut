@@ -1,5 +1,7 @@
 # Instructions for coding agents
 
+В Phase II-E утверждены названия Кройметр и Kroymetr. Исторические указания о временном названии и отложенной локализации заменены [решением владельца](docs/PHASE_II_E_SEO_I18N.md). До отдельного одобрения выпуска сохранять noindex,nofollow.
+
 Read README.md and docs/*.md, then inspect current branch and working tree. The MVP product, mathematical model and visual reference were approved by the owner on 2026-12-12. Respect the approved decisions; stop before changing key product decisions or opening indexing. Do not copy private research documents or credentials to a public repo.
 
 Work in small reviewable stages on feature branches targeting dev. Before commit verify git identity matches repository owner's approved identity; never invent or expose an email. Keep lockfile and tests. Record exact commands, results, open issues and resume point in docs/PROGRESS.md at every meaningful checkpoint. Preserve prior history; never claim an unexecuted check passed. No purchases, backend, registration, analytics credentials, ads or final release/indexing without explicit owner approval. Do not add binary design mockups unless requested. Avoid scope creep; no universal framework yet.
