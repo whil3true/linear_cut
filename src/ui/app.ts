@@ -1,3 +1,4 @@
+import { words } from '../i18n/current.ts';
 import { emptyForm } from '../domain/project.ts';
 import { restore, save, type EditorDraft } from '../io/storage.ts';
 import type { Outcome } from '../solver/solve.ts';
@@ -20,8 +21,13 @@ const cancel = el('cancel');
 const status = el('saved');
 
 function persist(draft: EditorDraft | null) {
-  if (incompatible) return;
-  const message = save(draft)
+  if (incompatible) {
+    unsaved = true;
+    return;
+  }
+  const stored = save(draft);
+  unsaved = !stored;
+  const message = stored
     ? draft
       ? 'Проект сохранён в этом браузере.'
       : 'Локальный проект удалён.'
@@ -31,6 +37,7 @@ function persist(draft: EditorDraft | null) {
   if (status.textContent !== message) status.textContent = message;
 }
 
+let unsaved = false;
 let pending: EditorDraft | undefined;
 let saveFrame = 0;
 function flush() {
@@ -39,6 +46,16 @@ function flush() {
   if (pending) persist(pending);
   pending = undefined;
 }
+// A language link may be activated before the deferred save has run.
+// Never navigate away from edits that cannot be restored on the target page.
+el('language').addEventListener('click', (event) => {
+  flush();
+  if (unsaved || document.documentElement.hasAttribute('data-unsaved-theme')) {
+    event.preventDefault();
+    status.textContent = words.switchBlocked;
+    status.scrollIntoView({ block: 'center' });
+  }
+});
 window.addEventListener('pagehide', flush);
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) flush();
@@ -149,7 +166,7 @@ el('replace').onclick = () => {
   el('feedback').textContent = '';
   form.load(emptyForm());
   persist(null);
-  view.state('Добавьте детали', 'Задайте длину и количество деталей.');
+  view.state(words.initialTitle, words.initialMessage);
 };
 
 material();
@@ -173,9 +190,6 @@ if (incompatible) {
   else view.state('Добавьте детали', 'Заполните длину и количество деталей.');
 } else {
   form.load(emptyForm());
-  status.textContent =
-    saved === 'unavailable'
-      ? 'Локальное сохранение недоступно.'
-      : 'Изменения сохраняются в этом браузере.';
-  view.state('Добавьте детали', 'Задайте длину и количество деталей.');
+  status.textContent = saved === 'unavailable' ? 'Локальное сохранение недоступно.' : words.localSave;
+  view.state(words.initialTitle, words.initialMessage);
 }

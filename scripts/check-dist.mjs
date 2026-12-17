@@ -21,7 +21,7 @@ for (const f of files) {
   assert.doesNotMatch(src, /(?:src=|href=|url\()\s*["']?(?:https?:)?\/\//i, f);
   if (f.endsWith('.html')) {
     assert.ok(src.includes(`rel="icon" type="image/png" sizes="64x64" href="${base}favicon.png"`), f);
-    assert.match(src, /<html lang="ru"/);
+    assert.ok(src.includes(`<html lang="${f === 'en/index.html' ? 'en' : 'ru'}"`), f);
     assert.match(src, /name="robots" content="noindex,nofollow"/);
     assert.doesNotMatch(src, /rel="canonical"/);
     for (const [, url] of src.matchAll(/(?:src|href)="([^"]+)"/g)) {
@@ -29,13 +29,18 @@ for (const f of files) {
         assert.ok(src.includes(`id="${url.slice(1)}"`), `Missing target ${url}`);
         continue;
       }
-      if (url === base) continue;
+      if (url === base || url === base + 'en/') continue;
       assert.ok(url.startsWith(base) && files.includes(url.slice(base.length)), `Bad local path ${url}`);
     }
   }
   if (src.includes(base + worker)) workerLinked = true;
 }
-assert.ok(files.includes('index.html') && files.includes('404.html') && workerLinked);
+assert.ok(
+  files.includes('index.html') &&
+    files.includes('en/index.html') &&
+    files.includes('404.html') &&
+    workerLinked,
+);
 console.log(
   `Checked ${files.length} files, base ${base}, Worker and local references, noindex and graphic policy.`,
 );

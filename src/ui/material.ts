@@ -143,8 +143,9 @@ export function material() {
       chosen = theme;
       try {
         localStorage.setItem(themeKey, theme);
+        delete root.dataset.unsavedTheme;
       } catch {
-        /* system storage is optional */
+        root.dataset.unsavedTheme = '';
       }
       refresh();
     };
