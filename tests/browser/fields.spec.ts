@@ -314,3 +314,73 @@ test('one inset field contour with error priority and forced colour focus', asyn
   await expect(page.locator('[data-help=kerf]')).toBeFocused();
   await expect(page.locator('[data-help=kerf]')).toHaveCSS('outline-style', 'solid');
 });
+
+test('both editors keep neutral cards aligned through errors, focus and keyboard deletion', async ({
+  tool: page,
+}) => {
+  await page.goto('./');
+  await page.locator('#warehouse summary').click();
+  await page.locator('#stock-add').click();
+  for (const list of ['parts', 'stock']) {
+    const add = page.locator('#' + list + '-add');
+    await add.click();
+    const rows = page.locator('#' + list + ' .part');
+    const remove = rows.first().getByRole('button', {
+      name: list === 'parts' ? 'Удалить деталь 1' : 'Удалить остаток 1',
+    });
+    await expect(remove).toHaveText('×');
+    await expect(remove).toHaveCSS('user-select', 'none');
+    const input = rows.first().locator('input').first();
+    await expect(input).not.toHaveCSS('user-select', 'none');
+    const geometry = () =>
+      rows.evaluateAll((nodes) =>
+        nodes.map((row) => {
+          const rect = (s: string) => row.querySelector(s)!.getBoundingClientRect();
+          const card = row.getBoundingClientRect();
+          const add = row.closest('.panel')!.querySelector('.actions button')!.getBoundingClientRect();
+          const center = (s: string) => rect(s).top + rect(s).height / 2;
+          const unit = rect('.unit');
+          const track = rect('.meter');
+          return {
+            edges: [card.left - add.left, card.right - add.right, add.height],
+            padding: [unit.left - card.left, card.right - track.right, card.bottom - track.bottom],
+            centers: [center('.dot') - center('.quantity-title'), center('.remove') - center('.unit')],
+            size: [unit.width, unit.height, rect('input').height, card.height],
+            surfaces: new Set(
+              [row.closest('.panel')!, row, row.querySelector('.unit')!].map(
+                (el) => getComputedStyle(el).backgroundColor,
+              ),
+            ).size,
+          };
+        }),
+      );
+    for (const [width, theme] of [
+      [360, 'dark'],
+      [1280, 'light'],
+    ] as const) {
+      await page.setViewportSize({ width, height: 800 });
+      await page.locator('#' + theme).click();
+      await expect(rows.first()).not.toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+      const before = await geometry();
+      for (const row of before) {
+        expect(row.edges).toEqual([0, 0, 44]);
+        expect(row.padding).toEqual([8, 8, 8]);
+        expect(row.centers.every((n) => Math.abs(n) < 0.1)).toBe(true);
+        expect(row.size.slice(1, 3)).toEqual([44, 42]);
+        expect(row.surfaces).toBe(3);
+      }
+      await input.fill('1,23');
+      await expect(input).toHaveAttribute('aria-invalid', 'true');
+      expect(await geometry()).toEqual(before);
+      await input.selectText();
+      await page.keyboard.insertText('100');
+      await expect(input).toHaveValue('100');
+      await remove.hover();
+      await remove.focus();
+      expect(await geometry()).toEqual(before);
+    }
+    await remove.press('Enter');
+    await expect(rows).toHaveCount(1);
+    await expect(rows.first().locator('input').first()).toBeFocused();
+  }
+});

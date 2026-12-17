@@ -93,10 +93,6 @@ dialog[open] {
 }
 #help .link {
   margin-top: 12px;
-  min-height: 44px;
-  padding: 8px 14px;
-  border-radius: 10px;
-  text-align: center;
 }
 /* Only the five-step guide reserves room for the largest example (CSV). */
 #help[open]:has(#guide:not([hidden])) {
