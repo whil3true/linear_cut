@@ -1,7 +1,8 @@
 ---
 import { slots } from '../ui/assets.ts';
+import { languages, pathFor } from '../i18n/shared.ts';
 import '../styles/tool.css';
-const home=import.meta.env.BASE_URL.replace(/\/?$/, '/');
+const base = import.meta.env.BASE_URL;
 ---
 <!doctype html>
 <html lang="ru">
@@ -9,13 +10,14 @@ const home=import.meta.env.BASE_URL.replace(/\/?$/, '/');
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <meta name="robots" content="noindex,nofollow" />
-  <link rel="icon" type="image/png" sizes="64x64" href={home + slots.favicon.file} />
-  <title>Страница не найдена — Кройметр</title>
+  <link rel="icon" type="image/png" sizes="64x64" href={pathFor(base, 'ru') + slots.favicon.file} />
+  <title>Страница не найдена / Page not found — {languages.ru.brand}</title>
 </head>
 <body>
   <main>
-    <h1>Страница не найдена</h1>
-    <a class="link" href={home}>Открыть калькулятор линейного раскроя</a>
+    <h1>404 · Страница не найдена</h1>
+    <p><a class="link" hreflang="ru" href={pathFor(base, 'ru')}>Открыть калькулятор линейного раскроя</a></p>
+    <p lang="en">Page not found. <a class="link" hreflang="en" href={pathFor(base, 'en')}>Open the linear cutting calculator</a></p>
   </main>
 </body>
 </html>

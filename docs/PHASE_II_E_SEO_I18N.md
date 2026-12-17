@@ -32,3 +32,18 @@
 Для нового языка добавить маршрут и имя в languages, расширить выбор перевода и формы чисел, связать язык с метаданными, ссылками переключения и проверками dist. Логику расчёта не копировать. Основной переход RU / EN — обычная ссылка. Перед переходом обработчик завершает отложенную запись черновика v1. Если браузер не смог сохранить изменения, переход отменяется с пояснением. Старая неизвестная версия остаётся защищённой от записи. Локаль не записывается в проект.
 
 Печать и CSV берут проверенный Plan полностью. Группировка на бумаге сохраняется. Кройметр.csv использует точку с запятой между полями и десятичную запятую. Kroymetr.csv использует запятую между полями и десятичную точку. Выберите соответствующие разделитель и регион при импорте в таблицу. В обоих вариантах UTF-8 с BOM, CRLF, 22 поля в исходном порядке, одна строка на рез. Числа не группируются, текст заключён в кавычки, внутренние кавычки удваиваются. Защита от формул применяется и к названиям склада. По каждой заготовке остаток в строках повторяется, учитывайте его один раз.
+
+## Сборка и индексация
+
+`src/site.ts` проверяет переменные окружения при загрузке Astro. `Metadata.astro` строит title, description, robots, Open Graph и WebApplication для языка страницы. У документа один H1. В качестве изображения для Open Graph используется исходный растровый знак 104 × 120. Отдельная социальная обложка не создавалась, некоторые сервисы могут пропустить маленькое изображение. Бесплатность обозначена через isAccessibleForFree. Без подтверждённых отзывов и рейтинга расширенный результат приложения в Google не предполагается.
+
+| Режим | Адреса и индексация |
+|---|---|
+| Обычный `npm run build` | PREVIEW, /linear_cut/ и /linear_cut/en/. Абсолютные адреса текущего GitHub Pages, noindex,nofollow, без sitemap и robots.txt |
+| `BASE_PATH=/ npm run build` | Локальная проверка PREVIEW в корне. Без настроенного origin нет выдуманных абсолютных адресов. После явной настройки адреса появятся ссылки на свой домен, запрет останется |
+| `INDEX_MODE=RELEASE` | Только с явными BASE_PATH=/, APPROVED_DOMAIN и совпадающим SITE_ORIGIN по HTTPS. Две страницы index,follow, корневые robots.txt и sitemap.xml. Никакой публикации из тестов |
+| 404.html | Общая двуязычная страница с двумя ссылками, всегда noindex,nofollow и без canonical |
+
+При известном origin у каждой версии собственный canonical, обе ссылаются друг на друга и на себя через hreflang. x-default ведёт на русскую. Файл внутри /linear_cut/ не мог бы управлять обходом всего whil3true.github.io. Не блокировать скачивание HTML для чтения запрета. Проверка dist разрешает только точные абсолютные SEO-ссылки в head, сверяет языки, метаданные, робота, локальные ресурсы и Worker. Произвольные XML и внешние ресурсы не разрешены.
+
+Сверено с [Google о локалях](https://developers.google.com/search/docs/specialty/international/localized-versions), [noindex](https://developers.google.com/search/docs/crawling-indexing/block-indexing), [Sitemap](https://developers.google.com/search/docs/crawling-indexing/sitemaps/build-sitemap), [разметке приложений](https://developers.google.com/search/docs/appearance/structured-data/software-app), Яндекс Вебмастером о [локалях](https://yandex.ru/support/webmaster/ru/yandex-indexing/locale-pages), [robots.txt](https://yandex.ru/support/webmaster/ru/controlling-robot/robots-txt), [метатегах](https://yandex.ru/support/webmaster/ru/controlling-robot/metatags) и [Sitemap](https://yandex.ru/support/webmaster/ru/indexing-options/sitemap.html).

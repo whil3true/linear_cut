@@ -7,6 +7,9 @@ test('keyboard inputs, deletion, validation, reset, theme and local recovery', a
 }) => {
   await page.goto('./');
   await page.keyboard.press('Tab');
+  await expect(page.locator('#language')).toBeFocused();
+  await expect(page.locator('#language')).toHaveCSS('outline-style', 'solid');
+  await page.keyboard.press('Tab');
   await expect(page.locator('#light')).toBeFocused();
   await page.keyboard.press('Tab');
   await page.keyboard.press('Enter');

@@ -4,6 +4,7 @@ import '../styles/tool.css';
 import '../styles/map.css';
 import '../styles/report.css';
 import '../styles/help.css';
+import Metadata from '../components/Metadata.astro';
 import Help from '../components/Help.astro';
 import HelpButton from '../components/HelpButton.astro';
 import Confirmation from '../components/Confirmation.astro';
@@ -31,10 +32,8 @@ const base = import.meta.env.BASE_URL;
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <meta name="robots" content="noindex,nofollow" />
+  <Metadata locale={locale} copy={copy}/>
   <link rel="icon" type="image/png" sizes="64x64" href={pathFor(base, 'ru') + slots.favicon.file} data-slot="favicon" />
-  <title>{copy.title}</title>
-  <meta name="description" content={copy.description} />
   <script is:inline>
     try { document.documentElement.dataset.theme = localStorage.getItem('liner-cut:theme') || '' } catch {}
   </script>
