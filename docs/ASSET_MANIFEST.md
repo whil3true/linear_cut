@@ -15,12 +15,12 @@
 
 ### Контрольные суммы замен v1.2
 
-| Файл | SHA-256 источника и сборки |
+| ID | SHA-256 источника и сборки |
 |---|---|
-| theme-night.png | `52d2c7e7c1b695bc7578dca055a04b5edc0acfe6258aa24e3a706c0245e7605c` |
-| help.png | `ca757e2d3662c71c6a9508b1324de588975cba214e644ee4c7992c1d666161df` |
-| liner-mark.png | `e48c152c58ac930d40cf97d4ebbb2192aa29ce70e89d4dbef6263b6ab128f283` |
-| favicon.png | `f352cdd416d10205ee30954aeb3d423b9ececfc5d29380492b2e6916cfa584e8` |
+| night | `52d2c7e7c1b695bc7578dca055a04b5edc0acfe6258aa24e3a706c0245e7605c` |
+| help | `ca757e2d3662c71c6a9508b1324de588975cba214e644ee4c7992c1d666161df` |
+| mark | `e48c152c58ac930d40cf97d4ebbb2192aa29ce70e89d4dbef6263b6ab128f283` |
+| favicon | `f352cdd416d10205ee30954aeb3d423b9ececfc5d29380492b2e6916cfa584e8` |
 
 ## Отображение
 
