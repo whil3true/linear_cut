@@ -34,7 +34,7 @@
 .help-button .slot {
   font-size: 13px;
   line-height: 1;
-  box-shadow: inset 0 0 0 1px currentColor;
+  box-shadow: inset 0 0 0 1.25px currentColor;
   border-radius: 50%;
 }
 @media (hover: hover) and (pointer: fine) {

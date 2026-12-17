@@ -175,6 +175,7 @@ main {
   }
 }
 .header .brand,
+.header .sub,
 .header [data-slot='mark'] {
   -webkit-user-select: none;
   user-select: none;

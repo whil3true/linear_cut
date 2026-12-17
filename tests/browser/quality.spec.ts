@@ -212,9 +212,10 @@ for (const touch of [false, true]) {
       const header = page.getByRole('banner');
       await expect(header.locator('.brand')).toHaveText('Liner Cut');
       await expect(header.getByRole('button')).toHaveCount(2);
-      for (const selector of ['.brand', '[data-slot=mark]']) {
+      for (const selector of ['.brand', '.sub', '[data-slot=mark]']) {
         const node = header.locator(selector);
         await expect(node).toHaveCSS('user-select', 'none');
+        if (touch && selector === '.sub') continue;
         if (touch) await node.tap();
         else await node.dblclick();
         expect(await selection()).toBe('');

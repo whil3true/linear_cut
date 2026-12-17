@@ -44,7 +44,20 @@ for (const scheme of ['light', 'dark'] as const) {
       const saved = () => page.evaluate(() => localStorage.getItem('liner-cut:project'));
       const original = await saved();
       expect(original).toContain('4321,2');
-      await expect(page.locator('[data-help]')).toHaveCount(9);
+      const triggers = page.locator('[data-help]');
+      await expect(triggers).toHaveCount(9);
+      await expect(triggers.locator('[data-slot=help].loaded')).toHaveCount(9);
+      for (const trigger of await triggers.all()) {
+        const guide = (await trigger.getAttribute('data-help')) === 'guide';
+        const target = await trigger.boundingBox();
+        if (guide) {
+          expect(target!.width).toBeGreaterThanOrEqual(40);
+          expect(target!.height).toBeGreaterThanOrEqual(40);
+        } else expect(target).toMatchObject({ width: 32, height: 32 });
+        const slot = trigger.locator('.slot');
+        expect(await slot.boundingBox()).toMatchObject({ width: 18, height: 18 });
+        await expect(slot).toHaveCSS('box-shadow', /1\.25px/);
+      }
       await audit(page);
       for (const [key, title] of Object.entries(topics)) {
         if (key === 'guide') continue;
