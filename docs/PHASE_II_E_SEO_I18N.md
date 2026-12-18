@@ -47,3 +47,19 @@
 При известном origin у каждой версии собственный canonical, обе ссылаются друг на друга и на себя через hreflang. x-default ведёт на русскую. Файл внутри /linear_cut/ не мог бы управлять обходом всего whil3true.github.io. Не блокировать скачивание HTML для чтения запрета. Проверка dist разрешает только точные абсолютные SEO-ссылки в head, сверяет языки, метаданные, робота, локальные ресурсы и Worker. Произвольные XML и внешние ресурсы не разрешены.
 
 Сверено с [Google о локалях](https://developers.google.com/search/docs/specialty/international/localized-versions), [noindex](https://developers.google.com/search/docs/crawling-indexing/block-indexing), [Sitemap](https://developers.google.com/search/docs/crawling-indexing/sitemaps/build-sitemap), [разметке приложений](https://developers.google.com/search/docs/appearance/structured-data/software-app), Яндекс Вебмастером о [локалях](https://yandex.ru/support/webmaster/ru/yandex-indexing/locale-pages), [robots.txt](https://yandex.ru/support/webmaster/ru/controlling-robot/robots-txt), [метатегах](https://yandex.ru/support/webmaster/ru/controlling-robot/metatags) и [Sitemap](https://yandex.ru/support/webmaster/ru/indexing-options/sitemap.html).
+
+## Возобновление 18.12.2026
+
+Сверены восемь коммитов существующей рабочей ветки и [PR №19 в dev](https://github.com/whil3true/linear_cut/pull/19). Отдельно проверены шесть локально сохранённых изменений документации. Состояние на момент возобновления и подтверждённые результаты приведены ниже.
+
+| Статус | Задачи | Подтверждение |
+|---|---|---|
+| COMPLETED | Аудит и BRAND-001 | База и правила проекта в f01089f, фирменное название в e767a48 |
+| COMPLETED | I18N-001–004 | Маршруты и сохранение в 1053c89, интерфейс, помощь и отчёты в 216ed5d |
+| COMPLETED | SEO-001–004, DEPLOY-001 | Метаданные и безопасные режимы в ad0bdb8, [переход на домен](DOMAIN_SETUP.md) в 4d8f2c9 |
+| COMPLETED | PERF-001, QA-001 | Стабильная отрисовка в 4e17baa и защита ввода при медленной загрузке в ab3ea7f. [Измерения](BENCHMARK.md#phase-ii-e) и [результаты проверок](VALIDATION_LAUNCH.md#phase-ii-e) |
+| IN PROGRESS | Этап 8 | Завершение документации после сверки результатов |
+| PENDING | Передача | Итоговые проверки push и pull_request, перевод существующего PR из Draft |
+| BLOCKED | Нет | Домен и разрешение индексации не требуются для ревью PREVIEW |
+
+Контрольные замеры собраны из двух серий по три запуска на вариант. Промежуточный замер до защиты ввода исключён из сравнения с итоговым кодом. В проверенных профилях пустого проекта CLS равен нулю. На обоих языках сохранена геометрия шапки и работа обеих тем. Точность измерений и границы покрытия описаны в протоколах.
