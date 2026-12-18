@@ -53,6 +53,22 @@ test('owner gate excludes collection and consent UI, policy works in both themes
   }
 });
 
+test('privacy pages follow the system theme if storage is unavailable', async ({ tool: page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(window, 'localStorage', {
+      get() {
+        throw new DOMException('Storage blocked', 'SecurityError');
+      },
+    });
+  });
+  for (const colorScheme of ['dark', 'light'] as const) {
+    await page.emulateMedia({ colorScheme });
+    await page.goto(colorScheme === 'dark' ? 'privacy/' : 'en/privacy/');
+    await expect(page.locator('html')).toHaveAttribute('data-theme', colorScheme);
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  }
+});
+
 // Build the optional path only in a disposable copy. No environment variable,
 // URL or browser setting can enable it in the uploaded Pages artifact.
 test.describe('post-approval build, all requests intercepted', () => {
@@ -260,6 +276,19 @@ test.describe('post-approval build, all requests intercepted', () => {
       expect(errors).toEqual([]);
     });
   }
+
+  test.describe('JavaScript disabled', () => {
+    test.use({ javaScriptEnabled: false });
+    test('no fallback pixel on either page', async ({ page }) => {
+      const { external } = await intercept(page);
+      for (const path of ['/', '/en/']) {
+        await page.goto(origin + path);
+        await expect(page.locator('#privacy-link')).toBeVisible();
+        await expect(page.locator('noscript img')).toHaveCount(0);
+      }
+      expect(external).toEqual([]);
+    });
+  });
 
   test('audit rejects other ids, extra scripts, pixels, preloads and widened CSP', () => {
     const file = join(copy.path, 'dist/index.html');

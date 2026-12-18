@@ -824,3 +824,18 @@ dialog::backdrop {
   overflow: hidden;
   clip-path: inset(50%);
 }
+
+.privacy {
+  margin-top: 16px;
+}
+.privacy .link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  text-underline-offset: 3px;
+}
+@media print {
+  .privacy {
+    display: none !important;
+  }
+}
