@@ -1,57 +1,76 @@
-# Подключение домена Кройметра
+# Подключение kroymetr.ru
 
-Порядок действий для владельца. Домен ещё не выбран. Сегодня сайт работает по [тестовому адресу](https://whil3true.github.io/linear_cut/). Публикация идёт только из dev по `.github/workflows/pages-preview.yml`. Ветка PR не публикуется. Весь переход до отдельной приёмки выполняется с `INDEX_MODE=PREVIEW`.
+Владелец зарегистрировал `kroymetr.ru`, подтвердил владение в GitHub и настроил записи A, AAAA и CNAME в Timeweb. Основной адрес — `https://kroymetr.ru/` без www. Привязку домена к репозиторию в GitHub Pages и слияние в `dev` выполняет владелец. До отдельного одобрения выпуска действует `PREVIEW` с `noindex,nofollow`.
 
-## До переключения
+## Локальная проверка
 
-1. Выберите основной адрес. Для домена второго уровня можно использовать корень или www. Для отдельного поддомена указывайте его полностью. Проверьте доступ к DNS, сохраните прежние записи, TTL, настройки Pages и SHA последней исправной версии. При необходимости заранее уменьшите TTL.
-2. **Сохраните нужные проекты до смены адреса.** Откройте старый сайт в каждом используемом профиле, запишите исходные параметры, строки деталей и весь склад, включая неиспользованные отрезки. Скачайте CSV и сохраните PDF как контрольные отчёты. CSV содержит только резы и не является резервной копией. Импорта нет. Введённые поля, названия и тема принадлежат localStorage старого origin. Другой протокол, хост или порт создаёт новое хранилище. После перенаправления доступ к старой форме может исчезнуть. На новом адресе проект потребуется ввести заново.
-3. Подтвердите владение доменом в настройках **аккаунта GitHub → Pages → Add a domain**. У регистратора создайте TXT по точному имени и со значением из GitHub. Хостинг DNS иногда добавляет суффикс зоны сам. Проверьте результат через `dig +short TXT <полное-имя-записи>`, нажмите Verify и сохраните запись. Не добавляйте wildcard DNS.
-
-## Локальная репетиция и GitHub Pages
-
-В Bash задайте переменную HOST вручную. Введите только утверждённое имя в нижнем регистре, для кириллицы используйте ASCII/Punycode. Не указывайте путь или протокол.
+В [pages-preview.yml](../.github/workflows/pages-preview.yml) переменные заданы в `jobs.build.env` для всех шагов, включая проверку `dist` и браузерные тесты. Для локального запуска [установите зависимости и Chromium](../README.md#проверки-и-сборка). Выполните команды в Bash из корня репозитория.
 
 ```sh
-read -r HOST
 (
+  set -e
+  export ASTRO_TELEMETRY_DISABLED=1
   export BASE_PATH=/ INDEX_MODE=PREVIEW
-  export APPROVED_DOMAIN="$HOST" SITE_ORIGIN="https://$HOST"
+  export APPROVED_DOMAIN=kroymetr.ru SITE_ORIGIN=https://kroymetr.ru
+  npm run typecheck
+  npm test
   npm run build
-  npm run test:browser -- smoke.spec.ts language.spec.ts english.spec.ts
+  npm run test:browser
 )
-npm run build
 ```
 
-Первая сборка воспроизводит корень с запретом индексации. Последняя восстанавливает тестовый подкаталог. Проверка адреса в коде не подтверждает право собственности и доступность DNS.
+Тесты открывают локальную сборку. Абсолютные ссылки в HTML указывают на выбранный домен. Проверка не подтверждает доступность DNS и HTTPS. После выхода из подоболочки обычный `npm run build` без этих переменных снова соберёт сайт для `/linear_cut/`.
 
-- Подготовьте отдельный PR в dev с переменными в **jobs.build.env** файла `.github/workflows/pages-preview.yml`. Укажите `BASE_PATH: "/"`, `INDEX_MODE: "PREVIEW"`, `APPROVED_DOMAIN` с точным DNS-именем и `SITE_ORIGIN` с HTTPS и тем же именем. Задайте их на весь build job, включая браузерные тесты. Сейчас workflow использует безопасные значения по умолчанию. Создание переменных в Settings само по себе не передаёт их процессу сборки.
-- Согласуйте слияние и смену адреса в одном окне. При разных base и фактическом адресе CSS, PNG и Worker могут временно возвращать 404. Сначала подтвердите домен, затем в **репозитории → Settings → Pages** сохраните **Custom domain** без схемы и пути. Источник оставьте GitHub Actions. При таком деплое файл CNAME в репозитории не требуется. Публикация из dev выполняется после проверок.
-- Добавьте записи DNS для выбранного варианта. Не меняйте почтовые MX или посторонние TXT. Для одной метки исключите конфликтующие записи. Сверьте адреса с [актуальной инструкцией GitHub](https://docs.github.com/en/pages/configuring-a-custom-domain-for-your-github-pages-site/managing-a-custom-domain-for-your-github-pages-site).
+## Переключение владельцем
+
+1. **Сохраните нужные проекты до смены адреса.** Откройте [прежний сайт](https://whil3true.github.io/linear_cut/) в каждом используемом профиле. Запишите исходные параметры, строки деталей и весь склад, включая неиспользованные отрезки. Скачайте CSV и сохраните PDF как контрольные отчёты. CSV содержит только резы. Импорта нет. Введённые поля, названия и тема хранятся в localStorage старого адреса. После перенаправления доступ к старой форме может исчезнуть. На новом домене проект потребуется ввести заново.
+2. Сохраните прежние записи DNS, TTL, настройки Pages и SHA последней исправной версии для отката. Оставьте TXT подтверждения GitHub. Не добавляйте wildcard DNS и не меняйте почтовые MX или посторонние TXT.
+3. Дождитесь успешных проверок PR. В одном окне переключения укажите `kroymetr.ru` в **Settings → Pages → Custom domain** репозитория и примите PR в `dev`. Оставьте источник **GitHub Actions**. Файл `CNAME` в репозитории не требуется. Пока путь сборки и фактический адрес различаются, CSS, PNG и Worker могут возвращать 404.
+4. Дождитесь завершения **Dev Pages preview**. Только `dev` публикуется после успешных проверок. Рабочие ветки и PR сайт не обновляют.
+
+### Проверка DNS и HTTPS
+
+Сверьте записи в Timeweb с [инструкцией GitHub](https://docs.github.com/en/pages/configuring-a-custom-domain-for-your-github-pages-site/managing-a-custom-domain-for-your-github-pages-site). Для выбранной схемы ожидаются следующие значения.
 
 | Имя | Тип | Значение |
 |---|---|---|
-| www или выделенный поддомен | CNAME | `whil3true.github.io.` без https и /linear_cut/ |
-| Корень зоны (@) | ALIAS/ANAME при поддержке DNS-провайдером | `whil3true.github.io.` |
-| Корень зоны вместо ALIAS/ANAME | A | Четыре записи `185.199.108.153`, `185.199.109.153`, `185.199.110.153`, `185.199.111.153` |
+| www | CNAME | `whil3true.github.io.` без https и /linear_cut/ |
+| Корень зоны (@) | A | Четыре записи `185.199.108.153`, `185.199.109.153`, `185.199.110.153`, `185.199.111.153` |
 | Корень зоны с IPv6 в дополнение к A | AAAA | `2606:50c0:8000::153`, `2606:50c0:8001::153`, `2606:50c0:8002::153`, `2606:50c0:8003::153` |
 
-Если нужны корень и www, настройте оба и выберите один основной в Pages. После распространения DNS проверьте `dig +short "$HOST" A`, `dig +short "$HOST" AAAA` и CNAME поддомена. Дождитесь положительной проверки DNS в Pages и выпуска сертификата, затем включите **Enforce HTTPS**. Проверьте сертификат и редирект HTTP → HTTPS. При задержке проверьте конфликтующие адреса, CAA и настройки прокси у DNS-провайдера. См. [подтверждение домена](https://docs.github.com/en/pages/configuring-a-custom-domain-for-your-github-pages-site/verifying-your-custom-domain-for-github-pages) и [HTTPS](https://docs.github.com/en/pages/getting-started-with-github-pages/securing-your-github-pages-site-with-https).
+```sh
+dig +short kroymetr.ru A
+dig +short kroymetr.ru AAAA
+dig +short www.kroymetr.ru CNAME
+```
+
+Дождитесь положительной проверки DNS в Pages и выпуска сертификата, затем включите **Enforce HTTPS**. Проверьте сертификат и редирект HTTP → HTTPS. При задержке проверьте конфликтующие адреса, CAA и настройки прокси у DNS-провайдера. См. [подтверждение домена](https://docs.github.com/en/pages/configuring-a-custom-domain-for-your-github-pages-site/verifying-your-custom-domain-for-github-pages) и [HTTPS](https://docs.github.com/en/pages/getting-started-with-github-pages/securing-your-github-pages-site-with-https).
 
 ## Приёмка PREVIEW на своём домене
 
 ```sh
+HOST=kroymetr.ru
 curl -sSIL "http://$HOST/"
+curl -sSIL "https://$HOST/"
+curl -sSIL "https://www.$HOST/"
 curl -sSIL "https://$HOST/en/"
 curl -sSI "https://$HOST/en/missing-page/"
 curl -sSIL https://whil3true.github.io/linear_cut/
 curl -sSIL https://whil3true.github.io/linear_cut/en/
-for path in / /en/; do
-  curl -fsS "https://$HOST$path" | grep -oE '<(meta name="robots"|link rel="(canonical|alternate)")[^>]*>'
+for path in / /en/ /en/missing-page/; do
+  curl -sS "https://$HOST$path" | grep -oE '<(meta name="robots"|link rel="(canonical|alternate)")[^>]*>'
 done
 ```
 
-Ожидаются 200 для двух страниц, 404 для неизвестного пути, noindex,nofollow в исходном HTML всех трёх. У RU и EN свои canonical, взаимные hreflang, x-default на корень. Проверьте оба старых адреса, фактическую цепочку и сохранение языка. Не предполагайте код и путь редиректа заранее. Если остаётся индексируемая копия, цикл или ошибочный путь, отложите RELEASE. Проверьте в чистом профиле обе темы, шапку, PNG, вызов Worker, карту, PDF и CSV. Убедитесь, что запросы к ресурсам возвращают 200 без /linear_cut/. Пройдите смену языка с заполненным проектом.
+Проверьте исходный HTML до выполнения JavaScript. На всех трёх страницах ожидается `noindex,nofollow`. В сборке PREVIEW нет `sitemap.xml` и `robots.txt`.
+
+| Путь | HTTP | canonical | hreflang |
+|---|---|---|---|
+| `/` | 200 | `https://kroymetr.ru/` | `ru` и `x-default` → `https://kroymetr.ru/`, `en` → `https://kroymetr.ru/en/` |
+| `/en/` | 200 | `https://kroymetr.ru/en/` | Те же три ссылки |
+| `/en/missing-page/` | 404 | Отсутствует | Без `alternate` в `head`, в теле есть переходы на `/` и `/en/` |
+
+Проверьте www и оба старых адреса, фактическую цепочку и сохранение языка. Не предполагайте код и путь редиректа заранее. Если остаётся индексируемая копия, цикл или ошибочный путь, отложите RELEASE. Проверьте в чистом профиле обе темы, шапку, PNG, вызов Worker, карту, PDF и CSV. Убедитесь, что запросы к ресурсам возвращают 200 без /linear_cut/. Пройдите смену языка с заполненным проектом.
 
 ## Открытие индексации только после отдельного решения
 
