@@ -16,7 +16,13 @@ assert.ok(mark && files.filter((f) => f.endsWith('.png')).length === 8, 'Expecte
 const special = indexingFiles(site);
 for (const [file, contents] of Object.entries(special)) assert.equal(text(file), contents);
 const pages = new Map(site.routes.map(({ lang }) => [pathFor('/', lang).slice(1) + 'index.html', lang]));
-assert.deepEqual(files.filter((f) => f.endsWith('.html')).sort(), ['404.html', ...pages.keys()].sort());
+const policies = new Map(
+  site.routes.map(({ lang }) => [pathFor('/', lang).slice(1) + 'privacy/index.html', lang]),
+);
+assert.deepEqual(
+  files.filter((f) => f.endsWith('.html')).sort(),
+  ['404.html', ...pages.keys(), ...policies.keys()].sort(),
+);
 
 // Pin the loader and the full runtime policy independently of the client.
 // Neither is a parser-loaded script, image or preload, even after approval.
@@ -45,22 +51,29 @@ function checkScripts(file, html, enabled) {
   }
   assert.equal(integrations, Number(enabled), file);
   assert.doesNotMatch(html, /mc\.yandex\.|metrika\/tag\.js|\/watch\/115183025/i, file);
-  assert.equal(html.includes('id="consent-question"'), enabled, file);
+  assert.equal(html.includes('id="consent"'), enabled, file);
 }
 
 function checkPage(file, html) {
   const locale = pages.get(file);
+  const policyLocale = policies.get(file);
   checkScripts(file, html, Boolean(locale && analyticsApproved));
   const head = html.split('</head>')[0];
   const robots = locale ? site.robots : 'noindex,nofollow';
-  assert.ok(html.includes(`<html lang="${locale ?? 'ru'}"`), file);
+  assert.ok(html.includes(`<html lang="${locale ?? policyLocale ?? 'ru'}"`), file);
   assert.ok(head.includes(`rel="icon" type="image/png" sizes="64x64" href="${base}favicon.png"`), file);
   assert.deepEqual(head.match(/<meta name="robots"[^>]*>/g), [
     `<meta name="robots" content="${robots}">`,
   ]);
   assert.equal(html.match(/<h1\b/g)?.length, 1, file);
   const expected = [];
+  if (policyLocale) {
+    assert.ok(html.includes('<article id="privacy"'));
+    assert.ok(html.includes('href="' + pathFor(base, policyLocale) + '"'));
+    assert.doesNotMatch(html, /<script[^>]+src=|<form\b|<button\b/i);
+  }
   if (locale) {
+    assert.ok(html.includes(`id="privacy-link" class="link" href="${pathFor(base, locale)}privacy/"`));
     assert.ok(head.includes('<meta name="referrer" content="no-referrer">'));
     assert.ok(html.includes('<main class="ym-hide-content">'));
     assert.ok(html.includes('<form class="stack ym-disable-submit" id="editor"'));
@@ -96,6 +109,7 @@ function checkPage(file, html) {
       assert.ok(html.includes(`id="${url.slice(1)}"`), `Missing target ${url}`);
       continue;
     }
+    if (locale && url === pathFor(base, locale) + 'privacy/') continue;
     if (site.routes.some(({ lang }) => url === pathFor(base, lang))) continue;
     assert.ok(url.startsWith(base) && files.includes(url.slice(base.length)), `Bad local path ${url}`);
   }

@@ -18,8 +18,7 @@ type Ym = ((id: number, method: 'init' | 'destruct', options?: object) => void) 
 };
 export function setupAnalytics(productionBuild: boolean) {
   const host = window as Window & { ym?: Ym; disableYaCounter115183025?: boolean };
-  const allow = document.querySelector<HTMLButtonElement>('#allow')!;
-  const decline = document.querySelector<HTMLButtonElement>('#decline')!;
+  const consent = document.querySelector<HTMLInputElement>('#consent')!;
   const status = document.querySelector<HTMLElement>('#consent-status')!;
 
   function readChoice(): Choice | undefined {
@@ -130,8 +129,7 @@ export function setupAnalytics(productionBuild: boolean) {
       current = undefined;
       message = status.dataset.unsaved!;
     }
-    allow.setAttribute('aria-pressed', String(current === 'allow'));
-    decline.setAttribute('aria-pressed', String(current === 'decline'));
+    consent.checked = current === 'allow';
     status.textContent = current === 'allow' && stopped ? status.dataset.next! : message;
     try {
       if (current !== 'allow') stop();
@@ -141,9 +139,8 @@ export function setupAnalytics(productionBuild: boolean) {
     }
   }
 
-  allow.onclick = () => sync('allow');
-  decline.onclick = () => sync('decline');
-  allow.disabled = decline.disabled = false;
+  consent.onchange = () => sync(consent.checked ? 'allow' : 'decline');
+  consent.disabled = false;
   window.addEventListener('storage', (event) => {
     if (event.key === key || event.key === null) sync();
   });

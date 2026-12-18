@@ -1,57 +1,33 @@
 ---
 import { analyticsApproved } from '../site.ts';
-import { translator, type Locale } from '../i18n/shared.ts';
+import { pathFor, translator, type Locale } from '../i18n/shared.ts';
 import '../styles/privacy.css';
 
 interface Props { locale: Locale }
 const { locale } = Astro.props;
 const t = translator(locale);
-const title = analyticsApproved
-  ? t('Приватность и аналитика', 'Privacy and analytics')
-  : t('Приватность', 'Privacy');
+const title = t('Политика конфиденциальности', 'Privacy policy');
 ---
-<section id="privacy" aria-labelledby="privacy-title">
-  <details>
-    <summary id="privacy-title">{title}</summary>
-    <p>{t(
-      'Кройметр рассчитывает раскрой в браузере. Черновик и тема хранятся на устройстве. Имена, размеры, состав проекта и содержимое PDF и CSV в Метрику не передаются.',
-      'Kroymetr calculates your plan in the browser. Your draft and theme stay on this device. Names, dimensions, project contents, PDFs and CSV data are excluded from analytics.',
-    )}</p>
-    {!analyticsApproved && <p>{t(
-      'Сбор статистики отключён. Чтобы удалить черновик, нажмите «Очистить проект». Тему можно сбросить в настройках данных сайта в браузере.',
-      'Analytics is off. Select “Clear project” to delete the draft. Clear site data in your browser to reset the theme.',
-    )}</p>}
-    {analyticsApproved && <>
-    <p>{t(
-      'Только с вашего согласия Яндекс Метрика (счётчик 115183025) собирает статистику посещений русской и английской страниц. Яндекс получает адрес языковой страницы, время визита, IP-адрес, данные браузера, устройства и идентификаторы cookie. Например, cookie _ym_uid различает посетителей и хранится до года.',
-      'Only with your consent will Yandex Metrica (tag 115183025) measure visits to the Russian and English pages. Yandex receives the language page address, visit time, IP address, browser and device information, and cookie identifiers. For example, the _ym_uid cookie identifies returning visitors for up to a year.',
-    )}</p>
-    <p>{t(
-      'Выбор действует в этом браузере для обоих языков 180 дней. Отозвать согласие можно здесь кнопкой «Отклонить». Это остановит сбор, но не удалит уже переданные данные. Удалить cookie можно в настройках браузера. Доступно также расширение «Блокировщик Яндекс Метрики».',
-      'Your choice applies to both languages in this browser for 180 days. Select “Decline” here to withdraw consent. This stops further collection. Data already sent remains with Yandex. You can clear cookies in your browser settings or install the Yandex Metrica opt-out extension.',
-    )}</p>
-    </>}
-  </details>
+<footer class="privacy">
+  <a id="privacy-link" class="link" href={pathFor(import.meta.env.BASE_URL, locale) + 'privacy/'}
+    target="_blank" rel="noopener noreferrer" title={t('Откроется в новой вкладке', 'Opens in a new tab')}>{title}</a>
   {analyticsApproved && <>
-  <div class="consent">
-    <p id="consent-question">{t(
-      'Разрешить Яндекс Метрике использовать cookie для статистики посещений? Калькулятор работает и без них.',
-      'Allow Yandex Metrica to use cookies to measure visits? The calculator works without them.',
-    )}</p>
-    <div role="group" aria-labelledby="consent-question">
-      <button type="button" disabled id="decline">{t('Отклонить', 'Decline')}</button>
-      <button type="button" disabled id="allow">{t('Разрешить', 'Allow')}</button>
-    </div>
-  </div>
-  <p role="status" id="consent-status" data-unsaved={t(
-    'Не удалось сохранить выбор. Аналитика отключена на этой странице. Проверьте настройки хранения данных в браузере.',
-    'Could not save your choice. Analytics is off on this page. Check your browser storage settings.',
-  )} data-next={t(
-    'Согласие сохранено. Аналитика возобновится со следующей загрузки страницы.',
-    'Consent saved. Analytics will resume on the next page load.',
-  )}></p>
+    <label class="check">
+      <input type="checkbox" id="consent" disabled />
+      {t(
+        'Разрешаю Яндекс Метрике использовать cookie и обрабатывать мои данные для статистики посещений.',
+        'I allow Yandex Metrica to use cookies and process my data to measure visits.',
+      )}
+    </label>
+    <p role="status" id="consent-status" data-unsaved={t(
+      'Выбор не сохранён. Аналитика отключена на этой странице. Проверьте настройки хранения данных в браузере.',
+      'Could not save your choice. Analytics is off on this page. Check your browser storage settings.',
+    )} data-next={t(
+      'Согласие сохранено. Аналитика возобновится со следующей загрузки страницы.',
+      'Consent saved. Analytics will resume on the next page load.',
+    )}></p>
   </>}
-</section>
+</footer>
 <script>
   import { analyticsApproved } from '../site.ts';
   import { setupAnalytics } from '../analytics.ts';
