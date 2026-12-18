@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, extname } from 'node:path';
-import { siteConfig, indexingFiles } from '../src/site.ts';
+import { analyticsApproved, siteConfig, indexingFiles } from '../src/site.ts';
 import { languages, pathFor } from '../src/i18n/shared.ts';
 import { pageCopy } from '../src/i18n/page.ts';
 
@@ -18,8 +18,39 @@ for (const [file, contents] of Object.entries(special)) assert.equal(text(file),
 const pages = new Map(site.routes.map(({ lang }) => [pathFor('/', lang).slice(1) + 'index.html', lang]));
 assert.deepEqual(files.filter((f) => f.endsWith('.html')).sort(), ['404.html', ...pages.keys()].sort());
 
+// Pin the loader and the full runtime policy independently of the client.
+// Neither is a parser-loaded script, image or preload, even after approval.
+const tag = 'https://mc.yandex.ru/metrika/tag.js?id=115183025';
+const policy =
+  "script-src 'self' https://mc.yandex.ru/metrika/tag.js; " +
+  "connect-src 'self' https://mc.yandex.ru/watch/115183025 https://mc.yandex.com/watch/115183025; " +
+  "img-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'";
+const networkURL = /(?:https?:)?\/\/[^\s"'`<>]+/gi;
+
+function checkScripts(file, html, enabled) {
+  let integrations = 0;
+  for (const [, attributes, body] of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)) {
+    if (attributes === ' type="application/ld+json"') continue;
+    let code = body;
+    if (enabled && attributes === ' type="module"' && body.includes(tag)) {
+      for (const literal of [tag, policy]) {
+        const quoted = ['"', "'", '`'].map((q) => q + literal + q).find((s) => code.includes(s));
+        assert.ok(quoted, 'Expected exact Metrica tag and CSP literals');
+        code = code.replace(quoted, '');
+        html = html.replace(quoted, '');
+      }
+      integrations++;
+    }
+    assert.doesNotMatch(code, networkURL, file);
+  }
+  assert.equal(integrations, Number(enabled), file);
+  assert.doesNotMatch(html, /mc\.yandex\.|metrika\/tag\.js|\/watch\/115183025/i, file);
+  assert.equal(html.includes('id="consent-question"'), enabled, file);
+}
+
 function checkPage(file, html) {
   const locale = pages.get(file);
+  checkScripts(file, html, Boolean(locale && analyticsApproved));
   const head = html.split('</head>')[0];
   const robots = locale ? site.robots : 'noindex,nofollow';
   assert.ok(html.includes(`<html lang="${locale ?? 'ru'}"`), file);
@@ -30,6 +61,9 @@ function checkPage(file, html) {
   assert.equal(html.match(/<h1\b/g)?.length, 1, file);
   const expected = [];
   if (locale) {
+    assert.ok(head.includes('<meta name="referrer" content="no-referrer">'));
+    assert.ok(html.includes('<main class="ym-hide-content">'));
+    assert.ok(html.includes('<form class="stack ym-disable-submit" id="editor"'));
     const copy = pageCopy(locale);
     const canonical = site.url(locale);
     assert.ok(head.includes(`<title>${copy.title}</title>`));
@@ -80,7 +114,8 @@ for (const f of files) {
     /svg|@font-face|\.woff2?|\.ttf|\.otf|\.eot|\.eps\b|\.emf\b|\.wmf\b|\.ai\b|data:image|asset_inbox|prototypes\/|<object\b|<embed\b|<iframe\b/i,
     f,
   );
-  assert.doesNotMatch(src, /(?:(?:src|href)\s*=|url\(|@import)\s*["']?(?:https?:)?\/\//i, f);
+  if (f.endsWith('.js') || f.endsWith('.css')) assert.doesNotMatch(src, networkURL, f);
+  assert.doesNotMatch(src, /(?:(?:src|href)\s*=|url\(|@import)\s*["'`]?(?:https?:)?\/\//i, f);
   if (src.includes(base + worker)) workerLinked = true;
 }
 assert.ok(workerLinked);
