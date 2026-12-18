@@ -1,11 +1,12 @@
 ---
+import type { PageCopy } from '../i18n/page.ts';
 import Slot from './Slot.astro';
-import { topics, type Topic } from '../ui/topics.ts';
-interface Props { topic: Topic }
-const {topic} = Astro.props;
-const label = topic==='guide' ? topics.guide : 'Помощь — ' + topics[topic];
+import type { Topic } from '../i18n/topics.ts';
+interface Props { copy: PageCopy;  topic: Topic }
+const {copy,topic} = Astro.props;
+const label = topic==='guide' ? copy.topics.guide : copy.helpPrefix + copy.topics[topic];
 ---
 <button type="button" class="help-button" data-help={topic} aria-label={label} title={label} aria-haspopup="dialog">
   <Slot name="help"/>
-  {topic==='guide' && <span>Как пользоваться</span>}
+  {topic==='guide' && <span>{copy.howTo}</span>}
 </button>

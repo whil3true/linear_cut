@@ -313,7 +313,7 @@ for (const length of [1, 5000]) {
     });
     const pages = printed.trim().split('\f');
     expect(pages.every((s) => s.trim())).toBeTruthy();
-    expect(pages.at(-1)).toContain('Рассчитано в Liner Cut');
+    expect(pages.at(-1)).toContain('Рассчитано в калькуляторе «Кройметр»');
     const lines = printed
       .split('\n')
       .map((s) => s.replace(/\s/g, ''))

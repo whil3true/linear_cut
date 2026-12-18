@@ -1,9 +1,11 @@
-import { defaults, isMode, LIMIT, modes, nextId, type Project } from '../domain/project.ts';
+import { editorCopy as copy } from '../i18n/messages.ts';
+import { defaults, isMode, LIMIT, nextId, type Project } from '../domain/project.ts';
 import { parse, lengthOf, quantityOf, type Issue } from '../domain/parse.ts';
-import { rowTitle } from '../io/labels.ts';
+import { units, words, mm } from '../i18n/current.ts';
+import { issueMessage, settings } from '../i18n/fields.ts';
 import type { EditorDraft } from '../io/storage.ts';
 import { tooLong } from '../solver/solve.ts';
-import { el, input, create, button, colour, dot, mm } from './dom.ts';
+import { el, input, create, colour } from './dom.ts';
 import { dimension } from './material.ts';
 import { refreshHint, setError } from './fieldHint.ts';
 
@@ -66,13 +68,15 @@ export function editor(changed: (draft: EditorDraft, dataChanged?: boolean) => v
       ? tooLong(parsed.project).map((id) => ({
           field: id + '.length',
           code: 'length',
-          message: 'Не помещается с учётом пропила и торцовок. Проверьте длину или склад.',
+          message: copy.tooLong,
         }))
-      : parsed.issues.filter(({ field, code }) => {
-          if (code === 'empty') return submit;
-          if (!field.endsWith('.length')) return true;
-          return !!input(field).value || touched.has(field.split('.')[0]);
-        });
+      : parsed.issues
+          .filter(({ field, code }) => {
+            if (code === 'empty') return submit;
+            if (!field.endsWith('.length')) return true;
+            return !!input(field).value || touched.has(field.split('.')[0]);
+          })
+          .map((issue) => ({ ...issue, message: issueMessage(issue) }));
     const invalid = new Set(issues.map((issue) => issue.field));
     function update(id: string, message: string) {
       if (id === 'parts' || id === 'stock') {
@@ -96,7 +100,7 @@ export function editor(changed: (draft: EditorDraft, dataChanged?: boolean) => v
         const list = id.startsWith('s') ? 'stock' : 'parts';
         toggleNames(list, true);
       }
-      el('feedback').textContent = 'Проверьте выделенные поля.';
+      el('feedback').textContent = copy.fix;
       if (id === 'parts' || id === 'stock') {
         const add = el<HTMLButtonElement>(id + '-add');
         if (add.disabled) focusField(input(draft[id][0].id + '.quantity'));
@@ -110,9 +114,7 @@ export function editor(changed: (draft: EditorDraft, dataChanged?: boolean) => v
     const stockScale = Math.max(length ?? 0, ...stockLengths);
     const reference = Math.max(quantityOf(draft.limit, true) === 0 ? 0 : (length ?? 0), ...stockLengths);
     el('reference').textContent =
-      draft.stock.length > 0
-        ? 'Общая шкала деталей — ' + (reference ? mm(reference) : 'нет материала')
-        : '';
+      draft.stock.length > 0 ? copy.scale + (reference ? mm(reference) : copy.none) : '';
     for (const list of lists) {
       for (const row of draft[list]) {
         const n = lengthOf(row.length);
@@ -128,9 +130,9 @@ export function editor(changed: (draft: EditorDraft, dataChanged?: boolean) => v
     }
     const stockCount = draft.stock.reduce((sum, s) => sum + (quantityOf(s.quantity) ?? 0), 0);
     el('available').textContent = issues.some((i) => /^s\d|^stock$/.test(i.field))
-      ? 'Есть ошибка'
+      ? copy.error
       : draft.stock.length
-        ? stockCount + ' шт.'
+        ? units(stockCount)
         : '';
     const extra = ['start', 'end', 'threshold', 'limit'];
     const extraErrors = issues.filter((i) => extra.includes(i.field));
@@ -140,8 +142,8 @@ export function editor(changed: (draft: EditorDraft, dataChanged?: boolean) => v
     el('settings-values').textContent = extraErrors.some((i) => i.code !== 'trim')
       ? ''
       : customSettings()
-        ? `Торцовка ${draft.start} / ${draft.end} мм · Порог ${draft.threshold} мм · ${draft.limit ? 'Лимит ' + draft.limit + ' шт.' : 'Без лимита'} · ${modes[draft.mode]}`
-        : 'Без торцовки · Порог 200 мм · Без лимита';
+        ? settings(draft)
+        : words.initialSettings;
     refreshHint(submit);
     return parsed.ok ? parsed.project : null;
   }
@@ -162,79 +164,50 @@ export function editor(changed: (draft: EditorDraft, dataChanged?: boolean) => v
     el(list).classList.toggle('names', visible);
   }
 
+  // Astro renders the first empty row at its natural height before JS loads.
+  // Keep the original as the common template for both editors and all resets.
+  // Until this synchronous setup, edits to the static defaults would be lost on restore.
+  for (const field of el('editor').querySelectorAll<HTMLInputElement>('input')) field.disabled = false;
+  const template = el('parts').querySelector<HTMLElement>('.part')!;
   function render(list: List) {
-    const parts = list === 'parts';
-    const noun = parts ? 'детали' : 'остатка';
     const container = el(list);
     const fragment = document.createDocumentFragment();
     const rows = draft[list];
     input(list + '-names').parentElement!.hidden = !rows.length;
     for (const [index, row] of rows.entries()) {
-      const root = create('div', 'part');
-      const position = noun + ' ' + (index + 1);
-      const field = (key: 'length' | 'quantity' | 'label', title: string) => {
-        const node = create('input');
+      const root = template.cloneNode(true) as HTMLElement;
+      const number = index + 1;
+      root.querySelector('strong')!.textContent = words.row.title(list, number);
+      root.querySelector<HTMLElement>('.dot')!.style.backgroundColor = colour(row.id);
+      for (const key of ['length', 'quantity', 'label'] as const) {
+        const node = root.querySelector<HTMLInputElement>(`[data-field="${key}"]`)!;
         node.id = row.id + '.' + key;
         node.value = row[key];
-        node.ariaLabel = title + ' ' + position;
-        node.inputMode = key === 'length' ? 'decimal' : key === 'quantity' ? 'numeric' : 'text';
-        node.setAttribute('aria-describedby', node.id + '-error');
+        node.ariaLabel = words.row.field(key, list, number);
+        const note = create('small', 'error');
+        note.id = node.id + '-error';
+        note.hidden = true;
+        root.append(note);
+        node.setAttribute('aria-describedby', note.id);
         node.oninput = () => {
           if (key === 'length') touched.add(row.id);
           row[key] = node.value;
           edit();
         };
-        return node;
+      }
+      const remove = root.querySelector('button')!;
+      remove.ariaLabel = remove.title = words.row.remove(list, number);
+      remove.onclick = () => {
+        touched.delete(row.id);
+        rows.splice(index, 1);
+        render(list);
+        edit();
+        const focus = rows[index] ?? rows[index - 1];
+        focusField(el(focus ? focus.id + '.length' : list + '-add'));
       };
-      const length = field('length', 'Длина');
-      const unit = create('div', 'unit control');
-      length.placeholder = 'Длина';
-      unit.append(length, create('span', 'suffix', 'мм'));
-      const qty = create('div', 'unit control');
-      const count = field('quantity', 'Количество');
-      qty.append(count, create('span', 'suffix', 'шт.'));
-      const remove = button(
-        '',
-        'Удалить ' + (parts ? 'деталь ' : 'остаток ') + (index + 1),
-        () => {
-          touched.delete(row.id);
-          rows.splice(index, 1);
-          render(list);
-          edit();
-          const focus = rows[index] ?? rows[index - 1];
-          focusField(el(focus ? focus.id + '.length' : list + '-add'));
-        },
-        'remove',
-      );
-      remove.append(create('span', '', '×'));
-      const track = create('div', 'preview');
-      const meter = create('b');
+      const meter = root.querySelector('b')!;
       meter.id = row.id + '-meter';
       meter.style.backgroundColor = colour(row.id);
-      const bar = create('span', 'meter');
-      bar.append(meter);
-      track.append(bar);
-      const label = field('label', 'Название');
-      const name = create('div', 'label control');
-      name.append(label);
-      label.placeholder = 'Название (по желанию)';
-      const heading = create('div', 'row-title');
-      heading.append(dot(row.id), create('strong', '', rowTitle(list, index + 1)));
-      root.append(
-        heading,
-        create('span', 'quantity-title', 'Количество'),
-        unit,
-        qty,
-        remove,
-        track,
-        name,
-      );
-      for (const node of [length, count, label]) {
-        const note = create('small', 'error');
-        note.id = node.id + '-error';
-        note.hidden = true;
-        root.append(note);
-      }
       fragment.append(root);
     }
     container.replaceChildren(fragment);

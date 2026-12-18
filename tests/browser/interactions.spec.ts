@@ -7,6 +7,9 @@ test('keyboard inputs, deletion, validation, reset, theme and local recovery', a
 }) => {
   await page.goto('./');
   await page.keyboard.press('Tab');
+  await expect(page.locator('#language')).toBeFocused();
+  await expect(page.locator('#language')).toHaveCSS('outline-style', 'solid');
+  await page.keyboard.press('Tab');
   await expect(page.locator('#light')).toBeFocused();
   await page.keyboard.press('Tab');
   await page.keyboard.press('Enter');
@@ -99,7 +102,7 @@ test('stock priorities, safe export and actual print PDF', async ({ tool: page }
   const printed = execFileSync('pdftotext', [pdf, '-'], { encoding: 'utf8' }).replace(/\s+/g, ' ');
   for (const value of [
     'Карта раскроя материала',
-    'Рассчитано в Liner Cut',
+    'Рассчитано в калькуляторе «Кройметр»',
     'Деталь №1',
     'Полка А',
     'Полка Б',
@@ -236,5 +239,5 @@ test('long A4 sequence repeats its bar and column headings with every coordinate
   records.forEach((line, i) =>
     expect(line).toBe(i + 1 + 'Деталь№1·ВертикальА30,5' + mm(i * 335) + '–' + mm(i * 335 + 305)),
   );
-  expect(pages.at(-1)).toContain('Рассчитано в Liner Cut');
+  expect(pages.at(-1)).toContain('Рассчитано в калькуляторе «Кройметр»');
 });

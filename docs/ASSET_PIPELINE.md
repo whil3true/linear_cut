@@ -1,5 +1,5 @@
 # Raster asset pipeline — v0.1
-2026-12-12. Owner-approved workflow for Liner Cut.
+2026-12-12. Owner-approved workflow for Kroymetr.
 
 ## Policy
 Production graphics, icons, logos and illustrations use raster images only. No SVG files, inline SVG, vector icon libraries (including libraries that render SVG), vector image formats, icon fonts as graphic substitutes, or embedded SVG in CSS/data URLs. Do not copy vector elements from the historical HTML prototype into production. Standard HTML/CSS layout, borders, native controls, plain text labels and data-driven geometry (HTML/CSS proportional bars, Canvas raster rendering if required) are allowed: they are functional UI, not vector image assets. Keep the cutting map and previews dynamic and derived from validated data. Do not generate static pictures of calculated results.

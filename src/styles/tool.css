@@ -205,8 +205,36 @@ main {
   font-size: 13px;
   margin-left: 6px;
 }
-.theme {
+#language {
   margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 44px;
+  min-width: 62px;
+  border-radius: 10px;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1;
+  background: var(--field);
+  color: var(--muted);
+  text-decoration: none;
+  user-select: none;
+}
+#language span {
+  text-box: trim-both cap alphabetic;
+}
+#language .current {
+  color: var(--strong);
+  font-weight: 800;
+}
+@media (hover: hover) and (pointer: fine) {
+  #language:hover {
+    background: var(--rest);
+  }
+}
+.theme {
   display: flex;
   align-items: center;
   gap: 6px;

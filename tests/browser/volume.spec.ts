@@ -65,7 +65,7 @@ for (const [name, draft] of Object.entries(samples)) {
     const lastNumber = draft.parts.findIndex((p) => p.id === last.cuts.at(-1)!.part.id) + 1;
     const compact = printText.replace(/\s/g, '');
     expect(compact).toContain('Деталь№' + lastNumber);
-    expect(compact).toContain('РассчитановLinerCut');
+    expect(compact).toContain('Рассчитановкалькуляторе«Кройметр»');
     expect(
       printText
         .trim()

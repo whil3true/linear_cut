@@ -1,17 +1,18 @@
 ---
+import type { PageCopy } from '../i18n/page.ts';
 import HelpButton from './HelpButton.astro';
-interface Props {id:string; title:string; value:string; count?:boolean}
-const {id,title,value,count}=Astro.props;
+interface Props { copy: PageCopy; id:string; title:string; value:string; count?:boolean}
+const {copy,id,title,value,count}=Astro.props;
 ---
 <div class="field">
   <div class="field-title">
     <label for={id}>{title}</label>
-    {id==='kerf' && <HelpButton topic="kerf"/>}
+    {id==='kerf' && <HelpButton copy={copy} topic="kerf"/>}
   </div>
   <div class="unit control">
-    <input id={id} value={value} inputmode={count?'numeric':'decimal'} placeholder={count?'Без лимита':undefined}
+    <input disabled id={id} value={value} inputmode={count?'numeric':'decimal'} placeholder={count?copy.noLimit:undefined}
       aria-describedby={id+'-error'} autocomplete="off" />
-    <span class="suffix">{count?'шт.':'мм'}</span>
+    <span class="suffix">{count?copy.pcs:copy.mm}</span>
   </div>
   <small class="error" id={id+'-error'} hidden></small>
 </div>

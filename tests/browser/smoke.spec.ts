@@ -18,7 +18,7 @@ test('production path, live Worker, example, responsive map, CSV, stale guards a
   const event = page.waitForEvent('download');
   await page.locator('#csv').click();
   const file = await event;
-  expect(file.suggestedFilename()).toBe('liner-cut.csv');
+  expect(file.suggestedFilename()).toBe('Кройметр.csv');
   const csv = await (await file.createReadStream()).toArray();
   expect(Buffer.concat(csv).toString('utf8').trim().split('\r\n')).toHaveLength(7);
   await page.locator('#kerf').fill('3,1');
@@ -26,7 +26,11 @@ test('production path, live Worker, example, responsive map, CSV, stale guards a
   await expect(page.locator('#csv')).toBeHidden();
   await expect(page.locator('#print')).toBeHidden();
   await page.goto('404.html');
-  await expect(page.locator('a')).toHaveAttribute('href', new URL(baseURL!).pathname);
+  await expect(page.locator('a[hreflang=ru]')).toHaveAttribute('href', new URL(baseURL!).pathname);
+  await expect(page.locator('a[hreflang=en]')).toHaveAttribute(
+    'href',
+    new URL(baseURL!).pathname + 'en/',
+  );
 });
 
 test('raster slots retain geometry and controls without images', async ({ page }) => {

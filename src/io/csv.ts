@@ -1,26 +1,26 @@
-import { modes } from '../domain/project.ts';
+import { csvFormat } from '../i18n/export.ts';
+import type { Locale } from '../i18n/shared.ts';
 import type { Plan } from '../solver/verify.ts';
-import { kinds, rowNumber } from './labels.ts';
+import { rowNumber } from './labels.ts';
 
 const mm = (value: number) => value / 10;
-function cell(value: string | number) {
-  if (typeof value === 'number') return String(value).replace('.', ',');
-  // Excel can still evaluate a quoted formula. Prefix suspicious user text with an apostrophe.
-  const safe = /^[\s\p{Cf}]*[=+\-@＝＋－＠]/u.test(value) ? "'" + value : value;
-  return '"' + safe.replaceAll('"', '""') + '"';
-}
+export function csv(plan: Plan, interrupted = false, locale: Locale = 'ru') {
+  const format = csvFormat(locale);
+  function cell(value: string | number) {
+    if (typeof value === 'number') return String(value).replace('.', format.decimal);
+    // Excel can still evaluate a quoted formula. Prefix suspicious user text with an apostrophe.
+    const safe = /^[\s\p{Cf}]*[=+\-@＝＋－＠]/u.test(value) ? "'" + value : value;
+    return '"' + safe.replaceAll('"', '""') + '"';
+  }
 
-export function csv(plan: Plan, interrupted = false) {
   const p = plan.project;
-  const lines = [
-    'Заготовка №;Источник;Остаток на складе №;Название остатка;Длина заготовки, мм;Рез №;Деталь №;Название детали;Длина детали, мм;Начало, мм;Конец до пропила, мм;Пропил, мм;Торцовка в начале, мм;Торцовка в конце, мм;Остаток, мм;Вид остатка;Порог полезного остатка, мм;Стандартная заготовка, мм;Лимит новых заготовок, шт.;Приоритет раскроя;Версия модели;Поиск',
-  ];
+  const lines = [format.columns.join(format.separator)];
   for (const b of plan.bars) {
     b.cuts.forEach(({ part, from, to }, i) => {
       lines.push(
         [
           b.number,
-          b.stock ? 'Склад' : 'Новая заготовка',
+          b.stock ? format.stock : format.fresh,
           b.stock ? rowNumber(p, b.stock) : '',
           b.stock?.label ?? '',
           mm(b.length),
@@ -34,16 +34,16 @@ export function csv(plan: Plan, interrupted = false) {
           mm(p.start),
           mm(p.end),
           mm(b.remainder),
-          kinds[b.kind],
+          format.kinds[b.kind],
           mm(p.threshold),
           mm(p.standard),
           p.limit ?? '',
-          modes[p.mode],
+          format.modes[p.mode],
           p.model,
-          interrupted ? 'Остановлен по времени' : 'Эвристика',
+          interrupted ? format.stopped : format.search,
         ]
           .map(cell)
-          .join(';'),
+          .join(format.separator),
       );
     });
   }

@@ -4,7 +4,7 @@ export const slots = {
   day: { file: 'theme-day.png', width: 20, height: 20, text: '☀︎' },
   night: { file: 'theme-night.png', width: 20, height: 20, text: '☾' },
   help: { file: 'help.png', width: 18, height: 18, text: '?' },
-  verified: { file: 'verified.png', width: 16, height: 16, text: 'ОК' },
+  verified: { file: 'verified.png', width: 16, height: 16, text: 'OK' },
   purchase: { file: 'purchase.png', width: 28, height: 24, text: '' },
   remainder: { file: 'remainder.png', width: 28, height: 24, text: '' },
 } as const;

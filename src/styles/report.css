@@ -184,7 +184,7 @@
     text-align: left;
   }
   .cut-section .sequence td:first-child::before {
-    content: 'Рез №' / '';
+    content: attr(data-label) / '';
   }
   .cut-section .sequence td:nth-child(2) {
     font-weight: 600;
@@ -201,7 +201,7 @@
     content: attr(data-label) / '';
   }
   .cut-section .sequence .cut-value span::after {
-    content: '\a0мм' / '';
+    content: attr(data-unit) / '';
   }
 }
 

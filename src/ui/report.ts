@@ -1,11 +1,12 @@
-import { modes } from '../domain/project.ts';
-import { kinds, rowName } from '../io/labels.ts';
+import { reportCopy as copy } from '../i18n/messages.ts';
+import { locale, rowName, units, words, mm, num, size } from '../i18n/current.ts';
+import { remainderNames } from '../i18n/export.ts';
 import type { Plan } from '../solver/verify.ts';
-import { addRow, button, create, mm, num, size, table } from './dom.ts';
+import { addRow, button, create, table } from './dom.ts';
 import { description, diagram, type Group } from './map.ts';
 
-export const limitation = 'Минимальное количество новых заготовок не гарантируется.';
-const units = (n: number) => num(n) + ' шт.';
+export const limitation = copy.limitation;
+const kinds = remainderNames(locale);
 const usage = (plan: Plan) => num(plan.totals.utilization * 100) + '%';
 
 function category(title: string, facts: [string, string][]) {
@@ -25,43 +26,39 @@ export function summary(plan: Plan) {
   const { project: p, score: s, totals: t } = plan;
   const stats = create('div', 'stats');
   stats.append(
-    category('Исходные параметры', [
-      ['Стандартная заготовка', mm(p.standard)],
-      ['Ширина пропила', mm(p.kerf)],
-      ['Торцовка в начале', mm(p.start)],
-      ['Торцовка в конце', mm(p.end)],
-      ['Порог полезного остатка', mm(p.threshold)],
-      ['Лимит новых заготовок', p.limit === null ? 'Без ограничения' : units(p.limit)],
-      ['Приоритет раскроя', modes[p.mode]],
+    category(copy.inputs, [
+      [copy.standard, mm(p.standard)],
+      [copy.kerf, mm(p.kerf)],
+      [copy.start, mm(p.start)],
+      [copy.end, mm(p.end)],
+      [copy.threshold, mm(p.threshold)],
+      [copy.limit, p.limit === null ? copy.unlimited : units(p.limit)],
+      [copy.priority, words.modes[p.mode]],
     ]),
-    category('Использование материала', [
-      ['Необходимо новых заготовок', units(s.purchases)],
-      ['Использовано складских остатков', units(t.stockCount) + ' · ' + mm(s.stockLength)],
-      ['Всего исходного материала', mm(t.used)],
-      ['Готовые детали', units(t.count)],
-      ['Суммарная длина деталей', mm(t.finished)],
-      ['Использование материала', usage(plan)],
+    category(copy.use, [
+      [copy.purchases, units(s.purchases)],
+      [copy.stock, units(t.stockCount) + ' · ' + mm(s.stockLength)],
+      [copy.total, mm(t.used)],
+      [copy.finished, units(t.count)],
+      [copy.length, mm(t.finished)],
+      [copy.use, usage(plan)],
     ]),
-    category('Остатки и потери', [
-      ['Общий остаток', mm(t.remainder)],
-      ['Полезные остатки', units(s.useful.length) + ' · ' + mm(t.useful)],
-      ['Общие потери', mm(s.waste)],
-      ['Потери на пропил', mm(t.kerf)],
-      ['Потери на торцовку', mm(t.trim)],
-      ['Короткие отходы', mm(t.scrap)],
+    category(copy.balance, [
+      [copy.left, mm(t.remainder)],
+      [copy.useful, units(s.useful.length) + ' · ' + mm(t.useful)],
+      [copy.waste, mm(s.waste)],
+      [copy.sawdust, mm(t.kerf)],
+      [copy.trims, mm(t.trim)],
+      [copy.scrap, mm(t.scrap)],
     ]),
-    create(
-      'p',
-      'note',
-      'Короткие отходы входят и в общий остаток, и в потери. Торцовка уже включает торцевой рез.',
-    ),
+    create('p', 'note', copy.note),
   );
   if (p.stock.length) {
     const used = new Map<string, number>();
     for (const b of plan.bars) if (b.stock) used.set(b.stock.id, (used.get(b.stock.id) ?? 0) + 1);
-    const stock = table(['Остаток на складе', 'Длина, мм', 'Взято, шт.', 'Осталось, шт.']);
+    const stock = table([copy.offcut, copy.lengthColumn, copy.used, copy.remaining]);
     stock.className = 'inventory';
-    stock.createCaption().textContent = 'Складские остатки до и после раскроя';
+    stock.createCaption().textContent = copy.inventory;
     for (const r of p.stock) {
       const n = used.get(r.id) ?? 0;
       addRow(stock, [rowName(p, r), size(r.length), String(n), String(r.quantity - n)]);
@@ -74,14 +71,8 @@ export function summary(plan: Plan) {
 export function sequenceHeading(plan: Plan) {
   const heading = create('div', 'sequence-heading');
   heading.append(
-    create('h3', '', 'Последовательность раскроя'),
-    create(
-      'p',
-      'note',
-      'Координаты от начала заготовки до пропила. Пропил ' +
-        mm(plan.project.kerf) +
-        ' после каждой детали, включая последнюю.',
-    ),
+    create('h3', '', copy.sequence),
+    create('p', 'note', copy.coordinates + mm(plan.project.kerf) + copy.perPart),
   );
   return heading;
 }
@@ -94,7 +85,7 @@ function barInfo(group: Group, plan: Plan) {
 }
 
 function cutTable(title: string) {
-  const t = table(['Рез', 'Деталь', 'Длина, мм', 'Начало – конец, мм']);
+  const t = table([copy.cut, copy.part, copy.lengthColumn, copy.range]);
   t.className = 'sequence';
   const columns = create('colgroup');
   for (let i = 0; i < 4; i++) columns.append(create('col'));
@@ -126,7 +117,7 @@ function fillCuts(
 }
 
 const pageSize = 50;
-const plural = new Intl.PluralRules('ru');
+const plural = new Intl.PluralRules(locale);
 
 export function cutSection(group: Group, plan: Plan, selected: () => string) {
   const section = create('details', 'cut-section');
@@ -134,9 +125,9 @@ export function cutSection(group: Group, plan: Plan, selected: () => string) {
   const { source, rest } = barInfo(group, plan);
   const count = group.bar.cuts.length;
   const form = plural.select(count);
-  const noun = form === 'one' ? 'деталь' : form === 'few' ? 'детали' : 'деталей';
+  const noun = form === 'one' ? copy.one : form === 'few' ? copy.few : copy.many;
   const label = create('span', '', source);
-  label.append(create('span', 'cut-info', num(count) + ' ' + noun + ' на заготовку · ' + rest));
+  label.append(create('span', 'cut-info', num(count) + ' ' + noun + copy.onStock + rest));
   summary.append(label);
   const content = create('div');
   section.append(summary, content);
@@ -156,13 +147,16 @@ export function cutSection(group: Group, plan: Plan, selected: () => string) {
       fillCuts(t, group, plan, start, end, selected());
       for (const row of t.tBodies[0].rows) {
         row.role = 'row';
+        row.cells[0].dataset.label = copy.cutNumber;
         for (const cell of row.cells) cell.role = 'cell';
         // Only screen rows need compact labels. The scoped headers name the cells.
-        for (const [index, label] of ['Длина:', 'Начало — конец:'].entries()) {
+        for (const [index, label] of [copy.sizeLabel, copy.rangeLabel].entries()) {
           const cell = row.cells[index + 2];
           cell.className = 'cut-value';
           cell.dataset.label = label;
-          cell.replaceChildren(create('span', '', cell.textContent));
+          const value = create('span', '', cell.textContent);
+          value.dataset.unit = '\u00a0' + words.mm;
+          cell.replaceChildren(value);
         }
       }
     }
@@ -170,15 +164,16 @@ export function cutSection(group: Group, plan: Plan, selected: () => string) {
       const pages = Math.ceil(count / pageSize);
       const controls = create('div', 'cut-pages');
       controls.role = 'group';
-      controls.ariaLabel = 'Страницы резов · ' + source;
+      controls.ariaLabel = copy.pages + source;
       const range = create('span');
       range.role = 'status';
       range.ariaAtomic = 'true';
-      const back = button('Назад', 'Назад на одну страницу', () => show(page - 1));
-      const next = button('Далее', 'Далее на одну страницу', () => show(page + 1));
+      const back = button(words.back, copy.previousPage, () => show(page - 1));
+      const next = button(words.next, copy.nextPage, () => show(page + 1));
       const select = create('select');
-      select.ariaLabel = 'Страница резов';
-      for (let n = 1; n <= pages; n++) select.add(new Option('Стр. ' + n + ' / ' + pages, String(n)));
+      select.ariaLabel = copy.page;
+      for (let n = 1; n <= pages; n++)
+        select.add(new Option(copy.pageNumber + n + ' / ' + pages, String(n)));
       select.onchange = () => show(select.selectedIndex);
       controls.append(range, back, select, next);
       content.append(controls);
@@ -188,7 +183,7 @@ export function cutSection(group: Group, plan: Plan, selected: () => string) {
         const start = index * pageSize;
         const end = Math.min(start + pageSize, count);
         select.selectedIndex = index;
-        range.textContent = 'Резы ' + (start + 1) + '–' + end + ' из ' + count;
+        range.textContent = copy.cuts + (start + 1) + '–' + end + copy.of + count;
         const focus = document.activeElement;
         back.disabled = index === 0;
         next.disabled = index === pages - 1;
@@ -219,34 +214,23 @@ function printedCuts(group: Group, plan: Plan) {
 export function printReport(plan: Plan, groups: Group[], interrupted: boolean) {
   const report = document.createDocumentFragment();
   report.append(
-    create('h1', '', 'Карта раскроя материала'),
+    create('h1', '', copy.title),
     create(
       'p',
       'overview',
-      `Новые заготовки · ${units(plan.score.purchases)}     Готовые детали · ${units(plan.totals.count)}     Использование · ${usage(plan)}`,
+      `${copy.newStock} · ${units(plan.score.purchases)}     ${copy.finished} · ${units(plan.totals.count)}     ${copy.utilization} · ${usage(plan)}`,
     ),
     summary(plan),
-    create('h3', '', 'Карты раскроя заготовок'),
-    create(
-      'p',
-      'note',
-      'Номера и длины деталей в мм. Узкие участки расшифрованы в таблицах. Штриховка по краям обозначает торцовку, перед правым торцом — короткий отход.',
-    ),
+    create('h3', '', copy.layouts),
+    create('p', 'note', copy.instructions),
   );
   for (const group of groups) report.append(diagram(group, plan));
   report.append(sequenceHeading(plan));
   for (const group of groups) report.append(printedCuts(group, plan));
   const end = create('div', 'report-end');
   end.append(
-    create(
-      'p',
-      'note',
-      (interrupted ? 'Поиск остановлен по времени. ' : '') +
-        'Показан лучший из проверенных вариантов. ' +
-        limitation +
-        ' Перед работой сверьте карту с материалом и параметрами оборудования.',
-    ),
-    create('p', 'credit', 'Рассчитано в Liner Cut'),
+    create('p', 'note', (interrupted ? copy.timeout : '') + copy.verified + limitation + copy.check),
+    create('p', 'credit', copy.credit),
   );
   report.append(end);
   return report;

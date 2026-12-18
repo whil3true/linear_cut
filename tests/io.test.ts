@@ -115,3 +115,36 @@ test('CSV uses editor order after ID reuse, Russian decimals, explicit zero and 
     );
   }
 });
+
+test('English CSV keeps all verified coordinates, escaping and formula protection across 22 columns', () => {
+  const d = demo();
+  d.parts[0].label = '=1,"A";B';
+  d.parts[0].length = '2500,3';
+  d.stock = [{ length: '6000', quantity: '2', id: 's1', label: '\u200b＠stock' }];
+  const parsed = parse(d);
+  assert.ok(parsed.ok);
+  const out = solve(parsed.project);
+  assert.equal(out.status, 'found');
+  const data = csv(out.plan, true, 'en');
+  assert.ok(data.startsWith('\uFEFFStock number,Source,'));
+  assert.ok(data.includes('"\u0027=1,""A"";B"'));
+  assert.ok(data.includes('"\u0027\u200b＠stock"'));
+  const [header, ...lines] = data.trimEnd().slice(1).split('\r\n');
+  assert.equal(header.split(',').length, 22);
+  assert.equal(lines.length, 6);
+  let index = 0;
+  for (const bar of out.plan.bars) {
+    for (const cut of bar.cuts) {
+      const row = lines[index++].replace(/"(?:[^"]|"")*"/g, 'text').split(',');
+      assert.equal(row.length, 22);
+      assert.equal(+row[0], bar.number);
+      assert.ok(lines[index - 1].endsWith('"Minimize waste","1.0","Time limit reached"'));
+      assert.deepEqual(
+        row.slice(8, 11).map((value) => Math.round(Number(value) * 10)),
+        [cut.part.length, cut.from, cut.to],
+      );
+      for (const column of [4, 5, 6, 8, 9, 10, 11, 12, 13, 14, 16, 17])
+        assert.match(row[column], /^\d+(\.\d)?$/);
+    }
+  }
+});

@@ -1,7 +1,8 @@
 import AxeBuilder from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
 import { test, expect, noOverflow } from './fixtures.ts';
-import { topics } from '../../src/ui/topics.ts';
+import { topicNames } from '../../src/i18n/topics.ts';
+const topics = topicNames('ru');
 
 async function audit(page: Page) {
   const { violations } = await new AxeBuilder({ page }).analyze();

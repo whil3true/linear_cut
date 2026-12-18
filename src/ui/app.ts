@@ -1,3 +1,5 @@
+import { appCopy as copy } from '../i18n/messages.ts';
+import { words } from '../i18n/current.ts';
 import { emptyForm } from '../domain/project.ts';
 import { restore, save, type EditorDraft } from '../io/storage.ts';
 import type { Outcome } from '../solver/solve.ts';
@@ -20,17 +22,23 @@ const cancel = el('cancel');
 const status = el('saved');
 
 function persist(draft: EditorDraft | null) {
-  if (incompatible) return;
-  const message = save(draft)
+  if (incompatible) {
+    unsaved = true;
+    return;
+  }
+  const stored = save(draft);
+  unsaved = !stored;
+  const message = stored
     ? draft
-      ? 'Проект сохранён в этом браузере.'
-      : 'Локальный проект удалён.'
+      ? copy.saved
+      : copy.deleted
     : draft
-      ? 'Не удалось сохранить проект. Расчёт доступен.'
-      : 'Не удалось удалить локальные данные.';
+      ? copy.saveError
+      : copy.removeError;
   if (status.textContent !== message) status.textContent = message;
 }
 
+let unsaved = false;
 let pending: EditorDraft | undefined;
 let saveFrame = 0;
 function flush() {
@@ -39,6 +47,16 @@ function flush() {
   if (pending) persist(pending);
   pending = undefined;
 }
+// A language link may be activated before the deferred save has run.
+// Never navigate away from edits that cannot be restored on the target page.
+el('language').addEventListener('click', (event) => {
+  flush();
+  if (unsaved || document.documentElement.hasAttribute('data-unsaved-theme')) {
+    event.preventDefault();
+    status.textContent = words.switchBlocked;
+    status.scrollIntoView({ block: 'center' });
+  }
+});
 window.addEventListener('pagehide', flush);
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) flush();
@@ -56,8 +74,7 @@ function finish() {
 function changed(draft: EditorDraft, dataChanged = true) {
   if (dataChanged) {
     if (worker) finish();
-    if (attempted && !stale)
-      view.state('Данные изменились', 'Обновите раскрой, чтобы получить актуальную карту.');
+    if (attempted && !stale) view.state(copy.stale, copy.recalculate);
     stale = true;
   }
   pending = draft;
@@ -82,24 +99,13 @@ function completed(outcome: Outcome, focus: boolean) {
     return;
   }
   if (outcome.status === 'impossible') {
-    view.state(
-      'Раскрой невозможен',
-      outcome.reason === 'size'
-        ? 'Одна или несколько деталей длиннее доступных заготовок с учётом пропила и торцовки.'
-        : 'Суммарной длины недостаточно. Увеличьте лимит новых заготовок или добавьте складские отрезки.',
-    );
-  } else if (outcome.status === 'cancelled') view.state('Расчёт отменён', 'Данные сохранены в форме.');
-  else
-    view.state(
-      'Вариант не найден',
-      outcome.status === 'timeout'
-        ? 'Время поиска истекло. Попробуйте меньший набор.'
-        : 'Проверенные варианты не подошли. Это не доказывает невозможность раскроя. Попробуйте снять лимит новых заготовок.',
-    );
+    view.state(copy.impossible, outcome.reason === 'size' ? copy.tooLong : copy.tooLittle);
+  } else if (outcome.status === 'cancelled') view.state(copy.cancelled, copy.kept);
+  else view.state(copy.notFound, outcome.status === 'timeout' ? copy.timeout : copy.unknown);
 }
 function failure() {
   finish();
-  view.state('Не удалось рассчитать', 'Проверьте поддержку Web Workers и перезагрузите страницу.');
+  view.state(copy.failed, copy.worker);
 }
 function run(user = true) {
   attempted = true;
@@ -108,10 +114,10 @@ function run(user = true) {
   const project = form.validate(user);
   stale = false;
   if (!project) {
-    view.state('Проверьте данные', 'Добавьте детали и исправьте отмеченные поля.');
+    view.state(copy.invalid, copy.fix);
     return;
   }
-  view.state('Рассчитываем раскрой…', 'Сравниваем варианты и проверяем карту.');
+  view.state(copy.working, copy.checking);
   calculate.hidden = true;
   cancel.hidden = false;
   el('result').ariaBusy = 'true';
@@ -149,7 +155,7 @@ el('replace').onclick = () => {
   el('feedback').textContent = '';
   form.load(emptyForm());
   persist(null);
-  view.state('Добавьте детали', 'Задайте длину и количество деталей.');
+  view.state(words.initialTitle, words.initialMessage);
 };
 
 material();
@@ -158,24 +164,22 @@ el('editor').onsubmit = (e) => {
   e.preventDefault();
   run();
 };
+calculate.disabled = false;
 cancel.onclick = () => {
   completed({ status: 'cancelled' }, false);
   calculate.focus();
 };
 if (incompatible) {
   form.load(emptyForm());
-  status.textContent = 'Не удалось прочитать проект. Сохранение отключено до очистки проекта.';
-  view.state('Добавьте детали', 'Предыдущий проект не перезаписан.');
+  status.textContent = copy.corrupt;
+  view.state(words.initialTitle, copy.untouched);
 } else if (saved && typeof saved === 'object') {
   form.load(saved);
-  status.textContent = 'Проект восстановлен из этого браузера.';
+  status.textContent = copy.restored;
   if (saved.parts.length && saved.parts.every((row) => row.length !== '')) run(false);
-  else view.state('Добавьте детали', 'Заполните длину и количество деталей.');
+  else view.state(words.initialTitle, copy.incomplete);
 } else {
   form.load(emptyForm());
-  status.textContent =
-    saved === 'unavailable'
-      ? 'Локальное сохранение недоступно.'
-      : 'Изменения сохраняются в этом браузере.';
-  view.state('Добавьте детали', 'Задайте длину и количество деталей.');
+  status.textContent = saved === 'unavailable' ? copy.unavailable : words.localSave;
+  view.state(words.initialTitle, words.initialMessage);
 }
