@@ -1,0 +1,35 @@
+---
+import { analyticsApproved } from '../site.ts';
+import { pathFor, translator, type Locale } from '../i18n/shared.ts';
+
+interface Props { locale: Locale }
+const { locale } = Astro.props;
+const t = translator(locale);
+const title = t('Политика конфиденциальности', 'Privacy policy');
+---
+<footer class="privacy">
+  <a id="privacy-link" class="link" href={pathFor(import.meta.env.BASE_URL, locale) + 'privacy/'}
+    target="_blank" rel="noopener noreferrer" title={t('Откроется в новой вкладке', 'Opens in a new tab')}>{title}</a>
+  {analyticsApproved && <>
+    <label class="check">
+      <input type="checkbox" id="consent" disabled />
+      {t(
+        'Разрешаю Яндекс Метрике использовать cookie и обрабатывать мои данные для статистики посещений.',
+        'I allow Yandex Metrica to use cookies and process my data to measure visits.',
+      )}
+    </label>
+    <p role="status" id="consent-status" data-unsaved={t(
+      'Выбор не сохранён. Аналитика отключена на этой странице. Проверьте настройки хранения данных в браузере.',
+      'Could not save your choice. Analytics is off on this page. Check your browser storage settings.',
+    )} data-next={t(
+      'Согласие сохранено. Аналитика возобновится со следующей загрузки страницы.',
+      'Consent saved. Analytics will resume on the next page load.',
+    )}></p>
+  </>}
+</footer>
+<script>
+  import { analyticsApproved } from '../site.ts';
+  import { setupAnalytics } from '../analytics.ts';
+
+  if (analyticsApproved) setupAnalytics(import.meta.env.PROD);
+</script>

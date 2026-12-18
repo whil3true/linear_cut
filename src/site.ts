@@ -1,5 +1,8 @@
 import { languages, pathFor, type Locale } from './i18n/shared.ts';
 
+// Only change by reviewed PR after the operator, public policy and tag settings are approved.
+export const analyticsApproved = false;
+
 const pagesOrigin = 'https://whil3true.github.io';
 const pagesBase = '/linear_cut/';
 

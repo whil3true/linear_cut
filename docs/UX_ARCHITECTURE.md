@@ -42,9 +42,9 @@ Astro static output + TypeScript; минимальный клиентский JS
 
 ## SEO и деплой
 
-Один рабочий инструмент на двух статических URL. Для публикации на GitHub Pages [workflow](../.github/workflows/pages-preview.yml) задаёт `SITE_ORIGIN=https://kroymetr.ru`, `APPROVED_DOMAIN=kroymetr.ru`, `BASE_PATH=/` и `INDEX_MODE=PREVIEW`. Русская версия открывается по `/`, английская по `/en/`. У каждой версии свой H1, title, описание и canonical, взаимные ссылки hreflang, русская версия x-default, Open Graph и WebApplication. Сохранены примеры и контекстная помощь. Дополнительные информационные страницы, FAQ и редиректы по языку исключены.
+Один рабочий инструмент на двух статических URL. Для публикации на GitHub Pages [workflow](../.github/workflows/pages-preview.yml) задаёт `SITE_ORIGIN=https://kroymetr.ru`, `APPROVED_DOMAIN=kroymetr.ru`, `BASE_PATH=/` и `INDEX_MODE=PREVIEW`. Русская версия открывается по `/`, английская по `/en/`. У каждой версии свой H1, title, описание и canonical, взаимные ссылки hreflang, русская версия x-default, Open Graph и WebApplication. Сохранены примеры и контекстная помощь. Под калькулятором есть одна ссылка на статический документ приватности текущего языка. FAQ и редиректы по языку исключены.
 
-Публикация идёт только из dev после слияния владельцем и прохождения проверок. Ветка main и PR не участвуют в деплое. PREVIEW по умолчанию закрыт от индексации. Владелец подключает домен и отдельно согласует RELEASE. См. [инструкцию перехода](DOMAIN_SETUP.md).
+Публикация идёт только из dev после слияния владельцем и прохождения проверок. Ветка main и PR не участвуют в деплое. PREVIEW по умолчанию закрыт от индексации. Владелец подключил домен. RELEASE требует отдельного решения. См. [инструкцию перехода](DOMAIN_SETUP.md).
 
 ## Zero-Cost First
 
@@ -52,7 +52,9 @@ Astro static output + TypeScript; минимальный клиентский JS
 
 ## Приватность и аналитика
 
-Никакой отправки ведомостей, меток деталей и введённых размеров на сервер, в аналитику или логи. Не вставлять пользовательский HTML через innerHTML; экранировать CSV, включая формулы в метках; ограничение памяти, обработка ошибок. Рекламные сторонние скрипты способны читать DOM; до их подключения отдельно оценить изоляцию и корректность заявления о локальной обработке. Метрика/Вебмастер после публикации, события start/result/export/error с фиксированными категориями без входных данных. Реклама после результата, не перекрывает управление, только после проверки применимости условий и модерации.
+Данные проекта не передаются в аналитику, сетевые журналы или сервер расчёта. Пользовательский текст не вставляется через innerHTML. Сохраняются защита CSV от формул, лимиты памяти и обработка ошибок.
+
+[Phase II-F.2](PHASE_II_F2_ANALYTICS.md) предусматривает только просмотр языковой страницы после двух решений — разрешения владельца на активацию и отдельного согласия посетителя. Сейчас сбор выключен. Нет событий ввода, расчёта, экспорта и ошибок. Форма, Worker, карта, печать и CSV независимы от модуля аналитики. [Будущая монетизация](PHASE_II_F2_ANALYTICS.md#будущая-монетизация) согласуется отдельно.
 
 ## Raster assets
 Follow [ASSET_PIPELINE.md](ASSET_PIPELINE.md). Use named asset slots, accessible fallbacks and a central mapping; keep exact CSS and source dimensions in docs/ASSET_MANIFEST.md during UI implementation. Owner manually uploads approved raster files to asset_inbox/; integrate only on request in a separate PR. Exclude inbox and prototypes from build/deploy. No SVG or vector graphic dependencies in production; dynamic HTML/CSS bars and raster Canvas are permitted.

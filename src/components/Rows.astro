@@ -22,17 +22,17 @@ const { row } = copy;
       </div>
       <span class="quantity-title">{row.quantity}</span>
       <div class="unit control">
-        <input disabled data-field="length" inputmode="decimal" placeholder={row.length} aria-label={row.field('length',list,1)} />
+        <input class="ym-disable-keys" disabled data-field="length" inputmode="decimal" placeholder={row.length} aria-label={row.field('length',list,1)} />
         <span class="suffix">{copy.mm}</span>
       </div>
       <div class="unit control">
-        <input disabled data-field="quantity" inputmode="numeric" value={first.quantity} aria-label={row.field('quantity',list,1)} />
+        <input class="ym-disable-keys" disabled data-field="quantity" inputmode="numeric" value={first.quantity} aria-label={row.field('quantity',list,1)} />
         <span class="suffix">{copy.pcs}</span>
       </div>
       <button class="remove" type="button" aria-label={row.remove(list,1)}><span>×</span></button>
       <div class="preview"><span class="meter"><b style="width:0"></b></span></div>
       <div class="label control">
-        <input disabled data-field="label" inputmode="text" placeholder={row.placeholder} aria-label={row.field('label',list,1)} />
+        <input class="ym-disable-keys" disabled data-field="label" inputmode="text" placeholder={row.placeholder} aria-label={row.field('label',list,1)} />
       </div>
     </div>
   )}
